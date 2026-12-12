@@ -70,6 +70,26 @@ def denormalizuj_d2(we):
     return out
 
 
+def normalizuj_przypiete(we):
+    """{pracownik: {"d03": "D1"}} -> {pracownik: {3: "D1"}} przed solverem."""
+    if not we:
+        return {}
+    out = {}
+    for p, dni in we.items():
+        if not dni:
+            out[p] = {}
+            continue
+        nd = {}
+        for k, v in dni.items():
+            try:
+                d = int(k)
+            except (ValueError, TypeError):
+                d = int(str(k).replace("d", ""))
+            nd[d] = str(v).upper()
+        out[p] = nd
+    return out
+
+
 def teraz_ts():
     return int(datetime.now(timezone.utc).timestamp())
 
@@ -78,7 +98,7 @@ def teraz_warsaw():
     return datetime.now(WARSAW)
 
 def build_and_solve(rok, miesiac, tryb, swieta, wolne, d2, bazowy=None,
-                    zamrozone_do=0, chce_pracowac=None, limit_s=20):
+                    zamrozone_do=0, chce_pracowac=None, limit_s=20, przypiete=None):
     chce_pracowac = chce_pracowac or {}
     _, n = calendar.monthrange(rok, miesiac)
     dni = list(range(1, n + 1))
@@ -112,6 +132,14 @@ def build_and_solve(rok, miesiac, tryb, swieta, wolne, d2, bazowy=None,
     for p in PRACOWNICY:
         for d in range(1, n):
             model.Add(g[(p, d, "N1")] + g[(p, d + 1, "D1")] + g[(p, d + 1, "D2")] <= 1)
+    przypiete = przypiete or {}
+    for p, dni in przypiete.items():
+        if p not in PRACOWNICY:
+            continue
+        for d, zmiana in dni.items():
+            if d < 1 or d > n:
+                continue
+            model.Add(g[(p, d, zmiana)] == 1)
     if bazowy and zamrozone_do > 0:
         for p in PRACOWNICY:
             for d in range(1, min(zamrozone_do, n + 1)):
@@ -181,7 +209,7 @@ def build_and_solve(rok, miesiac, tryb, swieta, wolne, d2, bazowy=None,
     return {"grafik": grafik, "sumyGodzin": sumy, "koszt": int(solver.ObjectiveValue())}
 
 
-def waliduj(rok, miesiac, swieta, wolne, d2):
+def waliduj(rok, miesiac, swieta, wolne, d2, przypiete=None):
     _, n = calendar.monthrange(rok, miesiac)
     dni_miesiaca = set(range(1, n + 1))
     for p in PRACOWNICY:
@@ -201,6 +229,25 @@ def waliduj(rok, miesiac, swieta, wolne, d2):
         kolizja = wolne_p & d2_p
         if kolizja:
             return False, f"{p}: dzien/y {sorted(kolizja)} jednoczesnie wolne i obiekt 2."
+    przypiete = przypiete or {}
+    for p in PRACOWNICY:
+        wolne_p = set(normalizuj_liste(wolne.get(p)))
+        for d, zmiana in (przypiete.get(p) or {}).items():
+            if d not in dni_miesiaca:
+                return False, f"{p}: przypieta zmiana dnia {d} spoza zakresu miesiaca."
+            if zmiana == "N1" and p in KOBIETY:
+                return False, f"{p}: kobieta nie moze miec przypieta nocy (N1) dnia {d}."
+            if zmiana == "D1" and p == "Kobieta_2":
+                dt = calendar.weekday(rok, miesiac, d)
+                if not ((dt in [5, 6]) or (d in swieta)):
+                    return False, f"{p}: Kobieta_2 nie moze miec przypieta zmiany D1 dnia {d} poza weekendem/swietem."
+            if d in wolne_p:
+                return False, f"{p}: dzien {d} jest jednoczesnie wolny i przypiety ({zmiana})."
+    for d in dni_miesiaca:
+        for zmiana in ["D1", "N1"]:
+            osoby = [pp for pp in PRACOWNICY if (przypiete.get(pp) or {}).get(d) == zmiana]
+            if len(osoby) > 1:
+                return False, f"Dzien {d}: dwie osoby ({osoby[0]} i {osoby[1]}) przypiete do tej samej zmiany {zmiana}."
     return True, ""
 
 def zapisz_dziennik(root, kto, akcja, opis):
@@ -265,9 +312,11 @@ def przelicz_grafik(req: https_fn.Request) -> https_fn.Response:
         wolne = {p: normalizuj_liste(wolne_raw.get(p)) for p in PRACOWNICY}
         d2_raw = snap.get("d2") or {}
         d2 = normalizuj_d2(d2_raw)
+        przypiete_raw = snap.get("przypiete") or {}
+        przypiete_e = normalizuj_przypiete(przypiete_raw)
         opublikowany = snap.get("opublikowany") or {}
 
-        ok, komunikat = waliduj(rok, mm, swieta, wolne, d2)
+        ok, komunikat = waliduj(rok, mm, swieta, wolne, d2, przypiete_e)
         if not ok:
             ref_status.set({"stan": "blad", "start": teraz_ts(),
                             "aktualizacja": teraz_ts(), "komunikat": komunikat})
@@ -349,7 +398,8 @@ def przelicz_grafik(req: https_fn.Request) -> https_fn.Response:
         wyniki = {}
         for tryb in ["1na1", "2na2"]:
             res = build_and_solve(rok, mm, tryb, swieta, wolne_e, d2_e, bazowy=bazowy,
-                                  zamrozone_do=zamrozone_do, chce_pracowac=chce_pracowac, limit_s=20)
+                                  zamrozone_do=zamrozone_do, chce_pracowac=chce_pracowac, limit_s=20,
+                                  przypiete=przypiete_e)
             if res is None:
                 wyniki[tryb] = {"ok": False, "komunikat":
                                 f"Wariant {tryb} jest niewykonalny dla tego miesiaca i ograniczen.",
