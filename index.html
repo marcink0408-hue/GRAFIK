@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grafik zmianowy</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script type="module" src="firebase-config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="identity">
+      <label>Tożsamość:</label>
+      <select id="selOsoba"></select>
+      <button id="btnZapiszOsobę" title="Zapamiętaj wybór">💾</button>
+    </div>
+    <div class="miesiac">
+      <label>Miesiąc:</label>
+      <input type="month" id="selMiesiac" />
+    </div>
+    <div class="etap" id="etikietkaEtapu">Etap: —</div>
+  </header>
+
+  <div class="baner" id="banerOstatniaZmiana">Ostatnia zmiana: —</div>
+
+  <main class="kontener">
+    <section class="panel" id="panelZbieranie">
+      <h2>Zbieranie dni wolnych i obiektu 2</h2>
+      <p class="pomoc">Kliknij dzień w kalendarzu, aby oznaczyć go jako wolny (dowolna osoba) lub wpisać godziny obiektu 2 (Kobieta_2, Mezczyzna_1).</p>
+      <div class="kalendarz" id="kalendarz"></div>
+      <div class="d2Pole" id="d2Pole" style="display:none;">
+        <label>Godziny obiektu 2 dla <span id="d2Osoba"></span> w dniu <span id="d2Dzien"></span>:</label>
+        <input type="number" id="d2Godziny" min="1" max="24" value="12" />
+        <button id="btnD2Zapisz">Zapisz godziny obiektu 2</button>
+      </div>
+      <div class="przyciski">
+        <button id="btnZapiszDni">Zapisz moje dni</button>
+        <button id="btnZapiszSwieta">Zapisz ustawienia (święta)</button>
+      </div>
+    </section>
+
+    <section class="panel ukryty" id="panelPropozycja">
+      <h2>Propozycja grafików</h2>
+      <div class="zakladki">
+        <button class="zakladka" data-wariant="1na1" id="zak1na1">1 dzień pracy / 1 wolny</button>
+        <button class="zakladka" data-wariant="2na2" id="zak2na2">2 dni pracy / 2 wolne</button>
+      </div>
+      <div class="zawartoscZakladki" id="zawartosc1na1"></div>
+      <div class="zawartoscZakladki ukryty" id="zawartosc2na2"></div>
+      <div class="glosowanie" id="glosowanie"></div>
+      <div class="komunikat" id="komunikatPropozycja"></div>
+    </section>
+
+    <section class="panel ukryty" id="panelOpublikowany">
+      <h2>Opublikowany grafik</h2>
+      <div id="tabelaOpublikowany"></div>
+      <div class="komunikat" id="komunikatOpublikowany"></div>
+    </section>
+
+    <section class="panel" id="panelZmiana">
+      <h2>Zmiana w trakcie miesiąca</h2>
+      <p class="pomoc">Formularz dotyczy wyłącznie obiektu 1. Obiekt 2 jest zablokowany po publikacji.</p>
+      <form id="formZmiana">
+        <label>Pracownik: <select id="zmPracownik"></select></label>
+        <label>Dzień wolny (dzienZ): <input type="number" id="zmDzienZ" min="1" max="31" /></label>
+        <label>Dzień pracy obiekt 1 (dzienNa, opcjonalnie): <input type="number" id="zmDzienNa" min="1" max="31" /></label>
+        <label>Opis: <input type="text" id="zmOpis" /></label>
+        <button type="button" id="btnPrzeliczZmianę">Przelicz zmianę</button>
+      </form>
+      <div class="komunikat" id="komunikatZmiana"></div>
+    </section>
+
+    <section class="panel" id="panelDziennik">
+      <h2>Dziennik zmian (ostatnie 50)</h2>
+      <div id="listaDziennik"></div>
+    </section>
+
+    <section class="panel" id="panelArchiwum">
+      <h2>Archiwum</h2>
+      <label>Miesiąc: <select id="archMiesiac"></select></label>
+      <div id="listaArchiwum"></div>
+      <div id="podgladArchiwum"></div>
+    </section>
+
+    <section class="panel" id="panelStatus">
+      <h2>Status systemu</h2>
+      <div id="wskaznikStatusu">—</div>
+      <div id="komunikatStatus" class="blad"></div>
+    </section>
+  </main>
+
+  <div class="przyciskiGlowny" id="przyciskiGlowny">
+    <button id="btnPrzelicz">Przelicz grafik</button>
+  </div>
+
+  <template id="tmplKomunikat">
+    <div class="komunikat"></div>
+  </template>
+</body>
+</html>
