@@ -3,101 +3,177 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grafik zmianowy</title>
+  <title>Grafik zmian</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script type="module" src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+  <script type="module" src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js"></script>
   <script type="module" src="firebase-config.js"></script>
-  <script type="module" src="app.js"></script>
 </head>
 <body>
+  <div id="banerConfig" class="baner-config ukryty" role="alert" aria-live="polite">
+    <svg class="ikona-blad" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2L1 21h22L12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
+    </svg>
+    <div>
+      <strong>Brak konfiguracji Firebase – uzupełnij firebase-config.js</strong>
+      <span id="banerConfigSzczegoly"></span>
+    </div>
+  </div>
   <header class="topbar">
-    <div class="identity">
-      <label>Tożsamość:</label>
-      <select id="selOsoba"></select>
-      <button id="btnZapiszOsobę" title="Zapamiętaj wybór">💾</button>
+    <div class="toolbar">
+      <select id="selOsoba" class="chip-tozsamosc" aria-label="Wybierz tożsamość"></select>
+      <div class="chip" id="chipTozsamosc" role="button" tabindex="0" aria-label="Wybierz tożsamość" aria-haspopup="dialog">
+        <span class="avatar" id="avatarTozsamosc">?</span>
+        <span class="nazwa" id="nazwaTozsamosc">— wybierz —</span>
+        <svg class="strzalka" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 12l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="polaczenie" id="polaczenie">
+        <span class="kropka" id="kropkaPolaczenia" role="status" aria-label="Brak połączenia"></span>
+        <span id="etykietaPolaczenie">Rozłączono</span>
+      </div>
     </div>
-    <div class="miesiac">
-      <label>Miesiąc:</label>
-      <input type="month" id="selMiesiac" />
-    </div>
-    <div class="etap" id="etikietkaEtapu">Etap: —</div>
   </header>
 
-  <div class="baner" id="banerOstatniaZmiana">Ostatnia zmiana: —</div>
-
-  <main class="kontener">
-    <section class="panel" id="panelZbieranie">
-      <h2>Zbieranie dni wolnych i obiektu 2</h2>
-      <p class="pomoc">Kliknij dzień w kalendarzu, aby oznaczyć go jako wolny (dowolna osoba) lub wpisać godziny obiektu 2 (Kobieta_2, Mezczyzna_1).</p>
-      <div class="kalendarz" id="kalendarz"></div>
-      <div class="d2Pole" id="d2Pole" style="display:none;">
-        <label>Godziny obiektu 2 dla <span id="d2Osoba"></span> w dniu <span id="d2Dzien"></span>:</label>
-        <input type="number" id="d2Godziny" min="1" max="24" value="12" />
-        <button id="btnD2Zapisz">Zapisz godziny obiektu 2</button>
+  <nav class="pasek-miesiaca">
+    <button id="btnMiesiacMinus" class="btn-miesiac" aria-label="Poprzedni miesiąc">&#9664;</button>
+    <span id="nazwaMiesiaca" class="nazwa-miesiaca">Styczeń 2027</span>
+    <select id="selMiesiac" class="input-miesiac"></select>
+    <button id="btnMiesiacPlus" class="btn-miesiac" aria-label="Następny miesiąc">&#9654;</button>
+  </nav>
+  <div class="stepper" id="stepper" aria-label="Etap grafikowania">
+    <div class="krok" data-krok="zbieranie" role="tab">Zbieranie</div>
+    <div class="krok" data-krok="propozycja" role="tab">Propozycja</div>
+    <div class="krok" data-krok="opublikowany" role="tab">Opublikowany</div>
+  </div>
+  <div id="banerOstatniaZmiana" class="baner-ostatnia ukryty">
+    <svg class="ikona-zmiana" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2L1 21h22L12 2zm0 9l-3-3-3 3h6zM12 18l-3-3-3 3h6z" fill="currentColor" />
+    </svg>
+    <span id="tekstOstatniaZmiana">Ostatnia zmiana: —</span>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Nawigacja główna">
+    <button class="tab aktywny" data-tab="grafik" role="tab" aria-selected="true">Grafik</button>
+    <button class="tab" data-tab="mojedni" role="tab" aria-selected="false">Moje dni</button>
+    <button class="tab" data-tab="zmiana" role="tab" aria-selected="false">Zmiana w miesiącu</button>
+    <button class="tab" data-tab="dziennik" role="tab" aria-selected="false">Dziennik</button>
+    <button class="tab" data-tab="archiwum" role="tab" aria-selected="false">Archiwum</button>
+    <button class="tab" data-tab="status" role="tab" aria-selected="false">Status</button>
+  </nav>
+  <main class="panels">
+    <section id="panelGrafik" class="panel-tab aktywny">
+      <div class="panel-naglowek"><h2 id="tytulGrafik">Grafik</h2></div>
+      <div class="selektor-wersji" id="selektorWersji"></div>
+      <div class="przełącznik-widoku" id="przełącznikWidokuGrafik">
+        <button class="widok-btn aktywny" data-widok="kalendarz">Kalendarz</button>
+        <button class="widok-btn" data-widok="tabela">Tabela</button>
       </div>
-      <div class="przyciski">
-        <button id="btnZapiszDni">Zapisz moje dni</button>
-        <button id="btnZapiszSwieta">Zapisz ustawienia (święta)</button>
+      <div id="zakladkiWariantow" class="zakladki-wariantow ukryty">
+        <button class="zakladka-wariant" data-wariant="1na1">1 dzień pracy / 1 wolny</button>
+        <button class="zakladka-wariant" data-wariant="2na2">2 dni pracy / 2 wolne</button>
       </div>
-    </section>
-
-    <section class="panel ukryty" id="panelPropozycja">
-      <h2>Propozycja grafików</h2>
-      <div class="zakladki">
-        <button class="zakladka" data-wariant="1na1" id="zak1na1">1 dzień pracy / 1 wolny</button>
-        <button class="zakladka" data-wariant="2na2" id="zak2na2">2 dni pracy / 2 wolne</button>
+      <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btnPrzeliczGrafik" class="btn-glowny">Przelicz grafik</button>
       </div>
-      <div class="zawartoscZakladki" id="zawartosc1na1"></div>
-      <div class="zawartoscZakladki ukryty" id="zawartosc2na2"></div>
-      <div class="glosowanie" id="glosowanie"></div>
-      <div class="komunikat" id="komunikatPropozycja"></div>
+      <div id="zawartoscGrafik"></div>
+      <div id="pasekAkceptacji" class="pasek-akceptacji ukryty"></div>
+      <div id="podsumowanieGodzin" class="podsumowanie-godzin ukryty"></div>
+      <div id="komunikatGrafik" class="komunikat"></div>
     </section>
-
-    <section class="panel ukryty" id="panelOpublikowany">
-      <h2>Opublikowany grafik</h2>
-      <div id="tabelaOpublikowany"></div>
-      <div class="komunikat" id="komunikatOpublikowany"></div>
+    <section id="panelMojeDni" class="panel-tab ukryty">
+      <div class="panel-naglowek">
+        <h2>Moje dni</h2>
+        <span id="etykietaTrybEdycji" class="etykieta-tryb"></span>
+      </div>
+      <div class="pasek-pędzla" id="pędzelKody" class="ukryty">
+        <span class="etykieta-pędzla">Pędzel:</span>
+      </div>
+      <div id="swietaChipy" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;"></div>
+      <div id="kalendarzMojeDni" class="kalendarz-glowny"></div>
+      <div id="legendyKodow" class="legenda-kodow"></div>
+      <div id="licznikDni" class="licznik-dni"></div>
+      <div class="przyciski-moje-dni">
+        <button id="btnZapiszMojeDni" class="btn-glowny">Zapisz moje dni</button>
+        <button id="btnZapiszSwieta" class="btn-pomocniczy">Zapisz ustawienia (święta)</button>
+      </div>
+      <div id="komunikatMojeDni" class="komunikat"></div>
     </section>
-
-    <section class="panel" id="panelZmiana">
-      <h2>Zmiana w trakcie miesiąca</h2>
-      <p class="pomoc">Formularz dotyczy wyłącznie obiektu 1. Obiekt 2 jest zablokowany po publikacji.</p>
-      <form id="formZmiana">
-        <label>Pracownik: <select id="zmPracownik"></select></label>
-        <label>Dzień wolny (dzienZ): <input type="number" id="zmDzienZ" min="1" max="31" /></label>
-        <label>Dzień pracy obiekt 1 (dzienNa, opcjonalnie): <input type="number" id="zmDzienNa" min="1" max="31" /></label>
-        <label>Opis: <input type="text" id="zmOpis" /></label>
-        <button type="button" id="btnPrzeliczZmianę">Przelicz zmianę</button>
+    <section id="panelZmiana" class="panel-tab ukryty">
+      <div class="panel-naglowek"><h2>Zmiana w trakcie miesiąca</h2></div>
+      <div id="komunikatZmianaInfo" class="komunikat-info"></div>
+      <form id="formZmiana" class="form-zmiana">
+        <label>Pracownik</label>
+        <select id="zmPracownik"></select>
+        <label>Dzień wolny (dZ)</label>
+        <input type="number" id="zmDzienZ" min="1" max="31" />
+        <label>Dzień pracy obj. 1 (dN, opcjonalnie)</label>
+        <input type="number" id="zmDzienNa" min="1" max="31" />
+        <label>Opis</label>
+        <input type="text" id="zmOpis" />
+        <button type="submit" id="btnPrzeliczZmiane">Przelicz zmianę</button>
       </form>
-      <div class="komunikat" id="komunikatZmiana"></div>
+      <div id="komunikatZmiana" class="komunikat"></div>
     </section>
-
-    <section class="panel" id="panelDziennik">
-      <h2>Dziennik zmian (ostatnie 50)</h2>
-      <div id="listaDziennik"></div>
+    <section id="panelDziennik" class="panel-tab ukryty">
+      <div class="panel-naglowek"><h2>Dziennik zmian</h2></div>
+      <div id="listaDziennik" class="osa-czasu"></div>
     </section>
-
-    <section class="panel" id="panelArchiwum">
-      <h2>Archiwum</h2>
-      <label>Miesiąc: <select id="archMiesiac"></select></label>
-      <div id="listaArchiwum"></div>
+    <section id="panelArchiwum" class="panel-tab ukryty">
+      <div class="panel-naglowek"><h2>Archiwum</h2></div>
+      <div class="selektor-miesiaca-archiwum">
+        <label>Miesiąc</label>
+        <select id="archMiesiac"></select>
+      </div>
+      <div id="listaArchiwum" class="lista-archiwum"></div>
       <div id="podgladArchiwum"></div>
     </section>
-
-    <section class="panel" id="panelStatus">
-      <h2>Status systemu</h2>
-      <div id="wskaznikStatusu">—</div>
-      <div id="komunikatStatus" class="blad"></div>
+    <section id="panelStatus" class="panel-tab ukryty">
+      <div class="panel-naglowek"><h2>Status systemu</h2></div>
+      <div class="karta-status" id="kartaStatus">
+        <div class="status-wiersz"><span class="status-etykieta">Liczenie:</span> <span class="status-wartosc" id="statusStan">—</span></div>
+        <div class="status-wiersz"><span class="status-etykieta">Komunikat:</span> <span class="status-wartosc" id="statusKomunikat">—</span></div>
+      </div>
+      <div class="diagnostyka" id="diagnostyka">
+        <h3>Diagnostyka</h3>
+        <div class="diagnostyka-wiersz"><span>Config:</span> <span id="diagConfig">—</span></div>
+        <div class="diagnostyka-wiersz"><span>Połączenie bazy:</span> <span id="diagBaza">—</span></div>
+        <div class="diagnostyka-wiersz"><span>FUNCTION_URL:</span> <span id="diagFunctionUrl">—</span></div>
+        <div class="diagnostyka-wiersz"><span>Tożsamość:</span> <span id="diagTozsamosc">—</span></div>
+        <div class="diagnostyka-wiersz"><span>Miesiąc:</span> <span id="diagMiesiac">—</span></div>
+        <div class="diagnostyka-wiersz"><span>Ostatni błąd:</span> <span id="diagOstatniBlad">—</span></div>
+      </div>
     </section>
   </main>
-
-  <div class="przyciskiGlowny" id="przyciskiGlowny">
-    <button id="btnPrzelicz">Przelicz grafik</button>
-  </div>
-
-  <template id="tmplKomunikat">
-    <div class="komunikat"></div>
-  </template>
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <dialog id="modalTozsamosc" class="modal">
+    <div class="modal-kontent">
+      <button class="modal-zamknij" id="btnZamknijModalTozsamosc" aria-label="Zamknij">×</button>
+      <h3>Wybierz tożsamość</h3>
+      <p>Wybierz osobę, której grafiki chcesz przeglądać i edytować.</p>
+      <div id="listaTozsamosci" class="lista-tozsamosci"></div>
+      <div class="modal-przyciski"><button id="btnAnulujTozsamosc" class="btn-pomocniczy">Anuluj</button></div>
+    </div>
+  </dialog>
+  <dialog id="modalPotwierdzenie" class="modal">
+    <div class="modal-kontent">
+      <button class="modal-zamknij" id="btnZamknijModalPotwierdzenie" aria-label="Zamknij">×</button>
+      <h3 id="tytulModalPotwierdzenie">Przeliczyć grafik?</h3>
+      <p id="trescModalPotwierdzenie"></p>
+      <div class="modal-przyciski">
+        <button id="btnAnulujPotwierdzenie" class="btn-pomocniczy">Anuluj</button>
+        <button id="btnPotwierdzPrzeliczenie" class="btn-glowny">Potwierdź</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="modalArchiwum" class="modal modal-duzy">
+    <div class="modal-kontent">
+      <button class="modal-zamknij" id="btnZamknijModalArchiwum" aria-label="Zamknij">×</button>
+      <h3 id="tytulModalArchiwum">Podgląd archiwum</h3>
+      <div id="zawartoscModalArchiwum"></div>
+      <div class="modal-przyciski"><button id="btnZamknijArchiwumOk" class="btn-glowny">Zamknij</button></div>
+    </div>
+  </dialog>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
