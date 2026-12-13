@@ -33,7 +33,7 @@ export async function przeliczGrafik() {
     return;
   }
 
-  const pot = await potwierdz("PRZELICZ GRAFIK", "To utworzy nową propozycję grafiku z dwoma wariantami i zeruje dotychczasowe zatwierdzenia. Czy chcesz kontynuować?");
+  const pot = await potwierdz("PRZELICZ GRAFIK", "To utworzy nową propozycję grafiku z trzema wariantami (1na1, 2na2, hybryda) i zeruje dotychczasowe zatwierdzenia. Czy chcesz kontynuować?");
   if (!pot) return;
 
   try {
@@ -541,7 +541,7 @@ export function renderujPasekAkceptacji(kontener = null) {
   if (glosujace.length > 1) {
     const kom = document.createElement("div");
     kom.style.fontSize = "0.7rem";
-    kom.style.color = "#ff1f3d";
+    kom.style.color = "var(--c-neon)";
     kom.style.fontFamily = "'Orbitron', system-ui";
     kom.style.fontWeight = "900";
     kom.style.textTransform = "uppercase";

@@ -534,7 +534,7 @@ function renderujAvatar() {
     });
   }, 100);
 }
-    const kolor = sumy.obiekt1 > sumy.cel1 ? "#ff1f3d" : (sumy.obiekt1 < sumy.cel1 ? "#6c7290" : "var(--c-srebro)");
+    const kolor = sumy.obiekt1 > sumy.cel1 ? "var(--c-neon)" : (sumy.obiekt1 < sumy.cel1 ? "var(--c-srebro5)" : "var(--c-srebro)");
     const sStyl = "padding:0.4rem;border-bottom:1px solid var(--c-srebro6);text-align:right;";
     tr.innerHTML =
       "<td style=\"padding:0.4rem;border-bottom:1px solid var(--c-srebro6);color:var(--c-srebro);\">" + p.nazwa + "</td>" +

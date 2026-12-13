@@ -9,6 +9,8 @@ Wdrożenie:
 
 Tryb demo: gdy `firebase-config.js` zawiera placeholdery, aplikacja uruchamia się w trybie demonstracyjnym z przykładowym grafikiem i banerem ostrzegawczym.
 
+Generator solvera zawsze liczy trzy warianty rytmu na obiekcie 1 — 1na1, 2na2 i hybryda — prezentowane do wspólnej akceptacji zespołu (5/5 osób musi wybrać ten sam wariant).
+
 Rozwiązywanie problemów:
 - tryb demo aktywny = uzupełnij `firebase-config.js` (brakujące klucze)
 - `permission_denied` = wdróż reguły bazy (`firebase deploy --only database`)
