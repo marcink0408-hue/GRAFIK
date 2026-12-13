@@ -1,0 +1,282 @@
+// Warstwa danych: jedno API dla Firebase i trybu demo (pamięć + localStorage)
+// Wszystkie wywołania w try/catch (pkt 9 SPEC)
+
+import { PRACOWNICY } from "./config.js";
+import { normalizujD2, denormalizujD2, normalizujListe, formatDaty } from "./util.js";
+
+const STORAGE_DEMO = "grafik_demo_";
+
+let _db = null;
+let _connected = false;
+let _firebaseMod = null;
+
+function _czyPlaceholder(cfg) {
+  if (!cfg) return true;
+  const vals = Object.values(cfg).filter(v => typeof v === "string");
+  return vals.some(v => /TWOJ|YOUR|placeholder/i.test(v)) || !cfg.databaseURL;
+}
+
+async function _zainicjujFirebase() {
+  const firebaseDb = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js");
+  _firebaseMod = firebaseDb;
+  return firebaseDb;
+}
+
+export async function inicjuj() {
+  try {
+    const { firebaseConfig, FUNCTION_URL } = await import("./firebase-config.js");
+
+    if (_czyPlaceholder(firebaseConfig) || /TWOJ|YOUR|placeholder/i.test(FUNCTION_URL || "")) {
+      console.warn("[db] Wykryto placeholders — tryb demo");
+      return { tryb: "demo", polaczono: true };
+    }
+
+    await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+    const firebaseDb = await _zainicjujFirebase();
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+
+    const app = initializeApp(firebaseConfig);
+    _db = firebaseDb.getDatabase(app);
+
+    const connectedRef = firebaseDb.ref(_db, ".info/connected");
+    firebaseDb.onValue(connectedRef, (snap) => {
+      _connected = snap.val() === true;
+    });
+
+    return { tryb: "firebase", polaczono: _connected };
+  } catch (err) {
+    console.error("[db] Błąd inicjalizacji Firebase, fallback demo:", err);
+    return { tryb: "demo", polaczono: true };
+  }
+}
+
+// Stan demo (pamięć + localStorage)
+let _demoDb = {};
+
+function _demoKlucz(miesiac) { return STORAGE_DEMO + miesiac; }
+
+function _demoZapisz(miesiac, dane) {
+  try { localStorage.setItem(_demoKlucz(miesiac), JSON.stringify(dane)); } catch (e) {}
+  _demoDb[miesiac] = dane;
+}
+
+function _demoOdczytaj(miesiac) {
+  if (_demoDb[miesiac]) return _demoDb[miesiac];
+  try {
+    const raw = localStorage.getItem(_demoKlucz(miesiac));
+    if (raw) { _demoDb[miesiac] = JSON.parse(raw); return _demoDb[miesiac]; }
+  } catch (e) {}
+  return null;
+}
+
+// subskrybujMiesiac(miesiac, cb) -> unsubscribe
+let _firebaseUnsub = null;
+
+export function subskrybujMiesiac(miesiac, cb) {
+  if (_db && _firebaseMod) {
+    const { ref, onValue } = _firebaseMod;
+    const miesiacRef = ref(_db, "miesiace/" + miesiac);
+    const unsub = onValue(miesiacRef, (snap) => {
+      cb(snap.val() || null);
+    });
+    _firebaseUnsub = unsub;
+    return () => {
+      if (unsub) unsub();
+      _firebaseUnsub = null;
+    };
+  }
+
+  const dane = _demoOdczytaj(miesiac);
+  cb(dane || null);
+  return () => {};
+}
+// zapiszKody(miesiac, idOsoby, kody, swieta?)
+export async function zapiszKody(miesiac, idOsoby, kody, swieta) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, update } = _firebaseMod;
+      const updates = { [`miesiace/${miesiac}/kody/${idOsoby}`]: kody };
+      if (swieta) updates[`miesiace/${miesiac}/ustawienia/swieta`] = swieta;
+      await update(ref(_db), updates);
+    } else {
+      const dane = _demoOdczytaj(miesiac) || {};
+      dane.kody = dane.kody || {};
+      dane.kody[idOsoby] = kody;
+      if (swieta) { dane.ustawienia = dane.ustawienia || {}; dane.ustawienia.swieta = swieta; }
+      _demoZapisz(miesiac, dane);
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Zapis kodów nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// zapiszUstawienia(miesiac, ustawienia)
+export async function zapiszUstawienia(miesiac, ustawienia) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, update } = _firebaseMod;
+      await update(ref(_db, "miesiace/" + miesiac + "/ustawienia"), ustawienia);
+    } else {
+      const dane = _demoOdczytaj(miesiac) || {};
+      dane.ustawienia = ustawienia;
+      _demoZapisz(miesiac, dane);
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Zapis ustawień nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+// glosuj(miesiac, idOsoby, wariant, wersja)
+export async function glosuj(miesiac, idOsoby, wariant, wersja) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, set } = _firebaseMod;
+      await set(ref(_db, `miesiace/${miesiac}/zatwierdzenia/${idOsoby}`), { wariant, wersja, kiedy: Date.now() });
+    } else {
+      const dane = _demoOdczytaj(miesiac) || {};
+      dane.zatwierdzenia = dane.zatwierdzenia || {};
+      dane.zatwierdzenia[idOsoby] = { wariant, wersja, kiedy: Date.now() };
+      _demoZapisz(miesiac, dane);
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Głos nie został oddany: " + (err && err.message ? err.message : err));
+  }
+}
+
+// publikuj(miesiac, wariant, wersja, danePelne)
+export async function publikuj(miesiac, wariant, wersja, danePelne) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, set, push } = _firebaseMod;
+      await set(ref(_db, "miesiace/" + miesiac), {
+        etap: "opublikowany", wariant, wersja,
+        grafik: danePelne.grafik, sumyGodzin: danePelne.sumyGodzin, zatwierdzono: Date.now(),
+        wolne: danePelne.wolne, d2: danePelne.d2, kody: danePelne.kody,
+        przypiete: danePelne.przypiete, ustawienia: danePelne.ustawienia
+      });
+
+      const archRef = ref(_db, "archiwum/" + miesiac);
+      const nowy = push(archRef);
+      await set(nowy, {
+        zapisano: Date.now(), wariant, wersja,
+        grafik: danePelne.grafik, sumyGodzin: danePelne.sumyGodzin,
+        wolne: danePelne.wolne, d2: danePelne.d2, kody: danePelne.kody,
+        ustawienia: danePelne.ustawienia
+      });
+    } else {
+      const dane = _demoOdczytaj(miesiac) || {};
+      dane.etap = "opublikowany";
+      dane.wariant = wariant; dane.wersja = wersja;
+      dane.grafik = danePelne.grafik; dane.sumyGodzin = danePelne.sumyGodzin;
+      dane.zatwierdzono = Date.now();
+      dane.wolne = danePelne.wolne; dane.d2 = danePelne.d2;
+      dane.kody = danePelne.kody; dane.przypiete = danePelne.przypiete;
+      dane.ustawienia = danePelne.ustawienia;
+      dane.archiwum = dane.archiwum || [];
+      dane.archiwum.push({
+        zapisano: Date.now(), wariant, wersja,
+        grafik: danePelne.grafik, sumyGodzin: danePelne.sumyGodzin,
+        wolne: danePelne.wolne, d2: danePelne.d2, kody: danePelne.kody,
+        ustawienia: danePelne.ustawienia
+      });
+      _demoZapisz(miesiac, dane);
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Publikacja nie powiodła się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// wpiszDziennik(miesiac, wpis)
+export async function wpiszDziennik(miesiac, wpis) {
+  try {
+    const wpisPelny = { ...wpis, kiedy: Date.now() };
+    if (_db && _firebaseMod) {
+      const { ref, push } = _firebaseMod;
+      await push(ref(_db, "miesiace/" + miesiac + "/dziennik"), wpisPelny);
+    } else {
+      const dane = _demoOdczytaj(miesiac) || {};
+      dane.dziennik = dane.dziennik || {};
+      const id = "push_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      dane.dziennik[id] = wpisPelny;
+      _demoZapisz(miesiac, dane);
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Zapis dziennika nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+// listaArchiwum(miesiac) -> Promise<tablica>
+export async function listaArchiwum(miesiac) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, get } = _firebaseMod;
+      const snap = await get(ref(_db, "archiwum/" + miesiac));
+      const raw = snap.val() || {};
+      return Object.entries(raw).map(([id, v]) => ({ id, ...v }));
+    }
+    const dane = _demoOdczytaj(miesiac);
+    return (dane && dane.archiwum) ? dane.archiwum.map((v, i) => ({ id: "arch_" + i, ...v })) : [];
+  } catch (err) {
+    throw new Error("Pobranie archiwum nie powiodło się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// subskrybujDziennik(miesiac, cb) -> unsubscribe (limitToLast 50)
+export function subskrybujDziennik(miesiac, cb) {
+  if (_db && _firebaseMod) {
+    const { ref, onValue } = _firebaseMod;
+    const dzRef = ref(_db, "miesiace/" + miesiac + "/dziennik");
+    const unsub = onValue(dzRef, (snap) => {
+      const raw = snap.val() || {};
+      const wpisy = Object.entries(raw).map(([id, v]) => ({ id, ...v }));
+      wpisy.sort((a, b) => (b.kiedy || 0) - (a.kiedy || 0));
+      cb(wpisy.slice(0, 50));
+    });
+    return () => { if (unsub) unsub(); };
+  }
+  cb([]);
+  return () => {};
+}
+
+// wolajFunkcje(payload) — POST na FUNCTION_URL, ponowienie przy 409
+export async function wolajFunkcje(payload) {
+  const { FUNCTION_URL } = await import("./firebase-config.js");
+  if (/TWOJ|YOUR|placeholder/i.test(FUNCTION_URL || "")) {
+    throw new Error("FUNCTION_URL nie jest skonfigurowany (placeholder). Uzupełnij firebase-config.js.");
+  }
+
+  let ostatniBlad = null;
+  for (let proba = 1; proba <= 3; proba++) {
+    try {
+      const resp = await fetch(FUNCTION_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (resp.status === 409) {
+        ostatniBlad = new Error("Solver jest zajęty (przeliczanie w toku). Spróbuj ponownie za 2 minuty.");
+        await new Promise(r => setTimeout(r, 10000));
+        continue;
+      }
+
+      if (!resp.ok) {
+        throw new Error("HTTP " + resp.status + " " + resp.statusText);
+      }
+
+      return await resp.json();
+    } catch (err) {
+      ostatniBlad = err;
+      if (proba < 3) await new Promise(r => setTimeout(r, 10000));
+    }
+  }
+  throw ostatniBlad || new Error("Wywołanie funkcji nie powiodło się");
+}
+
+// helper
+export function polaczono() {
+  return _connected;
+}
