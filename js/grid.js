@@ -25,6 +25,8 @@ export function renderSiatka(kontener, opcje = {}) {
 
   const tabela = document.createElement("table");
   tabela.className = "siatka";
+  tabela.setAttribute("role", "grid");
+  tabela.setAttribute("aria-label", "Siatka graficzna zmian - osoby w wierszach, dni miesiąca w kolumnach");
   kontener.appendChild(tabela);
 
   const thead = document.createElement("thead");
@@ -91,6 +93,8 @@ export function renderSiatka(kontener, opcje = {}) {
 
     for (let d = 1; d <= dni; d++) {
       const td = document.createElement("td");
+      td.setAttribute("role", "gridcell");
+      td.setAttribute("aria-label", p.nazwa + ", dzień " + d + ", kod " + (kod || "brak"));
       if (dzisiajD === d) td.classList.add("dzisiaj");
       if (czyWeekend(rok, mm, d)) td.classList.add("weekend");
       if (czySwieto(d, swieta)) td.classList.add("swieto");
@@ -105,7 +109,7 @@ export function renderSiatka(kontener, opcje = {}) {
       komorkaEl.className = "kod-komorka " + kodInfo.klasa;
       if (ostrzezezOsobaDzien[p.id + "|" + d]) komorkaEl.classList.add("ostrzezenie");
 
-      komorkaEl.textContent = kod;
+      komorkaEl.textContent = kod || "";
       if (godziny != null) {
         const podpisG = document.createElement("div");
         podpisG.textContent = godziny + "h";

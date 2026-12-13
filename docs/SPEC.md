@@ -23,14 +23,17 @@ Wpisy osób: X, U, CH = dzień niedostępny (twarde wolne); D/N = przypięta zmi
 
 D dzień obiekt 1 (6–18); N noc obiekt 1 (18–6); X wolne; U urlop; Z obiekt 2 (z godzinami); CH chorobowe.
 Z solvera: D1→D, N1→N, D2→Z, OFF→X (jeśli w kody jest U lub CH, pokaż U/CH).
-Wyświetlanie kodów wyłącznie paletą z pkt 5 (rozróżnienie jasnością, wypełnieniem, obrysem i szrafem, ZAWSZE z literą kodu):
+Wyswietlanie kodow wylacznie paleta z pkt 5 (rozroznienie kolorem tla, obramowaniem i kontrastem, ZAWSZE z litera kodu na wierzchu, position:relative; z-index:2, pogrubiona, wysoki kontrast; brak szrafow/nakladek):
 
-D: srebrne wypełnienie (gradient #f1f3fa→#aab0c8), czarny tekst, podpis 6–18
-N: czarne wypełnienie, jaskrawoczerwony obrys i tekst (#ff1f3d), podpis 18–6
-Z: głęboko czerwone wypełnienie (#7a0a1c→#b3122a), srebrny obrys, biały tekst, godziny
-X: ciemnoszara półpauza „—”
-U: srebrny obrys przerywany, srebrny tekst, delikatny srebrny szraf
-CH: jaskrawoczerwone wypełnienie (#ff1f3d), biały tekst, biały ukośny szraf
+D: tlo #b3122a, tekst bialy, podpis 6-18
+N: tlo #d8132f, tekst czarny, podpis 18-6
+Z8: tlo #7a0a1c, tekst bialy, podpis "Z8H"
+Z9: tlo #7a0a1c, tekst bialy, podpis "Z9H"
+Z{n}: tlo #7a0a1c, tekst bialy, podpis "Z{n}H" (n = 1-12, pole opcjonalne)
+X: tlo #0a0406, tekst bialy #f4f6fb, obrys srebrny ciagly
+WYCZYSĆ: przycisk czyszczący kod dnia
+U: tlo #3a3f55 (jednolite ciemnosrebrne), tekst bialy, obrys srebrny ciagly #6c7290, podpis "8H", bez szrafu
+CH: tlo #d8132f (jednolite jaskrawoczerwone), tekst bialy, obrys bialy ciagly #fff, podpis "0H", bez szrafu
 5. Paleta (WYŁĄCZNIE ta, jak na zrzucie Red Plasma)
 
 Zakaz: niebieski, fioletowy/lawendowy, zielony, pomarańczowy, żółty, różowy, turkus.

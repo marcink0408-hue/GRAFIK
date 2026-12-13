@@ -1,176 +1,159 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GRAFIK ZMIAN</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
-  <svg xmlns="http://www.w3.org/2000/svg" id="favicon-svg">
-    <defs>
-      <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" style="stop-color:#ff1f3d;stop-opacity:1" />
-        <stop offset="100%" style="stop-color:#7a0a1c;stop-opacity:1" />
-      </linearGradient>
-    </defs>
-    <rect width="32" height="32" rx="6" fill="#050203" stroke="#ff1f3d" stroke-width="2" />
-    <path d="M8 8 l8 8 M24 8 l-8 8" stroke="#ff1f3d" stroke-width="2" fill="none" />
-    <circle cx="16" cy="16" r="2" fill="#ff1f3d" />
-  </svg>
 </head>
 <body>
   <canvas id="tlo"></canvas>
+
   <div id="app">
-    <header id="baner">
-      <div class="baner-lewa">
-        <div class="nadtutul">SYSTEM GRAFIKÓW ZMIANOWYCH</div>
-        <h1 class="tytul-chrom">GRAFIK ZMIAN</h1>
-        <nav class="nawigacja-miesiaca">
-          <button id="mies-wstecz" class="btn-ikona">◀</button>
-          <span id="mies-nazwa">STYCZEŃ 2027</span>
-          <button id="mies-dalej" class="btn-ikona">▶</button>
-        </nav>
-      </div>
-      <div class="baner-prawa">
-        <button id="btn-tozsamosc" class="btn-ikona" aria-label="Osoby / tożsamość" title="Osoby / tożsamość">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ff1f3d" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
-        <button id="btn-powiadomienia" class="btn-ikona" aria-label="Powiadomienia" title="Powiadomienia">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ff1f3d" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="badge">3</span>
-        </button>
-        <button id="btn-udostepnij" class="btn-ikona" aria-label="Udostępnij / eksport" title="Udostępnij / eksport">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#ff1f3d" stroke-width="2"><path d="M14 5l5 5-5 5"/><path d="M9 19l5 5 5-5"/><path d="M12 19V5"/></svg>
-        </button>
-      </div>
-    </header>
-
-    <div class="kolumny">
-      <div class="lewa-kolumna">
-        <section id="okno-miesiac" class="okno">
-          <div class="okno-tytul">
-            <span class="baner-czesc czerwony">MIESIĄC</span>
-            <span class="baner-czesc srebrny">STYCZEŃ 2027</span>
-          </div>
-          <div class="okno-zawartosc">
-            <div id="etap-badge" class="badge">ETAP: ZBIERANIE</div>
-            <div id="stepper" class="stepper">
-              <div class="seg aktywny">ZBIERANIE</div><span class="szewkon">››</span>
-              <div class="seg">PROPOZYCJA</div><span class="szewkon">››</span>
-              <div class="seg">OPUBLIKOWANY</div>
-            </div>
-            <div class="przyciski-glowne">
-              <button id="btn-przelicz" class="btn btn-glowny">PRZELICZ GRAFIK</button>
-              <button id="btn-edytuj" class="btn">EDYTUJ</button>
-              <button id="btn-drukuj" class="btn btn-ghost">DRUKUJ</button>
-            </div>
-          </div>
-        </section>
-
-        <section id="okno-glowne" class="okno">
-          <button id="btn-pelny" class="btn-ikona" title="Pełny ekran">⤢</button>
-          <div class="okno-tytul">
-            <span class="baner-czesc czerwony">WIDOK</span>
-            <span class="baner-czesc srebrny">GAMEPLAY</span>
-          </div>
-          <div id="sloty" class="rząd-slotów">
-            <div id="slot-obsadzenie" class="slot"><div class="slot-etykieta">OBSADZENIE</div><div class="slot-wartosc">5/5</div></div>
-            <div id="slot-pracujacych" class="slot"><div class="slot-etykieta">PRACUJĄCYCH</div><div class="slot-wartosc">12</div></div>
-            <div id="slot-naruszenia" class="slot"><div class="slot-etykieta">NARUSZENIA</div><div class="slot-wartosc">0</div></div>
-            <div id="slot-etap" class="slot"><div class="slot-etykieta">ETAP</div><div class="slot-wartosc">ZBIERANIE</div></div>
-          </div>
-          <div id="widok" class="widok">
-            <div class="placeholder">Wybierz widok z nawigacji dolnej</div>
-            <div class="siatka-placeholder">
-              <div class="kod-przyklad kod-d"><span class="kod-litera">D</span><span class="kod-podpis">6–18</span></div>
-              <div class="kod-przyklad kod-n"><span class="kod-litera">N</span><span class="kod-podpis">18–6</span></div>
-              <div class="kod-przyklad kod-z"><span class="kod-litera">Z</span><span class="kod-podpis">12h</span></div>
-              <div class="kod-przyklad kod-x"><span class="kod-litera">X</span></div>
-              <div class="kod-przyklad kod-u"><span class="kod-litera">U</span></div>
-              <div class="kod-przyklad kod-ch"><span class="kod-litera">CH</span></div>
-            </div>
-          </div>
-        </section>
-      </div>
-
-      <div class="prawa-kolumna">
-        <div class="blok-gorny-prawa">
-          <section id="ramka-zmiana" class="okno">
-            <div class="okno-tytul">
-              <span class="baner-czesc czerwony">OSTATNIA</span>
-              <span class="baner-czesc srebrny">ZMIANA</span>
-            </div>
-            <div class="okno-zawartosc">
-              <div class="placeholder">Brak ostatniej zmiany</div>
-            </div>
-          </section>
-          <section id="ramka-status" class="okno">
-            <div class="okno-tytul">
-              <span class="baner-czesc czerwony">STATUS</span>
-              <span class="baner-czesc srebrny">BAZY DANYCH</span>
-            </div>
-            <div class="okno-zawartosc">
-              <div class="placeholder">Gotowy · Brak aktywnego liczenia</div>
-            </div>
-          </section>
-        </div>
-
-        <section id="ramka-feed" class="okno wysokie">
-          <div class="okno-tytul">
-            <span class="baner-czesc czerwony">NA</span>
-            <span class="baner-czesc srebrny">ŻYWO</span>
-          </div>
-          <div id="feed" class="okno-zawartosc feed">
-            <div class="feed-wpis">
-              <span class="feed-czas">10:12</span>
-              <span class="feed-tekst">System gotowy</span>
-            </div>
-            <div class="feed-wpis">
-              <span class="feed-czas">09:45</span>
-              <span class="feed-tekst">Tryb demonstracyjny aktywny</span>
-            </div>
-          </div>
-        </section>
-
-        <div id="pasek-szukaj" class="pasek-szukaj">
-          <span class="ikona-lewa">🔎</span>
-          <input type="text" placeholder="Szukaj w grafiku…" />
-        </div>
-
-        <section id="baner-akceptacje" class="okno baner-powiadomienia">
-          <div class="okno-tytul">
-            <span class="baner-czesc czerwony">AKCEPTACJE</span>
-          </div>
-          <div class="okno-zawartosc">Oczekujące: 0/5</div>
-        </section>
-
-        <section id="baner-propozycja" class="okno baner-powiadomienia">
-          <div class="okno-tytul">
-            <span class="baner-czesc czerwony">PROPOZYCJA</span>
-          </div>
-          <div class="okno-zawartosc">Brak aktywnej propozycji</div>
-        </section>
-
-        <nav id="nawigacja" class="nawigacja-dolna">
-          <button data-widok="siatka" class="btn-nawig">GRAFIK</button>
-          <button data-widok="moje-dni" class="btn-nawig">MOJE DNI</button>
-          <button data-widok="zmiana" class="btn-nawig">ZMIANA</button>
-          <button data-widok="archiwum" class="btn-nawig">ARCHIWUM</button>
-          <button data-widok="dziennik" class="btn-nawig">DZIENNIK</button>
-          <button data-widok="status" class="btn-nawig">STATUS</button>
-        </nav>
-      </div>
+    <!-- ===== PASEK INFORMACYJNY (góra) ===== -->
+    <div id="pasek-info">
+      <div class="pasek-info-lewa">GRAFIK</div>
+      <div class="pasek-info-srodkowe" id="pasek-info-srodkowe">— · — · —</div>
+      <div class="pasek-info-prawa" id="pasek-info-data">—</div>
     </div>
 
-    <dialog id="dlg-tozsamosc"></dialog>
-    <dialog id="dlg-potwierdz"></dialog>
-    <dialog id="dlg-podglad"></dialog>
+    <!-- ===== BANER ===== -->
+    <header id="baner">
+      <div class="baner-czesc czerwony">
+        <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.18em; font-size:0.75rem; color:var(--c-srebro4);">SYSTEM GRAFIKÓW ZMIANOWYCH</div>
+        <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.2em; font-size:2rem; color:var(--c-srebro); text-shadow: 0 0 10px var(--c-czerwien), 0 0 20px var(--c-czerwien);">GRAFIK ZMIAN</div>
+      </div>
+      <div class="baner-czesc srebrny">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+          <button id="btn-miesiac-lewo" class="btn btn-ghost" style="font-size:1.5rem;">◀</button>
+          <button id="btn-nazwa-miesiaca" class="btn btn-glowny" style="flex:1; font-size:1rem;">STYCZEŃ 2027</button>
+          <button id="btn-miesiac-prawo" class="btn btn-ghost" style="font-size:1.5rem;">▶</button>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <button id="btn-tozsamosc" class="btn btn-ghost" style="display:flex; align-items:center; gap:0.35rem;">
+            <div id="avatar-tozsamosc" style="width:28px;height:28px;background:var(--c-srebro);color:var(--c-tlo);border:1px solid var(--c-czerwien);display:flex;align-items:center;justify-content:center;font-family:'Orbitron',system-ui;font-weight:900;font-size:0.9rem;clip-path:polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px);">⛭</div>
+            <span id="nazwa-tozsamosc" style="font-family:'Orbitron',system-ui;font-weight:900;text-transform:uppercase;letter-spacing:0.1em;font-size:0.85rem;color:var(--c-srebro);">—</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <!-- ===== GŁÓWNE OKNO ===== -->
+    <section id="okno-glowne" class="okno">
+      <div class="okno-zawartosc" style="padding:0.75rem 1rem;">
 
-    <div id="toasty"></div>
-    <div id="baner-demo" hidden>TRYB DEMONSTRACYJNY – uzupełnij firebase-config.js (brakuje: apiKey, authDomain, databaseURL, projectId, appId, FUNCTION_URL)</div>
+        <!-- Pasek narzędzi -->
+        <div class="pasek-narzedzi" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem; align-items:center;">
+          <button id="btn-zapisz-wlasne" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">ZAPISZ MOJE DNI</button>
+          <button id="btn-przelicz" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">PRZELICZ GRAFIK</button>
+          <button id="btn-drukuj" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">DRUKUJ / PDF</button>
+        </div>
+
+        <!-- Zakładki wariantów (tylko gdy trwa propozycja) -->
+        <div id="zakladki-warianty" style="display:flex; gap:0.5rem; margin-bottom:0.75rem;" hidden>
+          <button class="btn btn-ghost zakladka-wariant" data-wariant="1na1">1NA1</button>
+          <button class="btn btn-ghost zakladka-wariant" data-wariant="2na2">2NA2</button>
+          <button id="btn-pokaz-roznice" class="btn btn-glowny" style="font-size:0.8rem;">POKAŻ RÓŻNICE</button>
+        </div>
+
+        <!-- KALENDARZ GŁÓWNY (SPEC pkt 3) -->
+        <section id="kalendarz-container" class="okno" style="display:none;">
+            <div class="kalendarz-pasek" style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.5rem 0.75rem; border-bottom:1px solid var(--c-srebro6);">
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <button id="btn-miesiac-prev" class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:1.2rem;">‹</button>
+                    <div id="kalendarz-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; color:var(--c-srebro); font-size:1rem;"></div>
+                    <button id="btn-miesiac-next" class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:1.2rem;">›</button>
+                </div>
+                <div style="font-family:'Orbitron',system-ui; font-weight:700; font-size:0.7rem; color:var(--c-srebro5); text-transform:uppercase; letter-spacing:0.1em;">PN WT ŚR CZW PT SOB ND</div>
+            </div>
+            <div id="kalendarz-grid" class="kalendarz-grid"></div>
+        </section>
+
+        <!-- OKNO DNIA (SPEC pkt 3) -->
+        <dialog id="okno-dzien" class="okno okno-dzien">
+            <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
+                <div id="okno-dzien-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1.1rem; color:var(--c-neon);"></div>
+            </div>
+            <div class="okno-zawartosc" style="padding:0.9rem;">
+                <div id="okno-dzien-osoby" style="display:flex; flex-direction:column; gap:0.45rem;"></div>
+                <div id="okno-dzien-prosby" style="margin-top:0.75rem; padding-top:0.5rem; border-top:1px solid var(--c-srebro6);"></div>
+                <div style="margin-top:0.6rem; text-align:right;">
+                    <button id="btn-zamknij-okno-dzien" class="btn btn-ghost" style="font-size:0.8rem;">ZAMKNIJ</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- PALETA KODÓW (SPEC pkt 3) -->
+        <dialog id="paleta-kodow" class="okno paleta-kodow">
+            <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
+                <div id="paleta-kodow-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1rem; color:var(--c-srebro);">Wybierz kod</div>
+            </div>
+            <div class="okno-zawartosc" style="padding:0.9rem;">
+                <div id="paleta-kodow-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.5rem;"></div>
+                <div style="margin-top:0.6rem; text-align:right;">
+                    <button id="btn-zamknij-palete" class="btn btn-ghost" style="font-size:0.8rem;">ANULUJ</button>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- Pasek akceptacji 5/5 (gdy trwa propozycja) -->
+        <div id="pasek-akceptacji" style="margin-top:0.5rem;" hidden></div>
+
+        <!-- Zwijany blok GODZINY -->
+        <div class="blok-godziny" style="margin-top:1rem;" hidden>
+          <div class="blok-godziny-naglowek" style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; background:var(--c-tlo2); border:1px solid var(--c-czerwien); clip-path:polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px); cursor:pointer;">
+            <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.1em; font-size:0.85rem; color:var(--c-srebro);">GODZINY</div>
+            <span id="blok-godziny-strzalka" style="font-family:'Orbitron',system-ui; font-weight:900; color:var(--c-srebro5);">▼</span>
+          </div>
+          <div id="blok-godziny-zawartosc" style="padding:0.75rem; border:1px solid var(--c-srebro6); border-top:none;" hidden>
+            <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+              <thead>
+                <tr>
+                  <th style="text-align:left; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">OSOBA</th>
+                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">OBJEKT 1 h</th>
+                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">OBJEKT 2 h</th>
+                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">RAZEM h</th>
+                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">CEL h</th>
+                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">NADOGODZINY h</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-godziny"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ===== NAWIGACJA ===== -->
+    <nav id="nawigacja" style="display:flex; gap:0.5rem; justify-content:center; margin:0.75rem 0;">
+      <button id="btn-grafiki" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">GRAFIKI</button>
+      <button id="btn-archiwum" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">ARCHIWUM</button>
+    </nav>
+
+    <!-- ===== SEKCJA POTRZEBNA ZAMIANA ===== -->
+    <section id="sekcja-zamiana" class="okno" style="margin:0 1rem 1rem 1rem;" hidden>
+      <div class="okno-tytul" style="padding:0.5rem 0.75rem;">
+        <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1rem; color:var(--c-neon);">POTRZEBNA ZAMIANA</div>
+      </div>
+      <div class="okno-zawartosc" style="padding:0.75rem;">
+        <div id="sekcja-zamiana-tresc" style="color:var(--c-srebro); font-size:0.9rem; font-family:'Orbitron',system-ui;"></div>
+      </div>
+    </section>
+
+    <!-- ===== STOPKA ===== -->
+    <footer id="stopka" style="text-align:center; padding:0.5rem; font-size:11px; font-family:'Orbitron',system-ui; text-transform:uppercase; letter-spacing:0.1em; color:var(--c-srebro5); border-top:1px solid var(--c-srebro6);">
+      BAZA DANYCH: POŁĄCZONO · BRAK AKTYWNEGO LICZENIA
+    </footer>
   </div>
-  <script type="module" src="js/main.js"></script>
+
+  <dialog id="dlg-podglad"></dialog>
+  <dialog id="dlg-tozsamosc"></dialog>
+  <div id="toasty"></div>
+
+  <script type="module">
+    import { inicjalizujAplikację } from "./js/main.js";
+    inicjalizujAplikację();
+  </script>
 </body>
 </html>

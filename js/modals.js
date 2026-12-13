@@ -111,11 +111,28 @@ export function wybierzTozsamosc() {
 
 // ---------------------------------------------------------------
 // zrobPrzyciskLadowanie(btn, asyncFn) — spinner, blokada, toast błędu
+// Zapamiętuje oryginalną etykietę (data-label lub textContent),
+// na czas działania pokazuje „CZEKANIE…” ze spinnerem,
+// po zakończeniu przywraca oryginał.
 // ---------------------------------------------------------------
 export async function zrobPrzyciskLadowanie(btn, asyncFn) {
   if (btn.classList.contains("loading")) return;
+  const oryginalnaEtykieta = btn.dataset.label || btn.textContent || "";
+  btn.dataset.label = oryginalnaEtykieta;
   btn.classList.add("loading");
   btn.disabled = true;
+  btn.textContent = "CZEKANIE…";
+  const spinner = document.createElement("span");
+  spinner.className = "spinner";
+  spinner.style.display = "inline-block";
+  spinner.style.width = "1rem";
+  spinner.style.height = "1rem";
+  spinner.style.border = "2px solid var(--c-srebro6)";
+  spinner.style.borderTop = "2px solid var(--c-neon)";
+  spinner.style.borderRadius = "50%";
+  spinner.style.animation = "spin 0.8s linear infinite";
+  spinner.style.marginRight = "0.4rem";
+  btn.prepend(spinner);
   try {
     await asyncFn();
   } catch (err) {
@@ -124,5 +141,7 @@ export async function zrobPrzyciskLadowanie(btn, asyncFn) {
   } finally {
     btn.classList.remove("loading");
     btn.disabled = false;
+    btn.textContent = oryginalnaEtykieta;
+    if (btn.dataset.label) delete btn.dataset.label;
   }
 }

@@ -10,9 +10,9 @@ export const KODY = {
   D: { nazwa: "Dzień", opis: "Zmiana D 6:00–18:00 (12 h)", godzinyTekst: "6–18", klasa: "kod-d" },
   N: { nazwa: "Noc", opis: "Zmiana N 18:00–6:00 (12 h)", godzinyTekst: "18–6", klasa: "kod-n" },
   X: { nazwa: "Wolne", opis: "Wolne", godzinyTekst: null, klasa: "kod-x" },
-  U: { nazwa: "Urlop", opis: "Urlop wypoczynkowy", godzinyTekst: null, klasa: "kod-u" },
-  Z: { nazwa: "Obiekt 2", opis: "Praca na obiekcie 2 (kod Z)", godzinyTekst: "godziny", klasa: "kod-z" },
-  CH: { nazwa: "Chorobowe", opis: "Zwolnienie lekarskie", godzinyTekst: null, klasa: "kod-ch" }
+  U: { nazwa: "Urlop (8H)", opis: "Urlop wypoczynkowy (8 h)", godzinyTekst: "8H", klasa: "kod-u" },
+  Z: { nazwa: "Obiekt 2", opis: "Praca na obiekcie 2 (kod Z, 8/9/inne h)", godzinyTekst: "godziny", klasa: "kod-z" },
+  CH: { nazwa: "Chorobowe (0H)", opis: "Zwolnienie lekarskie (0 h)", godzinyTekst: "0H", klasa: "kod-ch" }
 };
 
 export const ETAPY = {

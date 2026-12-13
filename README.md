@@ -13,3 +13,35 @@ Rozwiązywanie problemów:
 - tryb demo aktywny = uzupełnij `firebase-config.js` (brakujące klucze)
 - `permission_denied` = wdróż reguły bazy (`firebase deploy --only database`)
 - 404/CORS przy przeliczaniu = wdróż funkcję backendową (`firebase deploy --only functions`)
+
+## Wdrożenie krok po kroku
+
+1. **Zainstaluj Firebase CLI** (jeśli nie masz):
+   ```bash
+   npm install -g firebase-tools
+   ```
+
+2. **Zaloguj się do Firebase**:
+   ```bash
+   firebase login
+   ```
+
+3. **Wybierz projekt**:
+   ```bash
+   firebase use TWOJ-PROJEKT-ID
+   ```
+
+4. **Wdróż reguły bazy danych i funkcje backendowe**:
+   ```bash
+   firebase deploy --only functions,database
+   ```
+
+5. **Uzupełnij `firebase-config.js`** własnymi danymi z projektu Firebase oraz `FUNCTION_URL` (adres funkcji `przelicz_grafik`, np. `https://europe-west1-TWOJ-PROJEKT.cloudfunctions.net/przelicz_grafik`).
+
+6. **Włącz GitHub Pages**:
+   - Wejdź w ustawienia repo → Pages
+   - Źródło: GitHub Actions
+   - Push na gałąź `main` uruchomi deploy przez `.github/workflows/pages.yml`
+
+7. **Aplikacja będzie dostępna pod**:
+   `https://marcink0408-hue.github.io/GRAFIK/`
