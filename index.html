@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRAFIK ZMIAN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <svg xmlns="http://www.w3.org/2000/svg" id="favicon-svg">
+    <defs>
+      <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#ff1f3d;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#7a0a1c;stop-opacity:1" />
+      </linearGradient>
+    </defs>
+    <rect width="32" height="32" rx="6" fill="#050203" stroke="#ff1f3d" stroke-width="2" />
+    <path d="M8 8 l8 8 M24 8 l-8 8" stroke="#ff1f3d" stroke-width="2" fill="none" />
+    <circle cx="16" cy="16" r="2" fill="#ff1f3d" />
+  </svg>
+</head>
+<body>
+  <canvas id="tlo"></canvas>
+  <div id="app">
+    <header id="baner">
+      <div class="baner-lewa">
+        <div class="nadtutul">SYSTEM GRAFIKÓW ZMIANOWYCH</div>
+        <h1 class="tytul-chrom">GRAFIK ZMIAN</h1>
+        <nav class="nawigacja-miesiaca">
+          <button id="mies-wstecz" class="btn-ikona">◀</button>
+          <span id="mies-nazwa">STYCZEŃ 2027</span>
+          <button id="mies-dalej" class="btn-ikona">▶</button>
+        </nav>
+      </div>
+      <div class="baner-prawa">
+        <button id="btn-tozsamosc" class="btn-ikona" aria-label="Osoby / tożsamość" title="Osoby / tożsamość">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ff1f3d" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button id="btn-powiadomienia" class="btn-ikona" aria-label="Powiadomienia" title="Powiadomienia">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ff1f3d" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="badge">3</span>
+        </button>
+        <button id="btn-udostepnij" class="btn-ikona" aria-label="Udostępnij / eksport" title="Udostępnij / eksport">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ff1f3d" stroke-width="2"><path d="M14 5l5 5-5 5"/><path d="M9 19l5 5 5-5"/><path d="M12 19V5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="kolumny">
+      <div class="lewa-kolumna">
+        <section id="okno-miesiac" class="okno">
+          <div class="okno-tytul">
+            <span class="baner-czesc czerwony">MIESIĄC</span>
+            <span class="baner-czesc srebrny">STYCZEŃ 2027</span>
+          </div>
+          <div class="okno-zawartosc">
+            <div id="etap-badge" class="badge">ETAP: ZBIERANIE</div>
+            <div id="stepper" class="stepper">
+              <div class="seg aktywny">ZBIERANIE</div><span class="szewkon">››</span>
+              <div class="seg">PROPOZYCJA</div><span class="szewkon">››</span>
+              <div class="seg">OPUBLIKOWANY</div>
+            </div>
+            <div class="przyciski-glowne">
+              <button id="btn-przelicz" class="btn btn-glowny">PRZELICZ GRAFIK</button>
+              <button id="btn-edytuj" class="btn">EDYTUJ</button>
+              <button id="btn-drukuj" class="btn btn-ghost">DRUKUJ</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="okno-glowne" class="okno">
+          <button id="btn-pelny" class="btn-ikona" title="Pełny ekran">⤢</button>
+          <div class="okno-tytul">
+            <span class="baner-czesc czerwony">WIDOK</span>
+            <span class="baner-czesc srebrny">GAMEPLAY</span>
+          </div>
+          <div id="sloty" class="rząd-slotów">
+            <div id="slot-obsadzenie" class="slot"><div class="slot-etykieta">OBSADZENIE</div><div class="slot-wartosc">5/5</div></div>
+            <div id="slot-pracujacych" class="slot"><div class="slot-etykieta">PRACUJĄCYCH</div><div class="slot-wartosc">12</div></div>
+            <div id="slot-naruszenia" class="slot"><div class="slot-etykieta">NARUSZENIA</div><div class="slot-wartosc">0</div></div>
+            <div id="slot-etap" class="slot"><div class="slot-etykieta">ETAP</div><div class="slot-wartosc">ZBIERANIE</div></div>
+          </div>
+          <div id="widok" class="widok">
+            <div class="placeholder">Wybierz widok z nawigacji dolnej</div>
+            <div class="siatka-placeholder">
+              <div class="kod-przyklad kod-d"><span class="kod-litera">D</span><span class="kod-podpis">6–18</span></div>
+              <div class="kod-przyklad kod-n"><span class="kod-litera">N</span><span class="kod-podpis">18–6</span></div>
+              <div class="kod-przyklad kod-z"><span class="kod-litera">Z</span><span class="kod-podpis">12h</span></div>
+              <div class="kod-przyklad kod-x"><span class="kod-litera">X</span></div>
+              <div class="kod-przyklad kod-u"><span class="kod-litera">U</span></div>
+              <div class="kod-przyklad kod-ch"><span class="kod-litera">CH</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="prawa-kolumna">
+        <div class="blok-gorny-prawa">
+          <section id="ramka-zmiana" class="okno">
+            <div class="okno-tytul">
+              <span class="baner-czesc czerwony">OSTATNIA</span>
+              <span class="baner-czesc srebrny">ZMIANA</span>
+            </div>
+            <div class="okno-zawartosc">
+              <div class="placeholder">Brak ostatniej zmiany</div>
+            </div>
+          </section>
+          <section id="ramka-status" class="okno">
+            <div class="okno-tytul">
+              <span class="baner-czesc czerwony">STATUS</span>
+              <span class="baner-czesc srebrny">BAZY DANYCH</span>
+            </div>
+            <div class="okno-zawartosc">
+              <div class="placeholder">Gotowy · Brak aktywnego liczenia</div>
+            </div>
+          </section>
+        </div>
+
+        <section id="ramka-feed" class="okno wysokie">
+          <div class="okno-tytul">
+            <span class="baner-czesc czerwony">NA</span>
+            <span class="baner-czesc srebrny">ŻYWO</span>
+          </div>
+          <div id="feed" class="okno-zawartosc feed">
+            <div class="feed-wpis">
+              <span class="feed-czas">10:12</span>
+              <span class="feed-tekst">System gotowy</span>
+            </div>
+            <div class="feed-wpis">
+              <span class="feed-czas">09:45</span>
+              <span class="feed-tekst">Tryb demonstracyjny aktywny</span>
+            </div>
+          </div>
+        </section>
+
+        <div id="pasek-szukaj" class="pasek-szukaj">
+          <span class="ikona-lewa">🔎</span>
+          <input type="text" placeholder="Szukaj w grafiku…" />
+        </div>
+
+        <section id="baner-akceptacje" class="okno baner-powiadomienia">
+          <div class="okno-tytul">
+            <span class="baner-czesc czerwony">AKCEPTACJE</span>
+          </div>
+          <div class="okno-zawartosc">Oczekujące: 0/5</div>
+        </section>
+
+        <section id="baner-propozycja" class="okno baner-powiadomienia">
+          <div class="okno-tytul">
+            <span class="baner-czesc czerwony">PROPOZYCJA</span>
+          </div>
+          <div class="okno-zawartosc">Brak aktywnej propozycji</div>
+        </section>
+
+        <nav id="nawigacja" class="nawigacja-dolna">
+          <button data-widok="siatka" class="btn-nawig">GRAFIK</button>
+          <button data-widok="moje-dni" class="btn-nawig">MOJE DNI</button>
+          <button data-widok="zmiana" class="btn-nawig">ZMIANA</button>
+          <button data-widok="archiwum" class="btn-nawig">ARCHIWUM</button>
+          <button data-widok="dziennik" class="btn-nawig">DZIENNIK</button>
+          <button data-widok="status" class="btn-nawig">STATUS</button>
+        </nav>
+      </div>
+    </div>
+
+    <dialog id="dlg-tozsamosc"></dialog>
+    <dialog id="dlg-potwierdz"></dialog>
+    <dialog id="dlg-podglad"></dialog>
+
+    <div id="toasty"></div>
+    <div id="baner-demo" hidden>TRYB DEMONSTRACYJNY – uzupełnij firebase-config.js (brakuje: apiKey, authDomain, databaseURL, projectId, appId, FUNCTION_URL)</div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
