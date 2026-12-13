@@ -65,7 +65,7 @@ function renderSiatkaWidok(kontener, dane, wersja, opcje) {
   const zakladki = document.createElement("div");
   zakladki.style.display = "flex";
   zakladki.style.gap = "0.25rem";
-  ["1na1", "2na2", "AKTUALNY", "POPRZEDNIA"].forEach(z => {
+  ["1na1", "2na2", "hybryda", "AKTUALNY", "POPRZEDNIA"].forEach(z => {
     const b = document.createElement("button");
     b.className = "btn btn-ghost";
     b.textContent = z;

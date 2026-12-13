@@ -23,7 +23,8 @@ export const ETAPY = {
 
 export const WARIANTY = {
   "1na1": "1 DZIEŃ PRACY / 1 WOLNY",
-  "2na2": "2 DNI PRACY / 2 WOLNE"
+  "2na2": "2 DNI PRACY / 2 WOLNE",
+  "hybryda": "HYBRYDA — 1/1 LUB 2/2"
 };
 
 export const CEL_H = { obiekt1: 168, max: 210 };

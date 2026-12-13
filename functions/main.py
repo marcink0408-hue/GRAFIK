@@ -207,7 +207,7 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
                 model.AddBoolAnd([pg[d], pg[d + 1]]).OnlyEnforceIf(v)
                 model.AddBoolOr([pg[d].Not(), pg[d + 1].Not()]).OnlyEnforceIf(v.Not())
                 kary.append(v * 15)
-        else:  # "2na2"
+        elif tryb == "2na2":
             for d in range(1, n - 1):
                 v = model.NewBoolVar(f"trzy_{p}_{d}")
                 model.AddBoolAnd([pg[d], pg[d + 1], pg[d + 2]]).OnlyEnforceIf(v)
@@ -218,6 +218,24 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
                 model.AddBoolAnd([pg[d - 1].Not(), pg[d], pg[d + 1].Not()]).OnlyEnforceIf(v)
                 model.AddBoolOr([pg[d - 1], pg[d].Not(), pg[d + 1]]).OnlyEnforceIf(v.Not())
                 kary.append(v * 10)
+        else:  # "hybryda"
+            # Kara 25 za trzy lub więcej dni pracy pod rząd
+            for d in range(1, n - 1):
+                v = model.NewBoolVar(f"h_trzy_{p}_{d}")
+                model.AddBoolAnd([pg[d], pg[d + 1], pg[d + 2]]).OnlyEnforceIf(v)
+                model.AddBoolOr([pg[d].Not(), pg[d + 1].Not(), pg[d + 2].Not()]).OnlyEnforceIf(v.Not())
+                kary.append(v * 25)
+            # Kara 8 za trzy lub więcej dni wolnych pod rząd na obiekcie 1
+            # wolne na obiekcie 1 = nie ma D1 ani N1 (czyli OFF lub D2)
+            wol1 = {}
+            for d in dni:
+                wol1[d] = model.NewBoolVar(f"h_wol1_{p}_{d}")
+                model.Add(wol1[d] == 1 - pg[d])
+            for d in range(1, n - 1):
+                v = model.NewBoolVar(f"h_wol_trzy_{p}_{d}")
+                model.AddBoolAnd([wol1[d], wol1[d + 1], wol1[d + 2]]).OnlyEnforceIf(v)
+                model.AddBoolOr([wol1[d].Not(), wol1[d + 1].Not(), wol1[d + 2].Not()]).OnlyEnforceIf(v.Not())
+                kary.append(v * 8)
         if bazowy:
             for d in dni:
                 kary.append(40 * (1 - g[(p, d, bazowy[p][klucz_dnia(d)])]))
@@ -514,7 +532,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     if bledy:
         return _odpowiedz_bled("; ".join(bledy))
     # -----------------------------------------------------------
-    # Uruchom solver dwa razy (1na1, 2na2), limit_s=20
+    # Uruchom solver trzy razy (1na1, 2na2, hybryda), limit_s=20
     # -----------------------------------------------------------
     nU, nCH = licz_uc(kodyEfektywne)
     kor_h = {p: 8 * (nU.get(p, 0) + nCH.get(p, 0)) for p in PRACOWNICY}
@@ -522,7 +540,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     chdni_map = {p: nCH.get(p, 0) for p in PRACOWNICY}
 
     warianty = {}
-    for tryb_wariant in ["1na1", "2na2"]:
+    for tryb_wariant in ["1na1", "2na2", "hybryda"]:
         wynik = zbuduj_i_rozwiaz(
             rok, mm, tryb_wariant, swieta,
             wolneEfektywne, d2Efektywne,

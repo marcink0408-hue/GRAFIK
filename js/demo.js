@@ -244,6 +244,13 @@ export async function wolajFunkcje(payload) {
       grafik: { ...grafik },
       sumyGodzin: { ...sumy },
       koszt: 50
+    },
+    "hybryda": {
+      ok: true,
+      komunikat: "Wariant hybryda wygenerowany poprawnie",
+      grafik: { ...grafik },
+      sumyGodzin: { ...sumy },
+      koszt: 30
     }
   };
 
