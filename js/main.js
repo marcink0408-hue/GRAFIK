@@ -389,6 +389,21 @@ async function init() {
 document.addEventListener("DOMContentLoaded", init);
 
   el.btnDrukuj.addEventListener("click", () => {
+    const s = pobierz();
+    const [r, m] = s.miesiac.split("-").map(Number);
+    const etap = s.dane && s.dane.etap ? s.dane.etap : "zbieranie";
+    const statusMap = { zbieranie: "ZBIERANIE", propozycja: "PROPOZYCJA", opublikowany: "OPUBLIKOWANY" };
+
+    const tytulEl = document.getElementById("wydruk-tytul");
+    const dataEl = document.getElementById("wydruk-data");
+
+    if (tytulEl) tytulEl.textContent = "GRAFIK · " + nazwaMiesiaca(r, m).toUpperCase() + " " + r + " · " + (statusMap[etap] || "ZBIERANIE");
+    if (dataEl) {
+      const teraz = new Date();
+      dataEl.textContent = teraz.toLocaleDateString("pl-PL") + " " + teraz.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    toast("info", "Wydrukujesz grafik — w oknie drukowania wybierz „Zapisz jako PDF”.");
     window.print();
   });
 

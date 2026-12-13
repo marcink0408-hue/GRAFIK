@@ -43,6 +43,7 @@ body {
 }
 a { color: var(--c-srebro3); text-decoration: none; }
 [hidden] { display: none !important; }
+.tylko-wydruk { display: none; }
 ::selection { background: var(--c-neon); color: var(--c-srebro); }
 h1, h2, h3, h4, h5, h6,
 .btn, .btn-nawig, .okno-tytul, .nadtutul, .tytul-chrom,
@@ -925,30 +926,67 @@ textarea.opis-pole { flex: 1; min-height: 70px; padding: 0.6rem; font-family: "E
 .pilulka-paleta.aktywna { background: var(--c-neon); color: #000; border-color: var(--c-neon); box-shadow: var(--cien-neon-mocny); }
 
 /* ==========================================================================
-   DRUK — odcienie szarości i wzory (paleta Red Plasma -> szarość)
+   DRUK — miesięczny blankiet, A4 poziome, wyłącznie czerń i szarość
    ========================================================================== */
+@page { size: A4 landscape; margin: 10mm; }
+
 @media print {
-  .kalendarz-grid { grid-auto-rows: 70px; gap: 2px; }
-  .komorka-dnia { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { background: #fff !important; color: #000 !important; font-family: "Exo 2", system-ui, sans-serif; font-size: 9pt; line-height: 1.3; overflow: visible; height: auto; margin: 0; padding: 0; }
+  #tlo, .tlo-warstwa, .tlo-wstepki, .tlo-poswiaty, .tlo-winieta, #pasek-info, #baner, #nawigacja, #sekcja-zamiana, #stopka, .pasek-narzedzi, #zakladki-warianty, #pasek-akceptacji, .blok-godziny-naglowek, #okno-dzien, #paleta-kodow, dialog, .toast, #toasty, #dlg-podglad, #dlg-tozsamosc, #dlg-zamiana { display: none !important; }
+  #wydruk-naglowek, #wydruk-legenda { display: block !important; }
+  #okno-glowne { display: block !important; background: #fff !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0 !important; padding: 0 !important; }
+  #okno-glowne .okno-zawartosc { padding: 0 !important; background: transparent !important; }
+  #kalendarz-container { display: block !important; background: #fff !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0.5rem 0 !important; padding: 0 !important; page-break-inside: avoid; }
+  .kalendarz-grid { grid-auto-rows: 90px; gap: 3px; width: 100%; margin: 0.5rem 0; }
+  .komorka-dnia { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; border-radius: 0 !important; overflow: visible; }
+  .komorka-dnia.empty { border: 1px solid transparent !important; }
   .komorka-dnia.dzien-sobota { background: #e8e8e8 !important; }
-  .komorka-dnia.dzien-niedziela,
-  .komorka-dnia.dzien-swieto { background: #f4cccc !important; border: 1.4px solid #000 !important; }
-  .komorka-dnia.dzisiaj { box-shadow: 0 0 0 2px #000 inset !important; }
-  .numer-dnia { color: #000 !important; }
-  .dzien-etykieta { color: #000 !important; border-bottom: 1px solid #000 !important; }
   .dzien-etykieta.sobota { color: #555 !important; }
-  .dzien-etykieta.niedziela,
-  .dzien-etykieta.swieto { color: #a00000 !important; }
-  .skrot-osoby { color: #000 !important; }
-  .pilulka-kod { border: 1px solid #000 !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .pilulka-kod.N  { background: #d9d9d9 !important; }
-  .pilulka-kod.D  { background: #bfbfbf !important; }
-  .pilulka-kod.Z  { background: #8c8c8c !important; color: #fff !important; }
-  .pilulka-kod.X  { background: #3a3a3a !important; color: #f4f6fb !important; border: 1px solid #000 !important; }
-  .pilulka-kod.U  { background: #3a3f55 !important; color: #f4f6fb !important; border: 1px solid #6c7290 !important; }
-  .pilulka-kod.CH { background: #a00000 !important; color: #fff !important; border: 1px solid #fff !important; }
+  .numer-dnia.sobota { color: #555 !important; }
+  .komorka-dnia.dzien-niedziela, .komorka-dnia.dzien-swieto { background: #c9c9c9 !important; border: 1.4px solid #000 !important; }
+  .dzien-etykieta.niedziela, .dzien-etykieta.swieto { color: #000 !important; }
+  .numer-dnia.niedziela, .numer-dnia.swieto { color: #000 !important; }
+  .komorka-dnia.dzisiaj { box-shadow: none !important; outline: 1.4px solid #000 !important; }
+  .numer-dnia { color: #000 !important; font-weight: 900; }
+  .dzien-etykieta { color: #000 !important; border-bottom: 1px solid #000 !important; font-weight: 900; }
+  .skrot-osoby { color: #000 !important; font-weight: 900; }
+  .pilulka-kod { border: 1px solid #000 !important; color: #000 !important; background: transparent !important; font-weight: 900; }
+  .pilulka-kod.D { background: #d9d9d9 !important; }
+  .pilulka-kod.N { background: #000 !important; color: #fff !important; }
+  .pilulka-kod.Z { background: #8c8c8c !important; color: #fff !important; }
+  .pilulka-kod.Z8 { background: #8c8c8c !important; color: #fff !important; }
+  .pilulka-kod.Z9 { background: #8c8c8c !important; color: #fff !important; }
+  .pilulka-kod.X { background: #3a3a3a !important; color: #f4f6fb !important; border: 1px solid #000 !important; }
+  .pilulka-kod.U { background: #a6a6a6 !important; color: #000 !important; border: 1px solid #000 !important; }
+  .pilulka-kod.CH { background: #595959 !important; color: #fff !important; border: 1px solid #000 !important; }
   .pilulka-kod.wlasny { box-shadow: none !important; }
-  .komorka-dnia.wlasny-dzien::after { background: #000 !important; }
-  .okno-dzien, .paleta-kodow, dialog { display: none !important; }
+  .komorka-dnia.wlasny-dzien::after { display: none !important; }
+  .okno-dzien, .paleta-kodow { display: none !important; }
+  #wydruk-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.15em; color: #000 !important; margin-bottom: 0.15rem; border-bottom: 2px solid #000; padding-bottom: 0.25rem; }
+  #wydruk-data { font-size: 0.8rem; color: #000 !important; margin-bottom: 0.75rem; font-family: "Orbitron", system-ui; font-weight: 700; text-transform: uppercase; }
+  #wydruk-legenda { margin-top: 0.75rem; page-break-inside: avoid; }
+  .wydruk-legenda-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.15em; color: #000 !important; margin-bottom: 0.4rem; border-bottom: 1px solid #000; padding-bottom: 0.2rem; }
+  .wydruk-legenda-wiersz { display: flex; gap: 1.5rem; margin-bottom: 0.3rem; font-size: 0.8rem; color: #000 !important; }
+  .kod-wydruk { display: inline-block; min-width: 28px; height: 22px; line-height: 22px; text-align: center; border: 1px solid #000; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.85rem; text-transform: uppercase; margin-right: 0.4rem; color: #000 !important; }
+  .kod-wydruk.D { background: #d9d9d9; }
+  .kod-wydruk.N { background: #000; color: #fff !important; }
+  .kod-wydruk.Z8H { background: #8c8c8c; color: #fff !important; }
+  .kod-wydruk.Z8 { background: #8c8c8c; color: #fff !important; }
+  .kod-wydruk.Z9 { background: #8c8c8c; color: #fff !important; }
+  .kod-wydruk.X { background: #3a3a3a; color: #f4f6fb !important; }
+  .kod-wydruk.U { background: #a6a6a6; color: #000 !important; }
+  .kod-wydruk.CH { background: #595959; color: #fff !important; }
+  .blok-godziny { display: block !important; margin-top: 1rem !important; page-break-inside: avoid; background: #fff !important; border: none !important; box-shadow: none !important; clip-path: none !important; }
+  .blok-godziny-naglowek { display: block !important; background: #000 !important; color: #fff !important; border: none !important; clip-path: none !important; padding: 0.4rem 0.6rem !important; }
+  .blok-godziny-naglowek .btn, .blok-godziny-naglowek span#blok-godziny-strzalka { display: none !important; }
+  .blok-godziny-zawartosc { display: block !important; border: 1px solid #000 !important; border-top: none !important; padding: 0.5rem !important; background: #fff !important; }
+  .blok-godziny-zawartosc table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  .blok-godziny-zawartosc th { background: #000 !important; color: #fff !important; border: 1px solid #000 !important; padding: 0.35rem 0.4rem; text-align: right; font-weight: 900; text-transform: uppercase; font-size: 0.7rem; }
+  .blok-godziny-zawartosc th:first-child { text-align: left; }
+  .blok-godziny-zawartosc td { border: 1px solid #000 !important; padding: 0.35rem 0.4rem; color: #000 !important; background: #fff !important; }
+  .blok-godziny-zawartosc td:first-child { text-align: left; font-weight: 700; }
+  .blok-godziny-zawartosc tr:nth-child(even) td { background: #f2f2f2 !important; }
   .btn, .btn-ghost, .btn-glowny { display: none !important; }
+  .komorka-dnia { page-break-inside: avoid; }
 }
