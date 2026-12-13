@@ -9,6 +9,7 @@ import * as demoMod from "./demo.js";
 import { nazwaMiesiaca, przesunMiesiac, formatDaty } from "./util.js";
 import { renderWidok } from "./views.js";
 import { kodyZGrafiku, sumyGodzin } from "./walidacja.js";
+import { nazwaWariantu, WARIANTY } from "./config.js";
 import { inicjujKalendarz, renderuj as renderujKalendarz } from "./calendar.js";
 import * as edycjaMod from "./edycja.js";
 import * as przeplywMod from "./przeplyw.js";
@@ -339,10 +340,19 @@ function inicjalizujPrzyciskiGlowne() {
   });
 
   el.btnPrzelicz.addEventListener("click", async () => {
+    const s = pobierz();
+    if (s.dane && s.dane.status && s.dane.status.stan === "liczenie") {
+      toast("blad", "TRWA LICZENIE (3 WARIANTY), SPRÓBUJ ZA CHWILĘ");
+      return;
+    }
+    el.stopka.textContent = "TRWA LICZENIE (3 WARIANTY)";
+    el.stopka.style.color = "var(--c-neon)";
     await zrobPrzyciskLadowanie(el.btnPrzelicz, async () => {
       await przeplywMod.przeliczGrafik();
       renderujEtap();
     });
+    el.stopka.textContent = "BAZA DANYCH: POŁĄCZONO · BRAK AKTYWNEGO LICZENIA";
+    el.stopka.style.color = "var(--c-srebro5)";
   });
 
 async function init() {
@@ -393,11 +403,13 @@ document.addEventListener("DOMContentLoaded", init);
     const [r, m] = s.miesiac.split("-").map(Number);
     const etap = s.dane && s.dane.etap ? s.dane.etap : "zbieranie";
     const statusMap = { zbieranie: "ZBIERANIE", propozycja: "PROPOZYCJA", opublikowany: "OPUBLIKOWANY" };
+    const wariantKlucz = s.dane && s.dane.wariant ? s.dane.wariant : (s.dane && s.dane._wersja ? s.dane._wersja : null);
+    const nazwaW = wariantKlucz ? nazwaWariantu(wariantKlucz) : "";
 
     const tytulEl = document.getElementById("wydruk-tytul");
     const dataEl = document.getElementById("wydruk-data");
 
-    if (tytulEl) tytulEl.textContent = "GRAFIK · " + nazwaMiesiaca(r, m).toUpperCase() + " " + r + " · " + (statusMap[etap] || "ZBIERANIE");
+    if (tytulEl) tytulEl.textContent = "GRAFIK · " + nazwaMiesiaca(r, m).toUpperCase() + " " + r + " · " + nazwaW + " · " + (statusMap[etap] || "ZBIERANIE");
     if (dataEl) {
       const teraz = new Date();
       dataEl.textContent = teraz.toLocaleDateString("pl-PL") + " " + teraz.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
@@ -415,12 +427,36 @@ document.addEventListener("DOMContentLoaded", init);
         ustaw({ dane: { ...s.dane, _wersja: wariant } });
         renderujWidok();
         renderujTabelaGodzin();
+        przeplywMod.renderujPasekAkceptacji(el.pasekAkceptacji);
       }
     });
   });
 
   el.btnPokazRoznice.addEventListener("click", () => {
-    toast("info", "Porównanie wersji - funkcja w rozwoju");
+    const s = pobierz();
+    if (!s.dane || !s.dane.propozycja || !s.dane.propozycja.warianty) {
+      toast("info", "Brak aktywnej propozycji do porównania");
+      return;
+    }
+    const wariantyKlucze = Object.keys(s.dane.propozycja.warianty);
+    const aktualny = s.dane._wersja || wariantyKlucze[0];
+    const inny = wariantyKlucze.find(w => w !== aktualny) || aktualny;
+    const wA = s.dane.propozycja.warianty[aktualny];
+    const wB = s.dane.propozycja.warianty[inny];
+    const nazwaA = nazwaWariantu(aktualny);
+    const nazwaB = nazwaWariantu(inny);
+    let roznice = 0;
+    let total = 0;
+    PRACOWNICY.forEach(p => {
+      for (let d = 1; d <= 31; d++) {
+        const klucz = "d" + String(d).padStart(2, "0");
+        const a = (wA && wA.grafik && wA.grafik[p.id] && wA.grafik[p.id][klucz]) || null;
+        const b = (wB && wB.grafik && wB.grafik[p.id] && wB.grafik[p.id][klucz]) || null;
+        total++;
+        if (a !== b) roznice++;
+      }
+    });
+    toast("info", "RÓŻNICE: " + nazwaA + " vs " + nazwaB + " — " + roznice + " z " + total + " komórek różni się");
   });
 
   if (el.blokGodzinyStrzalka && el.blokGodzinyZawartosc) {

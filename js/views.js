@@ -1,7 +1,7 @@
 // Widoki aplikacji: siatka, kalendarz, archiwum (pozostałe widoki usunięte - brak nawigacji do nich)
 import { renderSiatka } from "./grid.js";
 import { renderKalendarz } from "./calendar.js";
-import { PRACOWNICY, KODY } from "./config.js";
+import { PRACOWNICY, KODY, nazwaWariantu } from "./config.js";
 
 export function renderWidok(kontener, typ, dane, wersja = null, opcjeDodatkowe = {}) {
   if (!kontener) return;
@@ -68,7 +68,7 @@ function renderSiatkaWidok(kontener, dane, wersja, opcje) {
   ["1na1", "2na2", "hybryda", "AKTUALNY", "POPRZEDNIA"].forEach(z => {
     const b = document.createElement("button");
     b.className = "btn btn-ghost";
-    b.textContent = z;
+    b.textContent = z === "AKTUALNY" ? "AKTUALNY" : (z === "POPRZEDNIA" ? "POPRZEDNIA" : nazwaWariantu(z));
     b.style.fontSize = "0.7rem";
     b.style.padding = "0.25rem 0.6rem";
     if (z === (wersja || "1na1")) b.style.color = "var(--c-neon)";

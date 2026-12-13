@@ -230,6 +230,42 @@ export async function wolajFunkcje(payload) {
     sumy[p.id].nadgodziny = Math.max(0, sumy[p.id].obiekt1 - sumy[p.id].cel1);
   });
 
+  // Hybryda: deterministyczna mieszanka - pierwsza połowa miesiąca w stylu 1/1, druga w stylu 2/2
+  const polowa = Math.ceil(dni / 2);
+  const grafikHybryda = {};
+  PRACOWNICY.forEach(p => { grafikHybryda[p.id] = {}; });
+  for (let d = 1; d <= dni; d++) {
+    const klucz = kluczDnia(d);
+    PRACOWNICY.forEach(p => {
+      const kod = grafik[p.id] && grafik[p.id][klucz] ? grafik[p.id][klucz] : "OFF";
+      // Pierwsza połowa: zostaw jak jest (styl 1/1). Druga połowa: zamień pojedyncze D na bloki (styl 2/2)
+      if (d > polowa && kod === "D") {
+        // W stylu 2/2: co drugi dzień pracy zmieniamy na wolne, aby uzyskać bloki 2+2
+        // Prosta reguła: parzyste dni pracy -> D, nieparzyste -> OFF
+        const dParse = parseInt(klucz.replace(/^d/, ""), 10);
+        grafikHybryda[p.id][klucz] = dParse % 2 === 0 ? "D" : "OFF";
+      } else {
+        grafikHybryda[p.id][klucz] = kod;
+      }
+    });
+  }
+
+  // Przelicz sumy dla hybrydy
+  const sumyHybryda = {};
+  PRACOWNICY.forEach(p => {
+    const s = { ...sumy[p.id] };
+    let obiekt1 = 0;
+    for (let d = 1; d <= dni; d++) {
+      const klucz = kluczDnia(d);
+      const kod = grafikHybryda[p.id] && grafikHybryda[p.id][klucz];
+      if (kod === "D" || kod === "N") obiekt1 += 12;
+    }
+    s.obiekt1 = obiekt1;
+    s.razem = obiekt1 + s.obiekt2 + s.urlop;
+    s.nadgodziny = Math.max(0, obiekt1 - s.cel1);
+    sumyHybryda[p.id] = s;
+  });
+
   const warianty = {
     "1na1": {
       ok: true,
@@ -247,9 +283,9 @@ export async function wolajFunkcje(payload) {
     },
     "hybryda": {
       ok: true,
-      komunikat: "Wariant hybryda wygenerowany poprawnie",
-      grafik: { ...grafik },
-      sumyGodzin: { ...sumy },
+      komunikat: "Wariant hybryda - mieszanka 1/1 (pierwsza część miesiąca) i 2/2 (druga część)",
+      grafik: grafikHybryda,
+      sumyGodzin: sumyHybryda,
       koszt: 30
     }
   };

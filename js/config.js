@@ -22,10 +22,15 @@ export const ETAPY = {
 };
 
 export const WARIANTY = {
-  "1na1": "1 DZIEŃ PRACY / 1 WOLNY",
-  "2na2": "2 DNI PRACY / 2 WOLNE",
-  "hybryda": "HYBRYDA — 1/1 LUB 2/2"
+  "1na1": { nazwa: "1/1 · 1 DZIEŃ PRACY / 1 WOLNY", opis: "Rytm 1 dzień pracy / 1 wolny. Kara 15 za dwa dni pracy pod rząd." },
+  "2na2": { nazwa: "2/2 · 2 DNI PRACY / 2 WOLNE", opis: "Rytm 2 dni pracy / 2 wolne. Kara 25 za trzy dni pracy pod rząd, kara 10 za pojedynczy dzień pracy." },
+  "hybryda": { nazwa: "HYBRYDA · MIESZANA 1/1 I 2/2", opis: "Swobodna mieszanka obu rytmów w jednym miesiącu. Kara 25 za 3+ dni pracy pod rząd, kara 8 za 3+ dni wolnych pod rząd na obiekcie 1. Bez kar za pojedyncze dni i 2 dni pracy pod rząd." }
 };
+
+export function nazwaWariantu(klucz) {
+  const w = WARIANTY[klucz];
+  return w ? w.nazwa : klucz.toUpperCase();
+}
 
 export const CEL_H = { obiekt1: 168, max: 210 };
 

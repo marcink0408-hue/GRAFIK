@@ -1,6 +1,8 @@
 // Przepływ: przeliczenie, akceptacje, publikacja, zmiana w trakcie miesiąca (pkt 7, 8 SPEC)
 
-import { PRACOWNICY } from "./config.js";
+import { PRACOWNICY, nazwaWariantu, WARIANTY } from "./config.js";
+
+const WARIANTY_MAPA = WARIANTY;
 import { liczbaDni, kluczDnia, formatDaty, czasWzgledny } from "./util.js";
 import { pobierz, ustaw } from "./store.js";
 import { toast, potwierdz } from "./modals.js";
@@ -183,15 +185,16 @@ async function _publikuj(miesiac, wariant, wersja) {
   };
 
   let opis = "";
+  const nazwaWariantuEtykieta = nazwaWariantu(wariant);
   if (propozycja.typ === "generuj") {
-    opis = "PUBLIKACJA WARIANTU " + wariant.toUpperCase() + " (WERSJA " + wersja + ")";
+    opis = "PUBLIKACJA WARIANTU " + nazwaWariantuEtykieta + " (WERSJA " + wersja + ")";
   } else if (propozycja.typ === "zmiana" && propozycja.zamiana) {
     const z = propozycja.zamiana;
     const pracownik = PRACOWNICY.find(p => p.id === z.pracownik);
     const nazwa = pracownik ? pracownik.nazwa : z.pracownik;
     let czescZmiana = "ZMIANA: " + nazwa + ", WOLNE DNIA " + z.dzienZ;
     if (z.dzienNa) czescZmiana += ", PRACA DNIA " + z.dzienNa;
-    czescZmiana += " – WARIANT " + wariant.toUpperCase() + " (WERSJA " + wersja + ")";
+    czescZmiana += " – WARIANT " + nazwaWariantuEtykieta + " (WERSJA " + wersja + ")";
     opis = czescZmiana;
   }
 
@@ -321,7 +324,20 @@ export function renderujPasekAkceptacji(kontener = null) {
     return;
   }
 
+  const wariantyKlucze = Object.keys(proposta.warianty).filter(w => {
+    const wd = proposta.warianty[w];
+    return wd === undefined || wd.ok !== false;
+  });
+
+  if (wariantyKlucze.length === 0) {
+    kont.innerHTML = "";
+    return;
+  }
+
+  const aktualnyWariant = s.dane && s.dane._wersja && wariantyKlucze.includes(s.dane._wersja) ? s.dane._wersja : wariantyKlucze[0];
+
   kont.innerHTML = "";
+
   const nagłówek = document.createElement("div");
   nagłówek.style.fontFamily = "'Orbitron', system-ui";
   nagłówek.style.fontWeight = "900";
@@ -332,91 +348,208 @@ export function renderujPasekAkceptacji(kontener = null) {
   nagłówek.textContent = "AKCEPTACJA PROPOZYCJI";
   kont.appendChild(nagłówek);
 
-  Object.entries(proposta.warianty).forEach(([wariant, wariantDane]) => {
-    const sekcja = document.createElement("div");
-    sekcja.style.display = "flex";
-    sekcja.style.flexDirection = "column";
-    sekcja.style.gap = "0.5rem";
-    sekcja.style.padding = "0.5rem";
-    sekcja.style.background = "var(--c-panele)";
-    sekcja.style.border = "1px solid var(--c-czerwien)";
-    sekcja.style.clipPath = "polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px)";
+  const pasekWyboru = document.createElement("div");
+  pasekWyboru.style.display = "flex";
+  pasekWyboru.style.gap = "0.5rem";
+  pasekWyboru.style.marginBottom = "0.75rem";
+  pasekWyboru.style.flexWrap = "wrap";
 
-    const wariantTytul = document.createElement("div");
-    wariantTytul.style.fontFamily = "'Orbitron', system-ui";
-    wariantTytul.style.fontWeight = "900";
-    wariantTytul.style.textTransform = "uppercase";
-    wariantTytul.style.fontSize = "0.85rem";
-    wariantTytul.style.color = "var(--c-neon)";
-    wariantTytul.textContent = wariant.toUpperCase() + " · koszt: " + (wariantDane.koszt || 0);
-    sekcja.appendChild(wariantTytul);
-
-    const awatary = document.createElement("div");
-    awatary.style.display = "flex";
-    awatary.style.gap = "0.5rem";
-    awatary.style.flexWrap = "wrap";
-
-    PRACOWNICY.forEach(p => {
-      const zaakceptował = _akceptacje[wariant] && _akceptacje[wariant][p.id];
-      const karta = document.createElement("div");
-      karta.style.display = "flex";
-      karta.style.flexDirection = "column";
-      karta.style.alignItems = "center";
-      karta.style.gap = "0.25rem";
-
-      const avatar = document.createElement("div");
-      avatar.style.width = "32px";
-      avatar.style.height = "32px";
-      avatar.style.background = zaakceptował ? "var(--c-srebro)" : "var(--c-panele)";
-      avatar.style.border = "1px solid " + (zaakceptował ? "var(--c-srebro)" : "var(--c-czerwien)");
-      avatar.style.color = zaakceptował ? "var(--c-tlo)" : "var(--c-neon)";
-      avatar.style.display = "flex";
-      avatar.style.alignItems = "center";
-      avatar.style.justifyContent = "center";
-      avatar.style.fontFamily = "'Orbitron', system-ui";
-      avatar.style.fontWeight = "900";
-      avatar.style.fontSize = "1rem";
-      avatar.style.clipPath = "polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px)";
-      avatar.textContent = p.skrot;
-
-      const znak = document.createElement("div");
-      znak.style.fontSize = "0.7rem";
-      znak.style.color = zaakceptował ? "var(--c-srebro)" : "var(--c-srebro6)";
-      znak.style.fontFamily = "'Orbitron', system-ui";
-      znak.style.fontWeight = "900";
-      znak.textContent = zaakceptował ? "✓" : "○";
-
-      karta.appendChild(avatar);
-      karta.appendChild(znak);
-      awatary.appendChild(karta);
-    });
-    sekcja.appendChild(awatary);
-
-    const brak = document.createElement("div");
-    const zaakceptowani = _liczZaakceptujących(wariant);
-    brak.style.fontSize = "0.7rem";
-    brak.style.color = "var(--c-srebro6)";
-    brak.style.fontFamily = "'Orbitron', system-ui";
-    brak.textContent = zaakceptowani >= PRACOWNICY.length ? "WSZYSTKIE AKCEPTACJE ✓" : "Brakuje akceptacji od: " + PRACOWNICY.filter(p => !(_akceptacje[wariant] && _akceptacje[wariant][p.id])).map(p => p.skrot).join(", ");
-    sekcja.appendChild(brak);
-
+  wariantyKlucze.forEach(w => {
     const btn = document.createElement("button");
     btn.className = "btn btn-glowny";
-    btn.style.fontSize = "0.75rem";
-    btn.style.padding = "0.4rem 0.8rem";
-    const jużZaakceptował = _akceptacje[wariant] && _akceptacje[wariant][s.tozsamosc];
-    const wszystkie = _liczZaakceptujących(wariant) >= PRACOWNICY.length;
-    btn.textContent = jużZaakceptował ? ("COFNIJ " + wariant.toUpperCase()) : ("AKCEPTUJĘ " + wariant.toUpperCase());
-    btn.disabled = wszystkie && !jużZaakceptował;
+    btn.style.fontSize = "0.8rem";
+    btn.style.padding = "0.5rem 1rem";
+    const wInfo = WARIANTY_MAPA[w];
+    const nazwa = wInfo ? wInfo.nazwa : w.toUpperCase();
+    btn.textContent = nazwa;
+    const wybrany = w === aktualnyWariant;
+    if (wybrany) {
+      btn.style.background = "var(--c-czerwien)";
+      btn.style.color = "var(--c-srebro)";
+    }
+    btn.title = wInfo ? wInfo.opis : "";
     btn.addEventListener("click", () => {
-      if (jużZaakceptował) cofnijGłos(wariant);
-      else oddajGłos(wariant);
+      ustaw({ dane: { ...s.dane, _wersja: w } });
+      renderujPasekAkceptacji(kont);
     });
-    sekcja.appendChild(btn);
-
-    kont.appendChild(sekcja);
+    pasekWyboru.appendChild(btn);
   });
-}
+  kont.appendChild(pasekWyboru);
+
+  const porownaj = document.createElement("div");
+  porownaj.style.fontFamily = "'Orbitron', system-ui";
+  porownaj.style.fontSize = "0.7rem";
+  porownaj.style.color = "var(--c-srebro5)";
+  porownaj.style.textTransform = "uppercase";
+  porownaj.style.letterSpacing = "0.1em";
+  porownaj.style.marginBottom = "0.5rem";
+  porownaj.innerHTML = "<strong>PORÓWNAJ Z:</strong> " + wariantyKlucze.map(w => {
+    const wInfo = WARIANTY_MAPA[w];
+    const nazwa = wInfo ? wInfo.nazwa : w.toUpperCase();
+    return "<span style='margin:0 0.25rem;cursor:pointer;color:var(--c-neon);'>" + nazwa + "</span>";
+  }).join(" | ") + " | AKTUALNY";
+  kont.appendChild(porownaj);
+
+  // Sekcja wybranego wariantu: awatary 5/5 + przycisk AKCEPTUJĘ/COFNIJ
+  const sekcja = document.createElement("div");
+  sekcja.style.display = "flex";
+  sekcja.style.flexDirection = "column";
+  sekcja.style.gap = "0.5rem";
+  sekcja.style.padding = "0.75rem";
+  sekcja.style.background = "var(--c-panele)";
+  sekcja.style.border = "1px solid var(--c-czerwien)";
+  sekcja.style.clipPath = "polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px)";
+
+  const wariantDane = proposta.warianty[aktualnyWariant];
+  const wInfo = WARIANTY_MAPA[aktualnyWariant];
+  const nazwaW = wInfo ? wInfo.nazwa : aktualnyWariant.toUpperCase();
+
+  const wariantTytul = document.createElement("div");
+  wariantTytul.style.fontFamily = "'Orbitron', system-ui";
+  wariantTytul.style.fontWeight = "900";
+  wariantTytul.style.textTransform = "uppercase";
+  wariantTytul.style.fontSize = "0.9rem";
+  wariantTytul.style.color = "var(--c-neon)";
+  wariantTytul.textContent = nazwaW + (wariantDane && wariantDane.ok === false ? " · NIEDOSTĘPNY" : " · koszt: " + (wariantDane.koszt || 0));
+  if (wariantDane && wariantDane.ok === false) {
+    wariantTytul.title = wariantDane.komunikat || "Solver nie znalazł rozwiązania";
+  }
+  sekcja.appendChild(wariantTytul);
+
+  const awatary = document.createElement("div");
+  awatary.style.display = "flex";
+  awatary.style.gap = "0.5rem";
+  awatary.style.flexWrap = "wrap";
+  awatary.style.marginBottom = "0.5rem";
+
+  PRACOWNICY.forEach(p => {
+    const zaakceptował = _akceptacje[aktualnyWariant] && _akceptacje[aktualnyWariant][p.id];
+    const karta = document.createElement("div");
+    karta.style.display = "flex";
+    karta.style.flexDirection = "column";
+    karta.style.alignItems = "center";
+    karta.style.gap = "0.25rem";
+
+    const avatar = document.createElement("div");
+    avatar.style.width = "32px";
+    avatar.style.height = "32px";
+    avatar.style.background = zaakceptował ? "var(--c-srebro)" : "var(--c-panele)";
+    avatar.style.border = "1px solid " + (zaakceptował ? "var(--c-srebro)" : "var(--c-czerwien)");
+    avatar.style.color = zaakceptował ? "var(--c-tlo)" : "var(--c-neon)";
+    avatar.style.display = "flex";
+    avatar.style.alignItems = "center";
+    avatar.style.justifyContent = "center";
+    avatar.style.fontFamily = "'Orbitron', system-ui";
+    avatar.style.fontWeight = "900";
+    avatar.style.fontSize = "1rem";
+    avatar.style.clipPath = "polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px)";
+    avatar.textContent = p.skrot;
+
+    const znak = document.createElement("div");
+    znak.style.fontSize = "0.7rem";
+    znak.style.color = zaakceptował ? "var(--c-srebro)" : "var(--c-srebro6)";
+    znak.style.fontFamily = "'Orbitron', system-ui";
+    znak.style.fontWeight = "900";
+    znak.textContent = zaakceptował ? "✓" : "○";
+
+    karta.appendChild(avatar);
+    karta.appendChild(znak);
+    awatary.appendChild(karta);
+  });
+  sekcja.appendChild(awatary);
+
+  const zaakceptowani = _liczZaakceptujących(aktualnyWariant);
+  const brak = document.createElement("div");
+  brak.style.fontSize = "0.7rem";
+  brak.style.color = "var(--c-srebro6)";
+  brak.style.fontFamily = "'Orbitron', system-ui";
+  brak.textContent = zaakceptowani >= PRACOWNICY.length ? "WSZYSTKIE AKCEPTACJE ✓" : "Brakuje akceptacji od: " + PRACOWNICY.filter(p => !(_akceptacje[aktualnyWariant] && _akceptacje[aktualnyWariant][p.id])).map(p => p.skrot).join(", ");
+  sekcja.appendChild(brak);
+
+  const btn = document.createElement("button");
+  btn.className = "btn btn-glowny";
+  btn.style.fontSize = "0.75rem";
+  btn.style.padding = "0.4rem 0.8rem";
+  const jużZaakceptował = _akceptacje[aktualnyWariant] && _akceptacje[aktualnyWariant][s.tozsamosc];
+  const wszystkie = zaakceptowani >= PRACOWNICY.length;
+  btn.textContent = jużZaakceptował ? ("COFNIJ " + nazwaW) : ("AKCEPTUJĘ " + nazwaW);
+  btn.disabled = (wariantDane && wariantDane.ok === false) || (wszystkie && !jużZaakceptował);
+  btn.addEventListener("click", () => {
+    if (jużZaakceptował) cofnijGłos(aktualnyWariant);
+    else oddajGłos(aktualnyWariant);
+  });
+  sekcja.appendChild(btn);
+
+  kont.appendChild(sekcja);
+
+  // Tabelka GŁOSY: wiersz na wariant z listą osób
+  const glosyNagłówek = document.createElement("div");
+  glosyNagłówek.style.fontFamily = "'Orbitron', system-ui";
+  glosyNagłówek.style.fontWeight = "900";
+  glosyNagłówek.style.textTransform = "uppercase";
+  glosyNagłówek.style.letterSpacing = "0.1em";
+  glosyNagłówek.style.fontSize = "0.75rem";
+  glosyNagłówek.style.color = "var(--c-srebro)";
+  glosyNagłówek.style.marginTop = "0.75rem";
+  glosyNagłówek.style.marginBottom = "0.25rem";
+  glosyNagłówek.textContent = "GŁOSY";
+  kont.appendChild(glosyNagłówek);
+
+  const tabelaGlosy = document.createElement("div");
+  tabelaGlosy.style.display = "flex";
+  tabelaGlosy.style.flexDirection = "column";
+  tabelaGlosy.style.gap = "0.25rem";
+
+  wariantyKlucze.forEach(w => {
+    const wInfo2 = WARIANTY_MAPA[w];
+    const nazwa2 = wInfo2 ? wInfo2.nazwa : w.toUpperCase();
+    const zaakceptowaniOsoby = PRACOWNICY.filter(p => _akceptacje[w] && _akceptacje[w][p.id]);
+    const liczba = zaakceptowaniOsoby.length;
+
+    const wiersz = document.createElement("div");
+    wiersz.style.display = "flex";
+    wiersz.style.gap = "0.5rem";
+    wiersz.style.alignItems = "center";
+    wiersz.style.fontSize = "0.75rem";
+    wiersz.style.fontFamily = "'Orbitron', system-ui";
+    wiersz.style.color = "var(--c-srebro)";
+    wiersz.style.padding = "0.3rem 0.5rem";
+    wiersz.style.background = "var(--c-tlo2)";
+    wiersz.style.border = "1px solid var(--c-srebro6)";
+    wiersz.style.clipPath = "polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px)";
+
+    const kol = document.createElement("div");
+    kol.style.minWidth = "150px";
+    kol.style.fontWeight = "900";
+    kol.style.color = w === aktualnyWariant ? "var(--c-neon)" : "var(--c-srebro)";
+    kol.textContent = nazwa2 + "  " + liczba + "/5";
+    wiersz.appendChild(kol);
+
+    const osoby = document.createElement("div");
+    osoby.style.flex = "1";
+    osoby.style.fontSize = "0.7rem";
+    osoby.style.color = "var(--c-srebro6)";
+    osoby.textContent = zaakceptowaniOsoby.map(p => p.skrot + (liczba === PRACOWNICY.length ? " ✓" : "")).join(", ") || "—";
+    wiersz.appendChild(osoby);
+
+    tabelaGlosy.appendChild(wiersz);
+  });
+  kont.appendChild(tabelaGlosy);
+
+  // Komunikat braku zgodności
+  const glosujace = wariantyKlucze.filter(w => _liczZaakceptujących(w) > 0);
+  if (glosujace.length > 1) {
+    const kom = document.createElement("div");
+    kom.style.fontSize = "0.7rem";
+    kom.style.color = "#ff1f3d";
+    kom.style.fontFamily = "'Orbitron', system-ui";
+    kom.style.fontWeight = "900";
+    kom.style.textTransform = "uppercase";
+    kom.style.letterSpacing = "0.1em";
+    kom.style.marginTop = "0.5rem";
+    kom.textContent = "BRAK ZGODNOŚCI: WSZYSCY MUSZĄ WYBRAĆ TEN SAM WARIANT";
+    kont.appendChild(kom);
+  }
   }
 }
 
