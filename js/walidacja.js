@@ -36,7 +36,8 @@ export function kodyZGrafiku(dane, wersja = null) {
     const osobaKody = kodyWejsciowe[pid] || {};
     wynik[pid] = {};
 
-    for (let d = 1; d <= 31; d++) {
+    const dni = liczbaDni(rok, mm);
+    for (let d = 1; d <= dni; d++) {
       const klucz = kluczDnia(d);
       const solverKod = osobaGrafik[klucz];
       const recznaKod = osobaKody[klucz];

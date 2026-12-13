@@ -94,15 +94,16 @@ export function renderSiatka(kontener, opcje = {}) {
     for (let d = 1; d <= dni; d++) {
       const td = document.createElement("td");
       td.setAttribute("role", "gridcell");
-      td.setAttribute("aria-label", p.nazwa + ", dzień " + d + ", kod " + (kod || "brak"));
-      if (dzisiajD === d) td.classList.add("dzisiaj");
-      if (czyWeekend(rok, mm, d)) td.classList.add("weekend");
-      if (czySwieto(d, swieta)) td.classList.add("swieto");
 
       const klucz = kluczDnia(d);
       const komorka = kody[p.id] && kody[p.id][klucz];
       const kod = komorka ? komorka.kod : null;
       const godziny = komorka && komorka.godziny != null ? komorka.godziny : null;
+
+      td.setAttribute("aria-label", p.nazwa + ", dzień " + d + ", kod " + (kod || "brak"));
+      if (dzisiajD === d) td.classList.add("dzisiaj");
+      if (czyWeekend(rok, mm, d)) td.classList.add("weekend");
+      if (czySwieto(d, swieta)) td.classList.add("swieto");
       const kodInfo = KODY[kod] || { nazwa: "", klasa: "kod-x", godzinyTekst: null };
 
       const komorkaEl = document.createElement("div");

@@ -85,12 +85,9 @@ async function _zapiszPropozycja(miesiac, wynik, kto) {
 
   if (_aktywnyModul() === demoMod) {
     const daneZap = { ...dane };
-    const { zapiszKody: demoZapiszKody } = demoMod;
-    await demoZapiszKody(miesiac, "propozycja", proposta);
+    await demoMod.zapiszKody(miesiac, "propozycja", daneZap);
   } else {
-    const dbMod2 = await import("./db.js");
-    const { ref, set } = dbMod2;
-    await set(ref(null, "miesiace/" + miesiac + "/propozycja"), proposta);
+    await dbMod.zapiszKody(miesiac, "propozycja", proposta);
   }
 }
 
@@ -98,9 +95,7 @@ async function _wyczyśćZatwierdzenia(miesiac) {
   const s = pobierz();
   if (s.dane) {
     if (_aktywnyModul() !== demoMod) {
-      const dbMod2 = await import("./db.js");
-      const { ref, set } = dbMod2;
-      await set(ref(null, "miesiace/" + miesiac + "/zatwierdzenia"), {});
+      await dbMod.zapiszKody(miesiac, "zatwierdzenia", {});
     }
   }
   _akceptacje = {};
@@ -112,9 +107,7 @@ async function _ustawEtap(miesiac, etap) {
     s.dane.etap = etap;
   }
   if (_aktywnyModul() !== demoMod) {
-    const dbMod2 = await import("./db.js");
-    const { ref, update } = dbMod2;
-    await update(ref(null, "miesiace/" + miesiac), { etap });
+    await dbMod.zapiszUstawienia(miesiac, { etap });
   }
 }
 
@@ -169,9 +162,7 @@ export async function cofnijGłos(wariant) {
     }
 
     if (_aktywnyModul() !== demoMod) {
-      const dbMod2 = await import("./db.js");
-      const { ref, set } = dbMod2;
-      await set(ref(null, "miesiace/" + s.miesiac + "/zatwierdzenia/" + s.tozsamosc), null);
+      await dbMod.setSciezka("miesiace/" + s.miesiac + "/zatwierdzenia/" + s.tozsamosc, null);
     }
 
     toast("info", "Cofnięto akceptację wariantu " + wariant);
@@ -235,11 +226,8 @@ export async function _publikuj(miesiac, wariant, wersja) {
     } else {
       await dbMod.publikuj(s.miesiac, wariant, wersja, danePelne);
 
-      const dbMod2 = await import("./db.js");
-      const { ref, push, set } = dbMod2;
-      const archRef = ref(null, "archiwum/" + miesiac);
-      const nowy = push(archRef);
-      await set(nowy, {
+      // Archiwum — nowy wpis (push)
+      await dbMod.pushSciezka("archiwum/" + miesiac, {
         zapisano: Date.now(),
         kto: ktoOpublikowal,
         opublikowal: ktoOpublikowal,
@@ -250,23 +238,27 @@ export async function _publikuj(miesiac, wariant, wersja) {
         wolne: danePelne.wolne,
         d2: danePelne.d2,
         kody: danePelne.kody,
+        przypiete: danePelne.przypiete,
         ustawienia: danePelne.ustawienia,
-        opis: opis
+        opis: opis,
+        przeliczenie: danePelne.przeliczenie || {}
       });
 
-      await dbMod2.update(ref(null, "miesiace/" + miesiac), {
+      // Miesiąc — etap opublikowany + dane grafik
+      await dbMod.updateSciezka("miesiace/" + miesiac, {
         etap: "opublikowany", wariant, wersja,
         grafik: danePelne.grafik, sumyGodzin: danePelne.sumyGodzin, zatwierdzono: Date.now(),
         wolne: danePelne.wolne, d2: danePelne.d2, kody: danePelne.kody,
         przypiete: danePelne.przypiete, ustawienia: danePelne.ustawienia,
-        zatwierdzenia: {}, proposta: null
+        zatwierdzenia: {}, proposta: null,
+        przeliczenie: danePelne.przeliczenie || {}
       });
 
-      await set(ref(null, "miesiace/" + miesiac + "/ostatniaZmiana"), {
+      await dbMod.setSciezka("miesiace/" + miesiac + "/ostatniaZmiana", {
         kto: ktoOpublikowal, kiedy: Date.now(), opis: opis
       });
 
-      await push(ref(null, "miesiace/" + miesiac + "/dziennik"), {
+      await dbMod.pushSciezka("miesiace/" + miesiac + "/dziennik", {
         kto: ktoOpublikowal, kiedy: Date.now(), akcja: "publikacja", opis: opis
       });
     }

@@ -80,7 +80,8 @@ export async function zapiszWlasneDni(idOsoby, miesiac, noweKody, danePelne) {
   const d2Map = {};
   const przypieteMap = {};
 
-  for (let d = 1; d <= 31; d++) {
+  const dni = liczbaDni(rok, mm);
+  for (let d = 1; d <= dni; d++) {
     const klucz = kluczDnia(d);
     const kom = noweKody[klucz];
     if (!kom) continue;

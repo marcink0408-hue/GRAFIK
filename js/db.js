@@ -10,6 +10,14 @@ let _db = null;
 let _connected = false;
 let _firebaseMod = null;
 
+// Eksportuj funkcje Firebase dla modułów które ich potrzebują (przeplyw.js)
+export function _getFirebaseMod() {
+  return _firebaseMod;
+}
+export function _getDb() {
+  return _db;
+}
+
 function _czyPlaceholder(cfg) {
   if (!cfg) return true;
   const vals = Object.values(cfg).filter(v => typeof v === "string");
@@ -131,8 +139,11 @@ export async function zapiszUstawienia(miesiac, ustawienia) {
 export async function glosuj(miesiac, idOsoby, wariant, wersja) {
   try {
     if (_db && _firebaseMod) {
-      const { ref, set } = _firebaseMod;
-      await set(ref(_db, `miesiace/${miesiac}/zatwierdzenia/${idOsoby}`), { wariant, wersja, kiedy: Date.now() });
+      const { ref, runTransaction } = _firebaseMod;
+      const zatRef = ref(_db, `miesiace/${miesiac}/zatwierdzenia/${idOsoby}`);
+      await runTransaction(zatRef, (obecne) => {
+        return { wariant, wersja, kiedy: Date.now() };
+      });
     } else {
       const dane = _demoOdczytaj(miesiac) || {};
       dane.zatwierdzenia = dane.zatwierdzenia || {};
@@ -412,6 +423,52 @@ export async function zapiszWynikZmiany(miesiac, prosbaId, wariantPo, zmienionoS
     return { ok: true };
   } catch (err) {
     throw new Error("Zapis wyniku zmiany nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// setSciezka(sciezka, wartość) — zapis pod dowolną ścieżką Firebase
+export async function setSciezka(sciezka, wartosc) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, set } = _firebaseMod;
+      await set(ref(_db, sciezka), wartosc);
+    } else {
+      throw new Error("Firebase nie zainicjalizowany");
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Zapis ścieżki nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// updateSciezka(sciezka, dane) — aktualizacja pod dowolną ścieżką Firebase
+export async function updateSciezka(sciezka, dane) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, update } = _firebaseMod;
+      await update(ref(_db, sciezka), dane);
+    } else {
+      throw new Error("Firebase nie zainicjalizowany");
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Aktualizacja ścieżki nie powiodła się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// pushSciezka(sciezka, dane) — dodanie nowego wpisu pod ścieżką
+export async function pushSciezka(sciezka, dane) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, push, set } = _firebaseMod;
+      const nowy = push(ref(_db, sciezka));
+      await set(nowy, dane);
+      return { ok: true, id: nowy.key };
+    } else {
+      throw new Error("Firebase nie zainicjalizowany");
+    }
+  } catch (err) {
+    throw new Error("Push ścieżki nie powiódł się: " + (err && err.message ? err.message : err));
   }
 }
 

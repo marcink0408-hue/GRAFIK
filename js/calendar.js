@@ -11,6 +11,7 @@ import { kodyZGrafiku } from "./walidacja.js";
 import { pobierz, ustaw } from "./store.js";
 import { toast } from "./modals.js";
 import * as dbMod from "./db.js";
+import { pobierzProśbyDlaMiesiąca } from "./gielda.js";
 
 let miesiacBiezacy = null;
 let daneBiezace = null;
@@ -195,8 +196,9 @@ function osobyWDniu(d) {
 // ==================== OKNO DNIA ====================
 let oknoDzienD = null;
 
-function otworzOknoDnia(d) {
+async function otworzOknoDnia(d) {
   oknoDzienD = d;
+  await _zaladujProsby(miesiacBiezacy);
   const dlg = document.getElementById("okno-dzien");
   if (!dlg) return;
 
@@ -416,9 +418,30 @@ async function zapiszKod(pid, d, kod, godziny) {
   }
 }
 
+let _prosbyCacheMiesiac = null;
+let _prosbyCacheDane = [];
+
+async function _zaladujProsby(miesiac) {
+  try {
+    const prosby = await pobierzProśbyDlaMiesiąca(miesiac);
+    _prosbyCacheMiesiac = miesiac;
+    _prosbyCacheDane = prosby || [];
+  } catch (e) {
+    _prosbyCacheMiesiac = miesiac;
+    _prosbyCacheDane = [];
+  }
+}
+
 function pobierzProsby(d) {
-  // placeholder — prosze o zamianę będą z modułu zamian (pkt 8)
-  return [];
+  const s = pobierz();
+  if (!_prosbyCacheMiesiac || _prosbyCacheMiesiac !== s.miesiac) {
+    return [];
+  }
+  const klucz = kluczDnia(d);
+  return _prosbyCacheDane.filter(p => {
+    const zmiany = p.zmiany || {};
+    return Object.keys(zmiany).some(k => k === klucz);
+  });
 }
 
 export { renderuj as renderKalendarz };

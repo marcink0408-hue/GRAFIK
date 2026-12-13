@@ -1,12 +1,11 @@
-// GŁÓWNY MODUŁ APLIKACJI GRAFIK ZMIAN — nowy układ (pkt 1, 2, 6, 7, 10, 11, 13)
-
+// GŁÓWNY MODUŁ APLIKACJI GRAFIK ZMIAN
 import { uruchomTlo } from "./tlo.js";
 import { PRACOWNICY } from "./config.js";
-import { pobierz, ustaw, subskrybuj, zapiszTozsamosc, wczytajTozsamosc } from "./store.js";
+import { pobierz, ustaw, zapiszTozsamosc, wczytajTozsamosc } from "./store.js";
 import { toast, potwierdz, wybierzTozsamosc, zrobPrzyciskLadowanie } from "./modals.js";
 import * as dbMod from "./db.js";
 import * as demoMod from "./demo.js";
-import { nazwaMiesiaca, przesunMiesiac, formatDaty, swieta_pl } from "./util.js";
+import { nazwaMiesiaca, przesunMiesiac, swieta_pl, liczbaDni } from "./util.js";
 import { renderWidok } from "./views.js";
 import { kodyZGrafiku, sumyGodzin } from "./walidacja.js";
 import { nazwaWariantu, WARIANTY, WYMIAR_H, WYMIAR_LACZONY_H } from "./config.js";
@@ -16,54 +15,7 @@ import * as przeplywMod from "./przeplyw.js";
 import * as widokiDodatkoweMod from "./widoki-dodatkowe.js";
 import * as gieldaMod from "./gielda.js";
 
-// ============================================================================
-// DIAGNOSTYKA BŁĘDÓW URUCHAMIANIA (czerwony pasek u góry + sekcja DIAGNOSTYKA)
-// ============================================================================
-let _diagnostykaLista = [];
-
-function _diagnostykaWpis(krok, msg) {
-  const wpis = { krok, czas: new Date().toISOString(), msg: String(msg) };
-  _diagnostykaLista.push(wpis);
-  const sekcja = document.getElementById("sekcja-diagnostyka");
-  if (sekcja) {
-    const w = document.createElement("div");
-    w.style.padding = "0.4rem 0.6rem";
-    w.style.fontSize = "0.75rem";
-    w.style.fontFamily = "'Orbitron', system-ui";
-    w.style.borderBottom = "1px solid var(--c-srebro6)";
-    w.textContent = "[" + wpis.czas.slice(11, 19) + "] " + krok + ": " + wpis.msg;
-    sekcja.appendChild(w);
-    sekcja.hidden = false;
-  }
-}
-
-function pokazBarebBladu(msg, plik, linia) {
-  const pasek = document.getElementById("pasek-bledu");
-  if (!pasek) return;
-  const tresc = pasek.querySelector("#tresc-bledu") || pasek;
-  tresc.textContent = (plik ? plik + ":" : "") + (linia ? linia + " — " : "") + msg;
-  pasek.hidden = false;
-  const ukryj = pasek.querySelector("#ukryj-blad") || document.createElement("button");
-  if (!pasek.querySelector("#ukryj-blad")) {
-    ukryj.id = "ukryj-blad";
-    ukryj.className = "btn btn-ghost";
-    ukryj.textContent = "UKRYJ";
-    ukryj.addEventListener("click", () => { pasek.hidden = true; });
-    pasek.appendChild(ukryj);
-  }
-  _diagnostykaWpis("BŁĄD URUCHAMIANIA", (plik ? plik + ":" : "") + (linia ? linia + " — " : "") + msg);
-}
-
-window.addEventListener("error", (ev) => {
-  pokazBarebBladu(ev.message || "Błąd skryptu", ev.filename, ev.lineno);
-});
-
-window.addEventListener("unhandledrejection", (ev) => {
-  pokazBarebBladu(ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason), "", "");
-});
-
 const el = {
-  pasekInfoSrodkowe: document.getElementById("pasek-info-srodkowe"),
   pasekInfoSrodkoweText: document.getElementById("pasek-info-srodkowe-text"),
   pasekInfoData: document.getElementById("pasek-info-data"),
   btnMiesiacLewo: document.getElementById("btn-miesiac-lewo"),
@@ -94,14 +46,31 @@ const el = {
   stopka: document.getElementById("stopka"),
   dlgPodglad: document.getElementById("dlg-podglad"),
   dlgTozsamosc: document.getElementById("dlg-tozsamosc")
-};
+};let aktywnyUnsubMiesiac = null;
+let biezacyMiesiac = "";
+let blokGodzinyOtwarty = false;
+let widokArchiwumAktywny = false;
 
+function _aktywnyModul() {
+  const s = pobierz();
+  return s.tryb === "demo" ? demoMod : dbMod;
+}
+function aktualizujDate() {
+  const teraz = new Date();
+  const opcje = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
+  el.pasekInfoData.textContent = teraz.toLocaleDateString("pl-PL", opcje).toUpperCase();
+}
+
+function renderujBanerMiesiaca() {
+  const s = pobierz();
+  const [r, m] = s.miesiac.split("-").map(Number);
+  el.btnNazwaMiesiaca.textContent = nazwaMiesiaca(r, m).toUpperCase() + " " + r;
+}
 function renderujPasekInfo() {
   const s = pobierz();
   const osoba = PRACOWNICY.find(p => p.id === s.tozsamosc) || { nazwa: "—" };
   const [r, m] = s.miesiac.split("-").map(Number);
   const miesiacNazwa = nazwaMiesiaca(r, m).toUpperCase();
-
   let status = "ZBIERANIE";
   if (widokArchiwumAktywny) {
     status = "ARCHIWUM";
@@ -110,43 +79,33 @@ function renderujPasekInfo() {
     else if (s.dane.etap === "propozycja") status = "PROPOZYCJA";
     else if (s.dane.etap === "zbieranie") status = "ZBIERANIE";
   }
-
   el.pasekInfoSrodkoweText.textContent = osoba.nazwa.toUpperCase() + " · " + miesiacNazwa + " " + r + " · " + status;
   const st = document.getElementById("status-tag");
   if (st) st.textContent = "● " + (s.tryb === "demo" ? "DEMO" : status);
-
+}
 function renderujEtap() {
   const s = pobierz();
   const etapa = s.dane && s.dane.etap ? s.dane.etap : "zbieranie";
-
   const pokaz = etapa === "propozycja";
   if (el.zakladkiWarianty) el.zakladkiWarianty.hidden = !pokaz;
   if (el.pasekAkceptacji) el.pasekAkceptacji.hidden = !pokaz;
-
-  if (pokaz) {
-    przeplywMod.renderujPasekAkceptacji(el.pasekAkceptacji);
-  }
-
+  if (pokaz) przeplywMod.renderujPasekAkceptacji(el.pasekAkceptacji);
   if (etapa === "opublikowany" || etapa === "propozycja") {
     if (el.blokGodziny) el.blokGodziny.hidden = false;
     renderujTabelaGodzin();
   } else {
     if (el.blokGodziny) el.blokGodziny.hidden = true;
   }
-
   renderujPasekInfo();
   renderujUstawieniaMiesiaca();
 }
-
 function renderujTabelaGodzin() {
   const s = pobierz();
   const dane = s.dane;
   if (!dane || !el.tabelaGodziny) return;
-
   const kody = kodyZGrafiku(dane, dane._wersja || null);
   const tbody = el.tabelaGodziny;
   tbody.innerHTML = "";
-
   PRACOWNICY.forEach(p => {
     const sumy = sumyGodzin(p.id, kody, dane);
     const tr = document.createElement("tr");
@@ -164,7 +123,6 @@ function renderujTabelaGodzin() {
     tbody.appendChild(tr);
   });
 }
-
 function renderujUstawieniaMiesiaca() {
   const s = pobierz();
   const dane = s.dane || {};
@@ -180,7 +138,7 @@ function renderujUstawieniaMiesiaca() {
       const chip = document.createElement("span");
       chip.className = "chip";
       chip.style.color = "var(--c-srebro5)";
-      chip.textContent = "Święta PL (domyślne): " + domyslne.join(", ");
+      chip.textContent = "Swieta PL (domyslne): " + domyslne.join(", ");
       el.ustawieniaSwietaChipy.appendChild(chip);
     } else {
       swieta.forEach(d => {
@@ -193,16 +151,21 @@ function renderujUstawieniaMiesiaca() {
   }
 }
 
-async function zapiszUstawienieMiesiaca(klucz, wartosc) {
+function zapiszUstawienieMiesiaca(klucz, wartosc) {
   const s = pobierz();
   const ust = { ...(s.dane && s.dane.ustawienia ? s.dane.ustawienia : {}), [klucz]: wartosc };
-
+  const mod = s.tryb === "demo" ? demoMod : dbMod;
+  mod.zapiszUstawienia(s.miesiac, ust).then(() => {
+    ustaw({ dane: { ...s.dane, ustawienia: ust } });
+    renderujUstawieniaMiesiaca();
+    renderujTabelaGodzin();
+  }).catch(err => toast("blad", "Blad zapisu ustawien: " + err));
+}
 function zmienMiesiac(nowyMiesiac) {
   if (aktywnyUnsubMiesiac) {
     aktywnyUnsubMiesiac();
     aktywnyUnsubMiesiac = null;
   }
-
   ustaw({ miesiac: nowyMiesiac, widokArchiwum: false });
   biezacyMiesiac = nowyMiesiac;
   widokArchiwumAktywny = false;
@@ -211,10 +174,8 @@ function zmienMiesiac(nowyMiesiac) {
   renderujWidok();
   renderujTabelaGodzin();
   renderujKalendarz();
-
   const kalEl = document.getElementById("kalendarz-container");
   if (kalEl) kalEl.style.display = "block";
-
   try {
     aktywnyUnsubMiesiac = _aktywnyModul().subskrybujMiesiac(nowyMiesiac, (dane) => {
       if (dane) dane._miesiac = nowyMiesiac;
@@ -224,11 +185,10 @@ function zmienMiesiac(nowyMiesiac) {
       renderujTabelaGodzin();
     });
   } catch (err) {
-    toast("blad", "Błąd ładowania miesiąca: " + (err && err.message ? err.message : err));
+    toast("blad", "Blad ladowania miesiaca: " + (err && err.message ? err.message : err));
     console.error(err);
   }
 }
-
 function otworzListeMiesiecy() {
   const s = pobierz();
   const dlg = document.createElement("div");
@@ -246,23 +206,20 @@ function otworzListeMiesiecy() {
   dlg.style.flexDirection = "column";
   dlg.style.gap = "0.5rem";
   dlg.style.minWidth = "260px";
-
   const tytul = document.createElement("div");
-  tytul.style.fontFamily = "'Orbitron', system-ui";
+  tytul.style.fontFamily = "Orbitron, system-ui";
   tytul.style.fontWeight = "900";
   tytul.style.textTransform = "uppercase";
   tytul.style.letterSpacing = "0.15em";
   tytul.style.color = "var(--c-srebro)";
-  tytul.textContent = "WYBIERZ MIESIĄC";
+  tytul.textContent = "WYBIERZ MIESIAC";
   dlg.appendChild(tytul);
-
   const lista = document.createElement("div");
   lista.style.display = "flex";
   lista.style.flexDirection = "column";
   lista.style.gap = "0.3rem";
   lista.style.maxHeight = "400px";
   lista.style.overflowY = "auto";
-
   for (let i = -12; i <= 6; i++) {
     const ym = przesunMiesiac(s.miesiac, i);
     const [yr, mo] = ym.split("-").map(Number);
@@ -283,11 +240,18 @@ function otworzListeMiesiecy() {
     lista.appendChild(btn);
   }
   dlg.appendChild(lista);
-
   const btnZamknij = document.createElement("button");
   btnZamknij.className = "btn btn-glowny";
   btnZamknij.textContent = "ZAMKNIJ";
-
+  btnZamknij.addEventListener("click", () => dlg.remove());
+  dlg.appendChild(btnZamknij);
+  document.body.appendChild(dlg);
+  setTimeout(() => {
+    document.addEventListener("click", function zamknij(ev) {
+      if (!dlg.contains(ev.target)) { dlg.remove(); document.removeEventListener("click", zamknij); }
+    }, 100);
+  });
+}
 function otworzListeOsob() {
   const dlg = document.createElement("div");
   dlg.style.position = "fixed";
@@ -304,21 +268,18 @@ function otworzListeOsob() {
   dlg.style.flexDirection = "column";
   dlg.style.gap = "0.5rem";
   dlg.style.minWidth = "260px";
-
   const tytul = document.createElement("div");
-  tytul.style.fontFamily = "'Orbitron', system-ui";
+  tytul.style.fontFamily = "Orbitron, system-ui";
   tytul.style.fontWeight = "900";
   tytul.style.textTransform = "uppercase";
   tytul.style.letterSpacing = "0.15em";
   tytul.style.color = "var(--c-srebro)";
-  tytul.textContent = "WYBIERZ OSOBĘ";
+  tytul.textContent = "WYBIERZ OSOBE";
   dlg.appendChild(tytul);
-
   const lista = document.createElement("div");
   lista.style.display = "flex";
   lista.style.flexDirection = "column";
   lista.style.gap = "0.3rem";
-
   PRACOWNICY.forEach(p => {
     const btn = document.createElement("button");
     btn.className = "btn btn-ghost";
@@ -343,7 +304,7 @@ function otworzListeOsob() {
     avatar.style.display = "flex";
     avatar.style.alignItems = "center";
     avatar.style.justifyContent = "center";
-    avatar.style.fontFamily = "'Orbitron', system-ui";
+    avatar.style.fontFamily = "Orbitron, system-ui";
     avatar.style.fontWeight = "900";
     avatar.style.fontSize = "0.8rem";
     avatar.style.clipPath = "polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px)";
@@ -363,13 +324,11 @@ function otworzListeOsob() {
     lista.appendChild(btn);
   });
   dlg.appendChild(lista);
-
   const btnZamknij = document.createElement("button");
   btnZamknij.className = "btn btn-glowny";
   btnZamknij.textContent = "ZAMKNIJ";
   btnZamknij.addEventListener("click", () => dlg.remove());
   dlg.appendChild(btnZamknij);
-
   document.body.appendChild(dlg);
   setTimeout(() => {
     document.addEventListener("click", function zamknij(ev) {
@@ -377,54 +336,59 @@ function otworzListeOsob() {
     }, 100);
   });
 }
-
 function inicjalizujBaner() {
   renderujBanerMiesiaca();
-
   el.btnMiesiacLewo.addEventListener("click", () => {
     const s = pobierz();
     const nowy = przesunMiesiac(s.miesiac, -1);
     zmienMiesiac(nowy);
   });
-
   el.btnMiesiacPrawo.addEventListener("click", () => {
     const s = pobierz();
     const nowy = przesunMiesiac(s.miesiac, 1);
-
+    zmienMiesiac(nowy);
+  });
+  el.btnNazwaMiesiaca.addEventListener("click", () => {
+    otworzListeMiesiecy();
+  });
+  el.btnTozsamosc.addEventListener("click", () => {
+    otworzListeOsob();
+  });
+}
 function inicjalizujNawigacja() {
   el.btnGrafiki.addEventListener("click", () => {
     widokArchiwumAktywny = false;
     el.btnGrafiki.classList.add("aktywny");
     el.btnArchiwum.classList.remove("aktywny");
-
     if (el.sekcjaZamiana) el.sekcjaZamiana.hidden = true;
     if (el.blokGodziny) el.blokGodziny.hidden = false;
-
     renderujPasekInfo();
     renderujEtap();
     renderujWidok();
     renderujTabelaGodzin();
   });
-
   el.btnArchiwum.addEventListener("click", () => {
     widokArchiwumAktywny = true;
     el.btnArchiwum.classList.add("aktywny");
     el.btnGrafiki.classList.remove("aktywny");
-
     if (el.sekcjaZamiana) el.sekcjaZamiana.hidden = true;
     if (el.blokGodziny) el.blokGodziny.hidden = true;
-
     renderujPasekInfo();
     widokiDodatkoweMod.renderArchiwum(el.kalendarzContainer, pobierz().dane || {});
   });
-
   el.btnGielda.addEventListener("click", () => {
     widokArchiwumAktywny = false;
     el.btnGielda.classList.add("aktywny");
     el.btnGrafiki.classList.remove("aktywny");
     el.btnArchiwum.classList.remove("aktywny");
-
-
+    if (el.sekcjaZamiana) el.sekcjaZamiana.hidden = false;
+    if (el.blokGodziny) el.blokGodziny.hidden = true;
+    document.getElementById("kalendarz-container")?.classList.add("hidden");
+    document.getElementById("okno-dzien")?.close();
+    renderujPasekInfo();
+    gieldaMod.renderujGielda(el.sekcjaZamiana, "aktualny");
+  });
+}
 function inicjalizujPrzyciskiGlowne() {
   el.btnZapiszWlasne.addEventListener("click", async () => {
     const s = pobierz();
@@ -433,7 +397,7 @@ function inicjalizujPrzyciskiGlowne() {
       toast("info", "Brak niezapisanych zmian");
       return;
     }
-    const potwierdzone = await potwierdz("ZAPISZ MOJE DNI", "Zapisać wszystkie niezapisane zmiany dla Twojej osoby?");
+    const potwierdzone = await potwierdz("ZAPISZ MOJE DNI", "Zapiszac wszystkie niezapisane zmiany dla Twojej osoby?");
     if (!potwierdzone) return;
     await zrobPrzyciskLadowanie(el.btnZapiszWlasne, async () => {
       await edycjaMod.zapiszWlasneDni(s.tozsamosc, s.miesiac, niezap, s.dane);
@@ -441,11 +405,10 @@ function inicjalizujPrzyciskiGlowne() {
       renderujTabelaGodzin();
     });
   });
-
   el.btnPrzelicz.addEventListener("click", async () => {
     const s = pobierz();
     if (s.dane && s.dane.status && s.dane.status.stan === "liczenie") {
-      toast("blad", "TRWA LICZENIE (3 WARIANTY), SPRÓBUJ ZA CHWILĘ");
+      toast("blad", "TRWA LICZENIE (3 WARIANTY), SPROBUJ ZA CHWILE");
       return;
     }
     el.stopka.textContent = "TRWA LICZENIE (3 WARIANTY)";
@@ -454,19 +417,17 @@ function inicjalizujPrzyciskiGlowne() {
       await przeplywMod.przeliczGrafik();
       renderujEtap();
     });
-    el.stopka.textContent = "BAZA DANYCH: POŁĄCZONO · BRAK AKTYWNEGO LICZENIA";
+    el.stopka.textContent = "BAZA DANYCH: POLACZONO BRAK AKTYWNEGO LICZENIA";
     el.stopka.style.color = "var(--c-srebro5)";
   });
-
   if (el.ustWymiarH) el.ustWymiarH.addEventListener("change", () => zapiszUstawienieMiesiaca("wymiarH", Number(el.ustWymiarH.value)));
   if (el.ustWymiarLaczonyH) el.ustWymiarLaczonyH.addEventListener("change", () => zapiszUstawienieMiesiaca("wymiarLaczonyH", Number(el.ustWymiarLaczonyH.value)));
   if (el.ustSwietaPl) el.ustSwietaPl.addEventListener("click", async () => {
     const s = pobierz();
     const [r, mm] = s.miesiac.split("-").map(Number);
     await zapiszUstawienieMiesiaca("swieta", swieta_pl(r, mm));
-    toast("ok", "Święta PL wstawione dla " + nazwaMiesiaca(r, mm));
+    toast("ok", "Swieta PL wstawione dla " + nazwaMiesiaca(r, mm));
   });
-
   el.btnDrukuj.addEventListener("click", () => {
     const s = pobierz();
     const [r, m] = s.miesiac.split("-").map(Number);
@@ -474,20 +435,16 @@ function inicjalizujPrzyciskiGlowne() {
     const statusMap = { zbieranie: "ZBIERANIE", propozycja: "PROPOZYCJA", opublikowany: "OPUBLIKOWANY" };
     const wariantKlucz = s.dane && s.dane.wariant ? s.dane.wariant : (s.dane && s.dane._wersja ? s.dane._wersja : null);
     const nazwaW = wariantKlucz ? nazwaWariantu(wariantKlucz) : "";
-
     const tytulEl = document.getElementById("wydruk-tytul");
     const dataEl = document.getElementById("wydruk-data");
-
-    if (tytulEl) tytulEl.textContent = "GRAFIK · " + nazwaMiesiaca(r, m).toUpperCase() + " " + r + " · " + nazwaW + " · " + (statusMap[etap] || "ZBIERANIE");
+    if (tytulEl) tytulEl.textContent = "GRAFIK " + nazwaMiesiaca(r, m).toUpperCase() + " " + r + " " + nazwaW + " " + (statusMap[etap] || "ZBIERANIE");
     if (dataEl) {
       const teraz = new Date();
       dataEl.textContent = teraz.toLocaleDateString("pl-PL") + " " + teraz.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
     }
-
-    toast("info", "Wydrukujesz grafik — w oknie drukowania wybierz „Zapisz jako PDF”.");
+    toast("info", "Wydrukujesz grafik — w oknie drukowania wybierz Zapisz jako PDF");
     window.print();
   });
-
   el.zakladkiWarianty.querySelectorAll(".zakladka-wariant").forEach(btn => {
     btn.addEventListener("click", () => {
       const wariant = btn.dataset.wariant;
@@ -500,11 +457,10 @@ function inicjalizujPrzyciskiGlowne() {
       }
     });
   });
-
   el.btnPokazRoznice.addEventListener("click", () => {
     const s = pobierz();
     if (!s.dane || !s.dane.propozycja || !s.dane.propozycja.warianty) {
-      toast("info", "Brak aktywnej propozycji do porównania");
+      toast("info", "Brak aktywnej propozycji do porownania");
       return;
     }
     const wariantyKlucze = Object.keys(s.dane.propozycja.warianty);
@@ -525,16 +481,17 @@ function inicjalizujPrzyciskiGlowne() {
         if (a !== b) roznice++;
       }
     });
-    toast("info", "RÓŻNICE: " + nazwaA + " vs " + nazwaB + " — " + roznice + " z " + total + " komórek różni się");
-
+    toast("info", "ROZNICE: " + nazwaA + " vs " + nazwaB + " " + roznice + " z " + total + " komorek roznic sie");
+  });
+}
 function _stopkaTryb() {
   const s = pobierz();
   const stopka = document.getElementById("stopka");
   if (!stopka) return;
   if (s.tryb === "demo") {
-    stopka.textContent = "TRYB DEMO · BRAK AKTYWNEGO LICZENIA";
+    stopka.textContent = "TRYB DEMO BRAK AKTYWNEGO LICZENIA";
   } else {
-    stopka.textContent = "BAZA DANYCH: POŁĄCZONO · BRAK AKTYWNEGO LICZENIA";
+    stopka.textContent = "BAZA DANYCH: POLACZONO BRAK AKTYWNEGO LICZENIA";
   }
   stopka.style.color = "var(--c-srebro5)";
 }
@@ -548,54 +505,11 @@ function _aktualizujBanerZmienione() {
   const kiedy = s.dane && s.dane.propozycja && s.dane.propozycja.kiedy ? s.dane.propozycja.kiedy : 0;
   if (zm > kiedy && kiedy > 0) {
     baner.hidden = false;
-    tekst.textContent = "WPISY ZMIENIONE PO PRZELICZENIU – PRZELICZ PONOWNIE";
+    tekst.textContent = "WPISY ZMIENIONE PO PRZELICZENIU PRZELICZ PONOWNIE";
   } else {
     baner.hidden = true;
   }
 }
-
-export async function inicjalizujAplikację() {
-  async function _krok(nazwa, fn) {
-    try { await fn(); } catch (err) {
-      const msg = err && err.message ? err.message : String(err);
-      _diagnostykaWpis(nazwa, msg);
-      toast("blad", nazwa + ": " + msg);
-    }
-  }
-
-  // 1. tożsamość
-  await _krok("TOŻSAMOŚĆ", async () => { inicjalizujTozsamosc(); });
-
-  // 2. tło
-  await _krok("TŁO", async () => { uruchomTlo(); });
-
-  // 3. data i baner miesiąca
-  await _krok("BANER MIESIĄCA", async () => {
-    aktualizujDate();
-    setInterval(aktualizujDate, 60000);
-    renderujBanerMiesiaca();
-  });
-
-  // 4. baza (demo / firebase)
-  await _krok("BAZA", async () => {
-    const wynik = await _aktywnyModul().inicjuj();
-    ustaw({ tryb: wynik.tryb, polaczono: wynik.polaczono });
-    _stopkaTryb();
-  });
-
-  // 5. miesiąc + nawigacja
-  await _krok("MIESIĄC I NAWIGACJA", async () => {
-    const s = pobierz();
-    biezacyMiesiac = s.miesiac;
-    renderujEtap();
-    renderujWidok();
-    renderujTabelaGodzin();
-    inicjalizujBaner();
-    inicjalizujNawigacja();
-    inicjalizujPrzyciskiGlowne();
-    gieldaMod.inicjalizujObsługęGiełdy();
-    widokiDodatkoweMod.inicjalizujDrukowanie();
-  });
 
 function inicjalizujTozsamosc() {
   const s = pobierz();
@@ -617,24 +531,40 @@ function renderujAvatar() {
     el.nazwaTozsamosc.textContent = osoba.nazwa.toUpperCase();
   } else {
     el.avatarTozsamosc.textContent = "?";
-    el.nazwaTozsamosc.textContent = "—";
+    el.nazwaTozsamosc.textContent = "-";
   }
 }
-
-let aktywnyUnsubMiesiac = null;
-let biezacyMiesiac = "";
-let blokGodzinyOtwarty = false;
-let widokArchiwumAktywny = false;
-
-function _aktywnyModul() {
-  const s = pobierz();
-  return s.tryb === "demo" ? demoMod : dbMod;
-}
-
-document.addEventListener("DOMContentLoaded", inicjalizujAplikację);
-
-
-  // 6. subskrypcja miesiąca + render kalendarza (kalendarz zawsze się rysuje)
+export async function inicjalizujAplikacja() {
+  async function _krok(nazwa, fn) {
+    try { await fn(); } catch (err) {
+      const msg = err && err.message ? err.message : String(err);
+      toast("blad", nazwa + ": " + msg);
+    }
+  }
+  await _krok("TOZSAMOSC", async () => { inicjalizujTozsamosc(); });
+  await _krok("TLO", async () => { uruchomTlo(); });
+  await _krok("BANER MIESIACA", async () => {
+    aktualizujDate();
+    setInterval(aktualizujDate, 60000);
+    renderujBanerMiesiaca();
+  });
+  await _krok("BAZA", async () => {
+    const wynik = await _aktywnyModul().inicjuj();
+    ustaw({ tryb: wynik.tryb, polaczono: wynik.polaczono });
+    _stopkaTryb();
+  });
+  await _krok("MIESIAC I NAWIGACJA", async () => {
+    const s = pobierz();
+    biezacyMiesiac = s.miesiac;
+    renderujEtap();
+    renderujWidok();
+    renderujTabelaGodzin();
+    inicjalizujBaner();
+    inicjalizujNawigacja();
+    inicjalizujPrzyciskiGlowne();
+    gieldaMod.inicjalizujObsluguGieldy();
+    widokiDodatkoweMod.inicjalizujDrukowanie();
+  });
   await _krok("SUBSKRYPCJA I KALENDARZ", async () => {
     await zmienMiesiac(biezacyMiesiac);
     inicjujKalendarz();
@@ -642,73 +572,5 @@ document.addEventListener("DOMContentLoaded", inicjalizujAplikację);
     _aktualizujBanerZmienione();
   });
 }
+document.addEventListener("DOMContentLoaded", inicjalizujAplikacja);
 
-  });
-
-  if (el.blokGodzinyStrzalka && el.blokGodzinyZawartosc) {
-    el.blokGodzinyStrzalka.addEventListener("click", () => {
-      blokGodzinyOtwarty = !blokGodzinyOtwarty;
-      el.blokGodzinyZawartosc.hidden = !blokGodzinyOtwarty;
-      el.blokGodzinyStrzalka.textContent = blokGodzinyOtwarty ? "▲" : "▼";
-    });
-  }
-}
-
-    document.getElementById("kalendarz-container")?.classList.add("hidden");
-    document.getElementById("okno-dzien")?.close();
-
-    if (el.sekcjaZamiana) el.sekcjaZamiana.hidden = false;
-    if (el.blokGodziny) el.blokGodziny.hidden = true;
-
-    renderujPasekInfo();
-    gieldaMod.renderujGielda(el.sekcjaZamiana, "aktualny");
-  });
-}
-
-    zmienMiesiac(nowy);
-  });
-
-  el.btnNazwaMiesiaca.addEventListener("click", () => {
-    otworzListeMiesiecy();
-  });
-
-  el.btnTozsamosc.addEventListener("click", () => {
-    otworzListeOsob();
-  });
-}
-
-  btnZamknij.addEventListener("click", () => dlg.remove());
-  dlg.appendChild(btnZamknij);
-
-  document.body.appendChild(dlg);
-  setTimeout(() => {
-    document.addEventListener("click", function zamknij(ev) {
-      if (!dlg.contains(ev.target)) { dlg.remove(); document.removeEventListener("click", zamknij); }
-    }, 100);
-  });
-}
-
-  try {
-    const mod = s.tryb === "demo" ? await import("./demo.js") : await import("./db.js");
-    await mod.zapiszUstawienia(s.miesiac, ust);
-    ustaw({ dane: { ...s.dane, ustawienia: ust } });
-    renderujUstawieniaMiesiaca();
-    renderujTabelaGodzin();
-  } catch (e) {
-    toast("blad", "Błąd zapisu ustawień: " + (e && e.message ? e.message : e));
-  }
-}
-
-}
-
-function aktualizujDate() {
-  const teraz = new Date();
-  const opcje = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
-  el.pasekInfoData.textContent = teraz.toLocaleDateString("pl-PL", opcje).toUpperCase();
-}
-
-function renderujBanerMiesiaca() {
-  const s = pobierz();
-  const [r, m] = s.miesiac.split("-").map(Number);
-  el.btnNazwaMiesiaca.textContent = nazwaMiesiaca(r, m).toUpperCase() + " " + r;
-}

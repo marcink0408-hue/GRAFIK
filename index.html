@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23050203'/%3E%3Cpath d='M20 20 L80 20 L80 80 L20 80 Z' fill='none' stroke='%23d8132f' stroke-width='4'/%3E%3Ctext x='50' y='55' font-family='Orbitron' font-size='40' fill='%23f4f6fb' text-anchor='middle' font-weight='900'>G%3C/text%3E%3C/svg%3E" />
 </head>
 <body>
   <canvas id="tlo"></canvas>
@@ -147,9 +148,6 @@
             <div class="blok-godziny" style="margin-top:1rem;" hidden>
 
         <!-- dialogi okno-dzien / paleta-kodow przeniesione za sekcję zamiana -->
-
-        <!-- Zwijany blok GODZINY -->
-        <div class="blok-godziny" style="margin-top:1rem;" hidden>
           <div class="blok-godziny-naglowek" style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; background:var(--c-tlo2); border:1px solid var(--c-czerwien); clip-path:polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px); cursor:pointer;">
             <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.1em; font-size:0.85rem; color:var(--c-srebro);">GODZINY</div>
             <span id="blok-godziny-strzalka" style="font-family:'Orbitron',system-ui; font-weight:900; color:var(--c-srebro5);">▼</span>
@@ -256,8 +254,8 @@
   <div id="toasty"></div>
 
   <script type="module">
-    import { inicjalizujAplikację } from "./js/main.js";
-    inicjalizujAplikację();
+    import { inicjalizujAplikacja } from "./js/main.js";
+    inicjalizujAplikacja();
   </script>
 </body>
 </html>
