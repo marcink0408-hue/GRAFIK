@@ -82,6 +82,26 @@ def normalizuj_przypiete(x):
                 continue
     return out
 
+def _kod_w(v):
+    if isinstance(v, dict):
+        return str(v.get("kod", ""))
+    return str(v)
+
+def licz_uc(kodyEfektywne):
+    """Zwraca (nU, nCH): liczba dni U i CH per pracownik z kodyEfektywne."""
+    nU = {p: 0 for p in PRACOWNICY}
+    nCH = {p: 0 for p in PRACOWNICY}
+    for pid, mapa in (kodyEfektywne or {}).items():
+        if not isinstance(mapa, dict):
+            continue
+        for k, v in mapa.items():
+            kod = _kod_w(v)
+            if kod == "U":
+                nU[pid] = nU.get(pid, 0) + 1
+            elif kod == "CH":
+                nCH[pid] = nCH.get(pid, 0) + 1
+    return nU, nCH
+
 def _rtdb_ref(sciezka):
     return rtdb.reference(sciezka)
 
@@ -112,11 +132,15 @@ def _rtdb_update(sciezka, dane):
 # Solver OR-Tools (dokładnie taka logika jak w SPEC pkt 10)
 # ---------------------------------------------------------------
 def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
-                     bazowy=None, zamrozone_do=0, chce_pracowac=None, limit_s=20):
+                     bazowy=None, zamrozone_do=0, chce_pracowac=None, kor_h=None,
+                     urlop_map=None, chdni_map=None, limit_s=20):
     """
     d2: {id: {dzien(int): godziny(int)}}
     przypiete: {id: {dzien(int): "D1"|"N1"}}
     bazowy: {id: {"d01":"OFF"|"D1"|"N1"|"D2", ...}}
+    kor_h: {id: int} godziny do odjęcia od celu (8*(nU+nCH))
+    urlop_map: {id: int} urlop = 8*nU
+    chdni_map: {id: int} liczba dni CH
     """
     chce_pracowac = chce_pracowac or {}
     _, n = calendar.monthrange(rok, miesiac)
@@ -165,6 +189,7 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     for p in PRACOWNICY:
         h_d2 = sum(d2.get(p, {}).values()) if p in LACZENI else 0
         cel1 = max(0, 210 - h_d2) if p == "Kobieta_2" else 168
+        cel1 = max(0, cel1 - (kor_h or {}).get(p, 0))
         cele1[p] = cel1
         h1 = sum((g[(p, d, "D1")] + g[(p, d, "N1")]) * 12 for d in dni)
         plus = model.NewIntVar(0, 400, f"plus_{p}")
@@ -219,12 +244,17 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             if wybrane in ("D1", "N1"):
                 o1 += 12
         o2 = sum(d2.get(p, {}).values()) if p in LACZENI else 0
+        urlop = int((urlop_map or {}).get(p, 0))
+        chdni = int((chdni_map or {}).get(p, 0))
+        razem = o1 + o2 + urlop
         sumy[p] = {
             "obiekt1": o1,
             "obiekt2": o2,
-            "razem": o1 + o2,
+            "urlop": urlop,
+            "chDni": chdni,
+            "razem": razem,
             "cel1": cele1[p],
-            "celRazem": cele1[p] + o2,
+            "celRazem": cele1[p] + o2 + urlop,
             "nadgodziny": max(0, o1 - cele1[p])
         }
     return {"grafik": grafik, "sumyGodzin": sumy, "koszt": int(solver.ObjectiveValue())}
@@ -261,6 +291,9 @@ def przelicz_grafik(request):
     kto = payload.get("kto", "nieznany")
     typ = payload.get("typ", "generuj")
     zamiana = payload.get("zamiana") or None
+    zamiany = payload.get("zamiany") or []
+    auto_publikuj = bool(payload.get("auto_publikuj"))
+    przyjal = payload.get("przyjal")
 
     if not miesiac or not isinstance(miesiac, str):
         return ({"error": "Brak lub nieprawidłowy parametr 'miesiac' (RRRR-MM)."},
@@ -395,6 +428,41 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
                 kodyEfektywne[pracownik][klucz_dnia(dzienZ)] = {"kod": "X"}
             if pracownik and dzienNa:
                 chce_pracowac = {pracownik: [dzienNa]}
+
+        # Nowa lista zamian: {pracownik, dzien, kod, godziny?}
+        # zastosuj do kodyEfektywne; pochodne wolneEfektywne (X,U,CH), d2Efektywne (Z), przypieteEfektywne (D, N)
+        if zamiany:
+            for zm in zamiany:
+                pz = zm.get("pracownik"); dz = zm.get("dzien"); kz = zm.get("kod"); gz = zm.get("godziny")
+                if not pz or dz is None or not kz:
+                    continue
+                klucz = klucz_dnia(dz)
+                kodyEfektywne.setdefault(pz, {})
+                entry = {"kod": kz}
+                if kz == "Z" and gz is not None:
+                    try:
+                        entry["godziny"] = int(gz)
+                    except (ValueError, TypeError):
+                        entry["godziny"] = 8
+                kodyEfektywne[pz][klucz] = entry
+                wolneEfektywne.setdefault(pz, [])
+                if kz in ("X", "U", "CH"):
+                    if dz not in wolneEfektywne[pz]:
+                        wolneEfektywne[pz].append(dz)
+                        wolneEfektywne[pz].sort()
+                else:
+                    if dz in wolneEfektywne[pz]:
+                        wolneEfektywne[pz].remove(dz)
+                if kz == "Z":
+                    d2Efektywne.setdefault(pz, {})
+                    d2Efektywne[pz][dz] = entry.get("godziny", 8)
+                else:
+                    d2Efektywne.get(pz, {}).pop(dz, None)
+                if kz in ("D", "N"):
+                    przypieteEfektywne.setdefault(pz, {})
+                    przypieteEfektywne[pz][dz] = "D1" if kz == "D" else "N1"
+                else:
+                    przypieteEfektywne.get(pz, {}).pop(dz, None)
     # -----------------------------------------------------------
     # Walidacja po polsku przed solverem
     # -----------------------------------------------------------
@@ -448,6 +516,11 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     # -----------------------------------------------------------
     # Uruchom solver dwa razy (1na1, 2na2), limit_s=20
     # -----------------------------------------------------------
+    nU, nCH = licz_uc(kodyEfektywne)
+    kor_h = {p: 8 * (nU.get(p, 0) + nCH.get(p, 0)) for p in PRACOWNICY}
+    urlop_map = {p: 8 * nU.get(p, 0) for p in PRACOWNICY}
+    chdni_map = {p: nCH.get(p, 0) for p in PRACOWNICY}
+
     warianty = {}
     for tryb_wariant in ["1na1", "2na2"]:
         wynik = zbuduj_i_rozwiaz(
@@ -457,6 +530,9 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
             bazowy=bazowy,
             zamrozone_do=zamrozone_do,
             chce_pracowac=chce_pracowac,
+            kor_h=kor_h,
+            urlop_map=urlop_map,
+            chdni_map=chdni_map,
             limit_s=20
         )
         if wynik is None:
@@ -475,6 +551,53 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
                 "sumyGodzin": wynik["sumyGodzin"],
                 "koszt": wynik["koszt"]
             }
+    # auto_publikuj: opublikuj wariant równy opublikowany.wariant
+    if auto_publikuj and opublikowany:
+        target_var = opublikowany.get("wariant")
+        if target_var and warianty.get(target_var, {}).get("ok"):
+            op_raw = _rtdb_get(f"{sciezka_miesiac}/opublikowany") or {}
+            wersja_old = int(op_raw.get("wersja", 0)) if isinstance(op_raw, dict) else 0
+            nowa_wersja_op = wersja_old + 1
+            wd = warianty[target_var]
+            danePelne = {
+                "grafik": wd.get("grafik", {}),
+                "sumyGodzin": wd.get("sumyGodzin", {}),
+                "wolne": wolneEfektywne,
+                "d2": d2Efektywne,
+                "kody": kodyEfektywne,
+                "przypiete": przypieteEfektywne,
+                "ustawienia": ustawienia or {}
+            }
+            lista_zmian = ", ".join(
+                f"{zm.get('pracownik')} d{zm.get('dzien')}:{zm.get('kod')}" for zm in zamiany
+            )
+            opis = "ZAMIANA PRZYJĘTA: {autor}, {lista}, PRZYJĄŁ: {przyjal}".format(
+                autor=kto, lista=lista_zmian, przyjal=przyjal or ""
+            )
+            _rtdb_set(f"{sciezka_miesiac}/opublikowany", {
+                **danePelne, "wariant": target_var, "wersja": nowa_wersja_op, "zatwierdzono": teraz_ts
+            })
+            _rtdb_update(sciezka_miesiac, {
+                "etap": "opublikowany", "wariant": target_var, "wersja": nowa_wersja_op,
+                "grafik": danePelne["grafik"], "sumyGodzin": danePelne["sumyGodzin"],
+                "zatwierdzono": teraz_ts,
+                "wolne": danePelne["wolne"], "d2": danePelne["d2"], "kody": danePelne["kody"],
+                "przypiete": danePelne["przypiete"], "ustawienia": danePelne["ustawienia"],
+                "zatwierdzenia": {}, "propozycja": None
+            })
+            _rtdb_set(f"{sciezka_miesiac}/ostatniaZmiana", {
+                "kto": kto, "kiedy": teraz_ts, "opis": opis
+            })
+            _rtdb_ref(f"{sciezka_miesiac}/dziennik").push({
+                "kto": kto, "kiedy": teraz_ts, "akcja": "publikacja", "opis": opis
+            })
+            _rtdb_ref(f"{sciezka_miesiac}/archiwum").push({
+                "zapisano": teraz_ts, "kto": kto, "opublikowal": kto,
+                "zatwierdzili": {}, "wariant": target_var, "wersja": nowa_wersja_op,
+                "grafik": danePelne["grafik"], "sumyGodzin": danePelne["sumyGodzin"],
+                "wolne": danePelne["wolne"], "d2": danePelne["d2"], "kody": danePelne["kody"],
+                "ustawienia": danePelne["ustawienia"], "opis": opis
+            })
     # Wersja = poprzednia + 1, brak = 1
     propozycja_raw = _rtdb_get(f"{sciezka_miesiac}/propozycja") or {}
     wersja_stara = propozycja_raw.get("wersja", 0) if isinstance(propozycja_raw, dict) else 0

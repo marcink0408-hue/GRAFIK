@@ -194,7 +194,7 @@ export async function wolajFunkcje(payload) {
 
   PRACOWNICY.forEach(p => {
     grafik[p.id] = {};
-    sumy[p.id] = { obiekt1: 0, obiekt2: 0, razem: 0, cel1: 168, celRazem: 168, nadgodziny: 0 };
+    sumy[p.id] = { obiekt1: 0, obiekt2: 0, urlop: 0, chDni: 0, razem: 0, cel1: 168, celRazem: 168, nadgodziny: 0 };
   });
 
   const moiN = ["Mezczyzna_1", "Mezczyzna_2", "Mezczyzna_3"];
@@ -223,7 +223,10 @@ export async function wolajFunkcje(payload) {
   }
 
   PRACOWNICY.forEach(p => {
-    sumy[p.id].razem = sumy[p.id].obiekt1 + sumy[p.id].obiekt2;
+    sumy[p.id].urlop = 0;
+    sumy[p.id].chDni = 0;
+    sumy[p.id].razem = sumy[p.id].obiekt1 + sumy[p.id].obiekt2 + sumy[p.id].urlop;
+    sumy[p.id].celRazem = sumy[p.id].cel1 + sumy[p.id].obiekt2 + sumy[p.id].urlop;
     sumy[p.id].nadgodziny = Math.max(0, sumy[p.id].obiekt1 - sumy[p.id].cel1);
   });
 

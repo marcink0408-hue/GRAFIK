@@ -48,12 +48,13 @@ export function kodyZGrafiku(dane, wersja = null) {
 }
 
 export function sumyGodzin(osobaId, kody, dane) {
-  const swieta = normalizujListe((dane && dane.ustawienia && dane.ustawienia.swieta) || []);
   const d2 = normalizujD2Local(dane && dane.d2 ? dane.d2 : {});
   const osoba = PRACOWNICY.find(p => p.id === osobaId);
 
   let obiekt1 = 0;
   let obiekt2 = 0;
+  let nU = 0;
+  let nCH = 0;
 
   for (let d = 1; d <= 31; d++) {
     const klucz = kluczDnia(d);
@@ -64,19 +65,27 @@ export function sumyGodzin(osobaId, kody, dane) {
       obiekt1 += 12;
     } else if (komorka.kod === "Z") {
       obiekt2 += komorka.godziny != null ? komorka.godziny : 8;
+    } else if (komorka.kod === "U") {
+      nU += 1;
+    } else if (komorka.kod === "CH") {
+      nCH += 1;
     }
   }
+
+  const urlop = 8 * nU;
+  const chDni = nCH;
 
   let cel1 = 168;
   if (osobaId === "Kobieta_2") {
     cel1 = Math.max(0, 210 - obiekt2);
   }
+  cel1 = Math.max(0, cel1 - 8 * (nU + nCH));
 
-  const razem = obiekt1 + obiekt2;
-  const celRazem = cel1 + obiekt2;
+  const razem = obiekt1 + obiekt2 + urlop;
+  const celRazem = cel1 + obiekt2 + urlop;
   const nadgodziny = Math.max(0, obiekt1 - cel1);
 
-  return { obiekt1, obiekt2, razem, cel1, celRazem, nadgodziny };
+  return { obiekt1, obiekt2, urlop, chDni, razem, cel1, celRazem, nadgodziny };
 }
 export function walidujGrafik(kody, dane) {
   const ostrzezenia = [];
