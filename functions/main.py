@@ -38,6 +38,9 @@ TOLERANCJA_KOSZTU = 60
 # Kolejność preferencji przy remisie kosztów (najpierw zatwierdzony, potem hybryda, 2na2, 1na1)
 WARIANT_PREFERENCJA = ["hybryda", "2na2", "1na1"]
 
+# Stała kolejność wariantów przy przeliczaniu endpoincie
+WARIANTY = ["1na1", "2na2", "hybryda"]
+
 # ---------------------------------------------------------------
 # Funkcje pomocnicze - normalizacja danych z bazy
 # ---------------------------------------------------------------
@@ -263,24 +266,21 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
                 model.AddBoolAnd([pg[d - 1].Not(), pg[d], pg[d + 1].Not()]).OnlyEnforceIf(v)
                 model.AddBoolOr([pg[d - 1], pg[d].Not(), pg[d + 1]]).OnlyEnforceIf(v.Not())
                 kary.append(v * 10)
-        else:  # "hybryda"
-            # Kara 25 za trzy lub więcej dni pracy pod rząd
+        elif tryb == "hybryda":
+            # 3+ dni pracy pod rzad na obiekcie 1 (bez kar za pojedyncze dni i pary)
             for d in range(1, n - 1):
-                v = model.NewBoolVar(f"h_trzy_{p}_{d}")
+                v = model.NewBoolVar(f"hyb_trzy_{p}_{d}")
                 model.AddBoolAnd([pg[d], pg[d + 1], pg[d + 2]]).OnlyEnforceIf(v)
                 model.AddBoolOr([pg[d].Not(), pg[d + 1].Not(), pg[d + 2].Not()]).OnlyEnforceIf(v.Not())
                 kary.append(v * 25)
-            # Kara 8 za trzy lub więcej dni wolnych pod rząd na obiekcie 1
-            # wolne na obiekcie 1 = nie ma D1 ani N1 (czyli OFF lub D2)
-            wol1 = {}
-            for d in dni:
-                wol1[d] = model.NewBoolVar(f"h_wol1_{p}_{d}")
-                model.Add(wol1[d] == 1 - pg[d])
+            # 3+ dni wolnych pod rzad na obiekcie 1 (lekka kara)
             for d in range(1, n - 1):
-                v = model.NewBoolVar(f"h_wol_trzy_{p}_{d}")
-                model.AddBoolAnd([wol1[d], wol1[d + 1], wol1[d + 2]]).OnlyEnforceIf(v)
-                model.AddBoolOr([wol1[d].Not(), wol1[d + 1].Not(), wol1[d + 2].Not()]).OnlyEnforceIf(v.Not())
-                kary.append(v * 8)
+                w = model.NewBoolVar(f"hyb_wolne_{p}_{d}")
+                model.AddBoolAnd([pg[d].Not(), pg[d + 1].Not(), pg[d + 2].Not()]).OnlyEnforceIf(w)
+                model.AddBoolOr([pg[d], pg[d + 1], pg[d + 2]]).OnlyEnforceIf(w.Not())
+                kary.append(w * 8)
+        else:
+            raise ValueError(f"Nieznany tryb grafiku: {tryb}")
         if bazowy:
             for d in dni:
                 kary.append(40 * (1 - g[(p, d, bazowy[p][klucz_dnia(d)])]))
@@ -621,7 +621,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     if tryb_aktualny:
         warianty[tryb_aktualny] = _rozwiaz(tryb_aktualny)
     # Pozostałe
-    for tryb_wariant in ["1na1", "2na2", "hybryda"]:
+    for tryb_wariant in WARIANTY:
         if tryb_wariant in warianty:
             continue
         warianty[tryb_wariant] = _rozwiaz(tryb_wariant)
@@ -634,7 +634,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
 
         # Podsumowanie przeliczenia (tylko ok/koszt)
         przeliczenie = {}
-        for w in ("1na1", "2na2", "hybryda"):
+        for w in WARIANTY:
             wd = warianty.get(w, {})
             przeliczenie[w] = {"ok": bool(wd.get("ok")), "koszt": int(wd.get("koszt", 0))}
         przeliczenie["wybrany"] = wybrany
@@ -642,7 +642,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
         if wybrany is None:
             # Żaden wariant nie ma ok:true → błąd, zostaw dotychczasowy grafik bez zmian
             komunikaty = []
-            for w in ("1na1", "2na2", "hybryda"):
+            for w in WARIANTY:
                 wd = warianty.get(w, {})
                 komunikaty.append(f"{w}: brak rozwiązania" if not wd.get("ok") else f"{w}: ok")
             blad_msg = "ZMIANA NIEWYKONALNA W ŻADNYM WARIANCIE: " + "; ".join(komunikaty)
