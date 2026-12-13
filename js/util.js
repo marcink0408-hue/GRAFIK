@@ -1,0 +1,119 @@
+// Klucz dnia w formacie d01…d31 (Firebase wymaga leading zero dla liczb)
+export function kluczDnia(d) {
+  return "d" + String(d).padStart(2, "0");
+}
+
+// Numer dnia z klucza "d03" → 3
+export function dzienZKlucza(k) {
+  return parseInt(String(k).replace(/^d/, ""), 10);
+}
+
+// Liczba dni w miesiącu (miesiąc 1-12)
+export function liczbaDni(rok, miesiac) {
+  return new Date(rok, miesiac, 0).getDate();
+}
+
+// Dzień tygodnia: 0=Pn … 6=Nd
+export function dzienTygodnia(rok, miesiac, d) {
+  return (new Date(rok, miesiac - 1, d).getDay() + 6) % 7;
+}
+
+// Skrót dnia tygodnia
+export function skrotDnia(i) {
+  return ["PON", "WTO", "ŚRO", "CZW", "PIĄ", "SOB", "NIE"][i];
+}
+
+// Czy sobota/niedziela
+export function czyWeekend(rok, miesiac, d) {
+  const w = dzienTygodnia(rok, miesiac, d);
+  return w === 5 || w === 6;
+}
+
+// Czy święto (lista intów dni)
+export function czySwieto(d, swieta) {
+  return Array.isArray(swieta) && swieta.includes(d);
+}
+
+// Nazwa miesiąca po polsku, np. "STYCZEŃ 2027"
+export function nazwaMiesiaca(rok, miesiac) {
+  const nazwy = ["STYCZEŃ", "LUTY", "MARZEC", "KWIECIEŃ", "MAJ", "CZERWIEC", "LIPIEC", "SIERPIEŃ", "WRZESIEŃ", "PAŹDZIERNIK", "LISTOPAD", "GRUDZIEŃ"];
+  return nazwy[miesiac - 1] + " " + rok;
+}
+
+// Następny miesiąc w formacie RRRR-MM
+export function nastepnyMiesiac() {
+  const teraz = new Date();
+  const m = teraz.getMonth() + 1; // 1-12
+  let r = teraz.getFullYear();
+  let nextM = m + 1;
+  if (nextM > 12) { nextM = 1; r += 1; }
+  return r + "-" + String(nextM).padStart(2, "0");
+}
+
+// Przesuń RRRR-MM o delta miesięcy
+export function przesunMiesiac(rrrrMm, delta) {
+  const [r, m] = rrrrMm.split("-").map(Number);
+  let total = r * 12 + (m - 1) + delta;
+  const nr = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  return nr + "-" + String(nm).padStart(2, "0");
+}
+
+// Normalizuj listę dni: null/undefined → [], dziury/obiekt → posortowane inty
+export function normalizujListe(x) {
+  if (x == null) return [];
+  if (Array.isArray(x)) return x.filter(v => v != null).sort((a, b) => a - b);
+  if (typeof x === "object") return Object.keys(x).map(Number).sort((a, b) => a - b);
+  return [];
+}
+
+// normalizujD2: {id:{"d03":8}} → {id:{3:8}}
+export function normalizujD2(x) {
+  if (x == null) return {};
+  const out = {};
+  for (const id of Object.keys(x)) {
+    const v = x[id];
+    if (v && typeof v === "object") {
+      out[id] = {};
+      for (const k of Object.keys(v)) out[id][dzienZKlucza(k)] = v[k];
+    }
+  }
+  return out;
+}
+
+// denormalizujD2: {id:{3:8}} → {id:{"d03":8}}
+export function denormalizujD2(x) {
+  if (x == null) return {};
+  const out = {};
+  for (const id of Object.keys(x)) {
+    const v = x[id];
+    if (v && typeof v === "object") {
+      out[id] = {};
+      for (const d of Object.keys(v)) out[id][kluczDnia(Number(d))] = v[d];
+    }
+  }
+  return out;
+}
+
+// Formatuj timestamp pl-PL
+export function formatDaty(ts) {
+  if (ts == null) return "—";
+  const d = new Date(typeof ts === "number" ? ts * 1000 : ts);
+  return d.toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" }) + " " + d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+}
+
+// Czas względny, np. "5 min temu"
+export function czasWzgledny(ts) {
+  if (ts == null) return "—";
+  const t = typeof ts === "number" ? ts * 1000 : new Date(ts).getTime();
+  const diff = (Date.now() - t) / 1000;
+  if (diff < 60) return "teraz";
+  if (diff < 3600) return Math.floor(diff / 60) + " min temu";
+  if (diff < 86400) return Math.floor(diff / 3600) + " h temu";
+  return Math.floor(diff / 86400) + " dni temu";
+}
+
+// Inicjały z nazwy (do awatara fallback)
+export function inicjaly(nazwa) {
+  return nazwa.split(/\s+/).map(p => p[0]).join("").toUpperCase().slice(0, 3);
+}

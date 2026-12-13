@@ -1,0 +1,85 @@
+﻿GRAFIK: specyfikacja (źródło prawdy)
+1. Cel
+
+Aplikacja webowa (GitHub Pages, repo GRAFIK) do tworzenia i zatwierdzania grafików zmianowych. Frontend: czysty HTML/CSS/JS (moduły ES, bez frameworków). Dane: Firebase Realtime Database. Przeliczanie: Cloud Function w Pythonie z OR-Tools (etap 8). Bez Firebase Authentication (tożsamość to wybór osoby zapamiętany w localStorage). Wzorzec graficzny: docs/ref-red-plasma.png.
+
+2. Osoby (ID w bazie, nazwa wyświetlana, trzyliterowy skrót do awatara)
+Obiekt 1: ŚCL , Obiekt 2: WCR 
+Kobieta_1: CYROŃ HALINA, CYR (obiekt 1 główny etat)
+Kobieta_2: DZWIŃCZYK ANNA, DZW (obiekt 1 dodatkowy etat i 2; obiekt 2 to jej główny etat )
+Mezczyzna_1: KOWALEWSKI MARCIN, KOW (obiekt 1 główny etat)
+Mezczyzna_2: KOZIOŁ MARCIN, KOZ (obiekt 1 główny etat, obiekt 2 dodatkowy etat)
+Mezczyzna_3: GRĘDA MIROSŁAW, GRĘ (obiekt 1 główny etat)
+ID zostają w bazie i solverze; w interfejsie zawsze nazwa wyświetlana.
+3. Reguły biznesowe
+Obiekt 1: zmiana D (6:00–18:00, 12 h) i N (18:00–6:00, 12 h). Każdego dnia dokładnie 1 osoba na D i 1 na N.
+Kobieta_1 i Kobieta_2 nigdy na N. Kobieta_2 na D tylko w weekendy i święta (solver wybiera które, w sumie ok. 4 dni w miesiącu).
+Po nocy N: następnego dnia brak D oraz dwa dni po nocy N także brak D tej samej osoby - ten wariant dotyczy tylko obiektu 1 oraz Po nocy N: następnego dnia brak Z tej samej osoby na obiekcie 2, na obiekcie dwa nie obowiązuje zasada dwa dni po nocy N także brak D tej samej osoby. 
+Obiekt 2 (kod Z): tylko Kobieta_2 i Mezczyzna_1. Dni i godziny wpisywane RĘCZNIE (domyślnie 12 h w poniedziałek, 8 h w inne dni, edytowalne). Dla solvera to twarde stałe wejście, bez ograniczeń dni i bez kar za serie dni pod rząd. Po publikacji grafiku zablokowane.
+Cele godzin dla obiektu 1: 168 h dla Kobieta_1, Mezczyzna_1, Mezczyzna_2 max(0, 210 − godziny obiektu 1 to 168h), Mezczyzna_3; dla Kobieta_2: max(0, 210 − godziny obiektu 2 to 168h). Cel miękki, kara 100 za godzinę w obie strony. Nadgodziny = max(0, godziny obiektu 1 − cel) i dotyczą wyłącznie obiektu 1. Godziny obiektu 2 nigdy nie są nadgodzinami.
+Rytm na obiekcie 1, ZAWSZE generowane oba warianty: 1na1 (1 dzień pracy / 1 wolny) i 2na2 (2 dni pracy / 2 wolne).
+Wpisy osób: X, U, CH = dzień niedostępny (twarde wolne); D/N = przypięta zmiana na obiekcie 1 (twarde); Z = dzień obiektu 2 z godzinami (twarde).
+4. Kody (jedna stała KODY w js/config.js)
+
+D dzień obiekt 1 (6–18); N noc obiekt 1 (18–6); X wolne; U urlop; Z obiekt 2 (z godzinami); CH chorobowe.
+Z solvera: D1→D, N1→N, D2→Z, OFF→X (jeśli w kody jest U lub CH, pokaż U/CH).
+Wyświetlanie kodów wyłącznie paletą z pkt 5 (rozróżnienie jasnością, wypełnieniem, obrysem i szrafem, ZAWSZE z literą kodu):
+
+D: srebrne wypełnienie (gradient #f1f3fa→#aab0c8), czarny tekst, podpis 6–18
+N: czarne wypełnienie, jaskrawoczerwony obrys i tekst (#ff1f3d), podpis 18–6
+Z: głęboko czerwone wypełnienie (#7a0a1c→#b3122a), srebrny obrys, biały tekst, godziny
+X: ciemnoszara półpauza „—”
+U: srebrny obrys przerywany, srebrny tekst, delikatny srebrny szraf
+CH: jaskrawoczerwone wypełnienie (#ff1f3d), biały tekst, biały ukośny szraf
+5. Paleta (WYŁĄCZNIE ta, jak na zrzucie Red Plasma)
+
+Zakaz: niebieski, fioletowy/lawendowy, zielony, pomarańczowy, żółty, różowy, turkus.
+
+Czernie: #050203 (tło), #0a0406, #12060a (panele), #1a0a0f
+Czerwienie: #5c0a16, #7a0a1c, #b3122a, #d8132f, neon #ff1f3d (poświata rgba(255,31,61,.45))
+Srebro/biel: #f4f6fb, #e9ecf5, #c9cde0, #9ea4bd, #6c7290, #3a3f55 (chrom: gradient 180° #fff → #c9cfe6 → #6b7190)
+Komunikaty: sukces = srebrny/biały znacznik ✓; ostrzeżenie i błąd = czerwień (trójkąt czerwony z „!”); informacja = srebro. Żadnych innych odcieni.
+Typografia: nagłówki, przyciski, etykiety: Orbitron, wersaliki, szeroki rozstaw liter; treść i tabele: Exo 2; fallback system-ui. Tytuł „GRAFIK ZMIAN” jako chromowany napis (gradient + cień) z małym czerwonym nadtytułem „SYSTEM GRAFIKÓW ZMIANOWYCH” o bardzo szerokim rozstawie.
+Komponenty: ścięte rogi (clip-path, fazy 8–16 px) zamiast zaokrągleń; cienka czerwona ramka z neonową poświatą, srebrny metaliczny fragment obrysu na lewym górnym i prawym dolnym rogu, ornament 4 czerwonych kropek w prawym górnym rogu; tytuły okien jako ścięty „baner” na górnej krawędzi (pierwszy człon czerwony, reszta srebrna); przyciski z fakturą szczotkowanego metalu, srebrnym obrysem i czerwoną poświatą, główny przycisk w gradiencie czerwieni; hover: uniesienie translateY(-2px), większa poświata, przemiatający połysk; active: wciśnięcie; focus: czerwony ring. Dekoracja: podwójny czerwony szewkon „>>”. Własne select/input/checkbox. Tło strony: czysty CSS/SVG/canvas (czerń, ukośne rozmyte srebrne wstęgi o krycie 8–16%, czerwone poświaty w narożnikach, drobne cząsteczki światła, winieta), bez obrazów.
+6. Układ okien (desktop >= 1100 px; mapowanie na zrzut Red Plasma)
+
+Kontenery w index.html (id):
+
+#baner (u góry, pełna szerokość): nadtytuł + chromowany tytuł, nawigacja miesiąca ◀ ▶ z nazwą miesiąca, po prawej trzy czerwone ikony liniowe jak na zrzucie: osoby (tożsamość), dzwonek (powiadomienia z badge), udostępnij (kopiuj link / eksport).
+Lewa kolumna (ok. 62%): #okno-miesiac (duże okno „hero” jak „STREAM IS STARTING”: nazwa miesiąca wielkimi literami, badge etapu, stepper etapów z szewkonami, główne przyciski: PRZELICZ GRAFIK, EDYTUJ, DRUKUJ) oraz pod nim #okno-glowne (duże okno „GAMEPLAY”): u góry rząd #sloty z 4 małymi slotami (OBSADZENIE, PRACUJĄCYCH, NARUSZENIA, ETAP), pod nim #widok (tu renderują się widoki: siatka, kalendarz, godziny, moje dni, zmiana, archiwum, dziennik, status). Przycisk ⤢ „pełny ekran” przełącza #okno-glowne na pełną szerokość (klasa .pelny, chowa prawą kolumnę).
+Prawa kolumna (ok. 38%): u góry dwie ramki jedna pod drugą po lewej (#ramka-zmiana „OSTATNIA ZMIANA”, #ramka-status „STATUS”) i wysoka ramka po prawej (#ramka-feed „NA ŻYWO” z kilkoma ostatnimi wpisami dziennika, jak „LIVE CHAT”); niżej #pasek-szukaj (ciemny pasek z czerwonym blokiem ikony po lewej, jak pasek z sercem); dwa banery #baner-akceptacje („AKCEPTACJE”) i #baner-propozycja („PROPOZYCJA”) jak „NEW FOLLOWER/NEW DONATION”; na dole #nawigacja: 6 dużych przycisków metalicznych w siatce 2×3 (GRAFIK, MOJE DNI, ZMIANA, ARCHIWUM, DZIENNIK, STATUS), jak SCHEDULE/ABOUT ME/CONTACT/SOCIAL MEDIA.
+Mobile (< 1100 px): jedna kolumna w kolejności: baner, okno miesiąca, sloty, widok, ramki, banery; #nawigacja jako dolny stały pasek (ikony + skróty), ścięcia 8–10 px.
+7. Model danych (Realtime Database, klucze dni zawsze d01…d31, bo Firebase zamienia kolejne liczby na tablice)
+
+/miesiace/{RRRR-MM}/
+
+etap: "zbieranie"|"propozycja”|"opublikowany”
+ustawienia: { swieta: [int] }
+kody: { "<id osoby>": { "d03": {kod:"D"|"N"|"X"|"U"|"Z"|"CH", godziny?:int} } }
+wolne: { "<id>": [int] } (dni z kodami X,U,CH)
+d2: { "Kobieta_2": {"d03": 8}, "Mezczyzna_1": {...} } (godziny dla kodu Z)
+przypiete: { "<id>": {"d05":"D1"|"N1"} }
+propozycja: { wersja:int, typ:"generuj”|"zmiana”, wygenerowal, kiedy:ts, komunikat, zamiana:{pracownik,dzienZ,dzienNa,opis}|null, wolneEfektywne, d2Efektywne, kodyEfektywne, przypieteEfektywne, warianty:{ "1na1":{ok,komunikat,grafik:{"<id>":{"d01":"OFF"|"D1"|"N1"|"D2"}},sumyGodzin:{"<id>":{obiekt1,obiekt2,razem,cel1,celRazem,nadgodziny}},koszt}, "2na2":{...} } }
+zatwierdzenia: { "<id>": {wariant, wersja, kiedy:ts} }
+opublikowany: { wariant, wersja, grafik, sumyGodzin, zatwierdzono:ts, wolne, d2, kody, przypiete, ustawienia }
+status: { stan:"brak"|"liczenie"|"gotowy"|"blad", komunikat, start:ts, aktualizacja:ts }
+ostatniaZmiana: { kto, kiedy:ts, opis }
+dziennik: { pushId: { kto, kiedy:ts, akcja, opis } }
+/archiwum/{RRRR-MM}/{pushId}: { zapisano:ts, kto (kto wywołał przeliczenie), opublikowal (kto oddał ostatni głos), zatwierdzili:{id:ts}, wariant, wersja, grafik, sumyGodzin, wolne, d2, kody, ustawienia, opis }
+Reguły bazy: tylko /miesiace i /archiwum otwarte do odczytu i zapisu, reszta zamknięta.
+8. Przepływ
+ZBIERANIE: w grudniu każdy wpisuje dni na styczeń (domyślny miesiąc to NASTĘPNY miesiąc); każdy edytuje tylko własny wiersz; Kobieta_2 i Mezczyzna_1 dodatkowo kod Z z godzinami.
+PRZELICZ GRAFIK (każdy może, tylko na przycisk, z potwierdzeniem): funkcja zapisuje propozycję z DWOMA wariantami, zeruje zatwierdzenia, etap „propozycja”.
+AKCEPTACJA: jeden głos na osobę na wybrany wariant; publikacja dopiero gdy WSZYSTKIE 5 osób zaakceptuje TEN SAM wariant (runTransaction, dokładnie raz). Publikacja kopiuje wariant do opublikowany, scala dane *Efektywne do danych miesiąca, dopisuje wpis do archiwum, ustawia etap „opublikowany”.
+ZMIANA W TRAKCIE MIESIĄCA (etap opublikowany): dane obiektu 2 zablokowane; osoba wskazuje dzień wolny (dzienZ) i opcjonalnie dzień pracy na obiekcie 1 (dzienNa); „Przelicz zmianę” tworzy nową propozycję (typ „zmiana”, dni sprzed dzisiaj zamrożone, kara stabilności względem zatwierdzonego grafiku), wymagającą ponownej akceptacji WSZYSTKICH 5 osób.
+Każda zmiana danych zapisuje ostatniaZmiana i wpis w dziennik (kto, kiedy, co). Archiwum przechowuje każdą opublikowaną wersję z danymi: kto wywołał, kto opublikował, data, zatwierdzili. Widok „poprzednia wersja” = wpis archiwum z największą wersją mniejszą niż opublikowany.wersja, z opcją porównania (różnice podświetlone).
+9. Zasady kodu
+Małe moduły ES w js/ (maks. ok. 250 linii każdy), jeden <script type="module" src="js/main.js">. Zero onclick= w HTML (addEventListener i delegacja). [hidden]{display:none!important}. <dialog> tylko przez .showModal(), nigdy z atrybutem open w HTML.
+UI renderuje się ZAWSZE lokalnie, dane (Firebase lub tryb demo) ładują się potem w osobnym try/catch. Gdy firebase-config.js ma placeholdery lub FUNCTION_URL jest placeholderem: TRYB DEMO z przykładowym grafikiem i banerem „TRYB DEMONSTRACYJNY – uzupełnij firebase-config.js (brakuje: …)”.
+Każdy przycisk daje widoczną reakcję (stan ładowania, toast z konkretną przyczyną po polsku). Brak cichych porażek, wszystkie fetch i zapisy w try/catch.
+Tylko ścieżki względne (aplikacja działa pod /GRAFIK/). Favicon inline SVG w head. Teksty po polsku, daty pl-PL.
+Kontrola składni po każdym etapie (PowerShell, w katalogu repo): Get-ChildItem js -Filter *.js | ForEach-Object { node --check .FullName; if (0 -ne 0) { Write-Host "BŁĄD SKŁADNI: " } }
+Wszystkie kolory, ścięcia, poświaty i czasy animacji jako zmienne CSS w :root.
+10. Backend
+
+Cloud Function (Python 3.12, 2nd gen) przelicz_grafik, region europe-west1, max_instances=1, timeout 180 s, CORS dla POST. Wejście: {miesiac, kto, typ:"generuj”|"zmiana”, zamiana}. Blokada: jeśli status.stan == "liczenie” i teraz − status.start < 120 s zwraca HTTP 409. Solver OR-Tools CP-SAT (limit 20 s na wariant, 8 workerów).
