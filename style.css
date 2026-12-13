@@ -21,7 +21,7 @@
   --c-srebro4: #9ea4bd;
   --c-srebro5: #6c7290;
   --c-srebro6: #3a3f55;
-  --chrom: linear-gradient(180deg, #fff, #c9cfe6, #6b7190);
+  --chrom: linear-gradient(180deg, #f4f6fb, #c9cfe6, #6b7190);
   --fazka: 10px;
   --fazka-mala: 8px;
   --fazka-duza: 16px;
@@ -315,7 +315,7 @@ dialog::backdrop {
 .kod-litera { display: block; }
 .kod-podpis { font-size: 0.55rem; font-weight: 400; font-family: "Exo 2", system-ui, sans-serif; text-transform: none; letter-spacing: 0.05em; opacity: 0.9; }
 .kod-d {
-  background: linear-gradient(180deg, #f1f3fa, #aab0c8);
+  background: linear-gradient(180deg, #f4f6fb, #c9cde0);
   color: #050203;
   border-color: #050203;
 }
@@ -569,8 +569,8 @@ dialog::backdrop {
 }
 .kod-ch {
   background: #d8132f;
-  color: #fff;
-  border: 1px solid #fff;
+  color: #f4f6fb;
+  border: 1px solid #f4f6fb;
 }
   font-family: "Orbitron", system-ui, sans-serif;
   font-weight: 900;
@@ -815,12 +815,12 @@ textarea.opis-pole { flex: 1; min-height: 70px; padding: 0.6rem; font-family: "E
   position: relative;
   z-index: 2;
 }
-.pilulka-kod.N  { background: var(--c-czerwien-jask); color: #000; }
-.pilulka-kod.D  { background: var(--c-czerwien-gl); color: #fff; }
-.pilulka-kod.Z  { background: var(--c-czerwien); color: #fff; }
+.pilulka-kod.N  { background: var(--c-czerwien-jask); color: #050203; }
+.pilulka-kod.D  { background: var(--c-czerwien-gl); color: #f4f6fb; }
+.pilulka-kod.Z  { background: var(--c-czerwien); color: #f4f6fb; }
 .pilulka-kod.X  { background: #0a0406; color: #f4f6fb; border: 1px solid var(--c-srebro6); }
 .pilulka-kod.U  { background: #3a3f55; color: #f4f6fb; border: 1px solid var(--c-srebro4); }
-.pilulka-kod.CH { background: #d8132f; color: #fff; border: 1px solid #fff; }
+.pilulka-kod.CH { background: #d8132f; color: #f4f6fb; border: 1px solid #f4f6fb; }
 .pilulka-kod.wlasny {
   box-shadow: 0 0 8px rgba(255, 31, 61, 0.5);
   cursor: pointer;
@@ -923,70 +923,70 @@ textarea.opis-pole { flex: 1; min-height: 70px; padding: 0.6rem; font-family: "E
 }
 .pilulka-paleta:hover { background: var(--c-panele2); border-color: var(--c-neon); box-shadow: var(--cien-neon); }
 .pilulka-paleta .znak { font-size: 0.85rem; }
-.pilulka-paleta.aktywna { background: var(--c-neon); color: #000; border-color: var(--c-neon); box-shadow: var(--cien-neon-mocny); }
+.pilulka-paleta.aktywna { background: var(--c-neon); color: #050203; border-color: var(--c-neon); box-shadow: var(--cien-neon-mocny); }
 
 /* ==========================================================================
-   DRUK — miesięczny blankiet, A4 poziome, wyłącznie czerń i szarość
+   DRUK — miesięczny blankiet, A4 poziome, wyłącznie paleta Red Plasma
    ========================================================================== */
 @page { size: A4 landscape; margin: 10mm; }
 
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  html, body { background: #fff !important; color: #000 !important; font-family: "Exo 2", system-ui, sans-serif; font-size: 9pt; line-height: 1.3; overflow: visible; height: auto; margin: 0; padding: 0; }
+  html, body { background: #f4f6fb !important; color: #050203 !important; font-family: "Exo 2", system-ui, sans-serif; font-size: 9pt; line-height: 1.3; overflow: visible; height: auto; margin: 0; padding: 0; }
   #tlo, .tlo-warstwa, .tlo-wstepki, .tlo-poswiaty, .tlo-winieta, #pasek-info, #baner, #nawigacja, #sekcja-zamiana, #stopka, .pasek-narzedzi, #zakladki-warianty, #pasek-akceptacji, .blok-godziny-naglowek, #okno-dzien, #paleta-kodow, dialog, .toast, #toasty, #dlg-podglad, #dlg-tozsamosc, #dlg-zamiana { display: none !important; }
   #wydruk-naglowek, #wydruk-legenda { display: block !important; }
-  #okno-glowne { display: block !important; background: #fff !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0 !important; padding: 0 !important; }
+  #okno-glowne { display: block !important; background: #f4f6fb !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0 !important; padding: 0 !important; }
   #okno-glowne .okno-zawartosc { padding: 0 !important; background: transparent !important; }
-  #kalendarz-container { display: block !important; background: #fff !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0.5rem 0 !important; padding: 0 !important; page-break-inside: avoid; }
+  #kalendarz-container { display: block !important; background: #f4f6fb !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0.5rem 0 !important; padding: 0 !important; page-break-inside: avoid; }
   .kalendarz-grid { grid-auto-rows: 90px; gap: 3px; width: 100%; margin: 0.5rem 0; }
-  .komorka-dnia { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; border-radius: 0 !important; overflow: visible; }
+  .komorka-dnia { border: 1px solid #050203 !important; background: #f4f6fb !important; color: #050203 !important; border-radius: 0 !important; overflow: visible; }
   .komorka-dnia.empty { border: 1px solid transparent !important; }
-  .komorka-dnia.dzien-sobota { background: #e8e8e8 !important; }
-  .dzien-etykieta.sobota { color: #555 !important; }
-  .numer-dnia.sobota { color: #555 !important; }
-  .komorka-dnia.dzien-niedziela, .komorka-dnia.dzien-swieto { background: #c9c9c9 !important; border: 1.4px solid #000 !important; }
-  .dzien-etykieta.niedziela, .dzien-etykieta.swieto { color: #000 !important; }
-  .numer-dnia.niedziela, .numer-dnia.swieto { color: #000 !important; }
-  .komorka-dnia.dzisiaj { box-shadow: none !important; outline: 1.4px solid #000 !important; }
-  .numer-dnia { color: #000 !important; font-weight: 900; }
-  .dzien-etykieta { color: #000 !important; border-bottom: 1px solid #000 !important; font-weight: 900; }
-  .skrot-osoby { color: #000 !important; font-weight: 900; }
-  .pilulka-kod { border: 1px solid #000 !important; color: #000 !important; background: transparent !important; font-weight: 900; }
-  .pilulka-kod.D { background: #d9d9d9 !important; }
-  .pilulka-kod.N { background: #000 !important; color: #fff !important; }
-  .pilulka-kod.Z { background: #8c8c8c !important; color: #fff !important; }
-  .pilulka-kod.Z8 { background: #8c8c8c !important; color: #fff !important; }
-  .pilulka-kod.Z9 { background: #8c8c8c !important; color: #fff !important; }
-  .pilulka-kod.X { background: #3a3a3a !important; color: #f4f6fb !important; border: 1px solid #000 !important; }
-  .pilulka-kod.U { background: #a6a6a6 !important; color: #000 !important; border: 1px solid #000 !important; }
-  .pilulka-kod.CH { background: #595959 !important; color: #fff !important; border: 1px solid #000 !important; }
+  .komorka-dnia.dzien-sobota { background: #c9cde0 !important; }
+  .dzien-etykieta.sobota { color: #6c7290 !important; }
+  .numer-dnia.sobota { color: #6c7290 !important; }
+  .komorka-dnia.dzien-niedziela, .komorka-dnia.dzien-swieto { background: #9ea4bd !important; border: 1.4px solid #050203 !important; }
+  .dzien-etykieta.niedziela, .dzien-etykieta.swieto { color: #050203 !important; }
+  .numer-dnia.niedziela, .numer-dnia.swieto { color: #050203 !important; }
+  .komorka-dnia.dzisiaj { box-shadow: none !important; outline: 1.4px solid #050203 !important; }
+  .numer-dnia { color: #050203 !important; font-weight: 900; }
+  .dzien-etykieta { color: #050203 !important; border-bottom: 1px solid #050203 !important; font-weight: 900; }
+  .skrot-osoby { color: #050203 !important; font-weight: 900; }
+  .pilulka-kod { border: 1px solid #050203 !important; color: #050203 !important; background: transparent !important; font-weight: 900; }
+  .pilulka-kod.D { background: #c9cde0 !important; }
+  .pilulka-kod.N { background: #050203 !important; color: #f4f6fb !important; }
+  .pilulka-kod.Z { background: #9ea4bd !important; color: #f4f6fb !important; }
+  .pilulka-kod.Z8 { background: #9ea4bd !important; color: #f4f6fb !important; }
+  .pilulka-kod.Z9 { background: #9ea4bd !important; color: #f4f6fb !important; }
+  .pilulka-kod.X { background: #6c7290 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
+  .pilulka-kod.U { background: #3a3f55 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
+  .pilulka-kod.CH { background: #6c7290 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
   .pilulka-kod.wlasny { box-shadow: none !important; }
   .komorka-dnia.wlasny-dzien::after { display: none !important; }
   .okno-dzien, .paleta-kodow { display: none !important; }
-  #wydruk-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.15em; color: #000 !important; margin-bottom: 0.15rem; border-bottom: 2px solid #000; padding-bottom: 0.25rem; }
-  #wydruk-data { font-size: 0.8rem; color: #000 !important; margin-bottom: 0.75rem; font-family: "Orbitron", system-ui; font-weight: 700; text-transform: uppercase; }
+  #wydruk-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.15em; color: #050203 !important; margin-bottom: 0.15rem; border-bottom: 2px solid #050203; padding-bottom: 0.25rem; }
+  #wydruk-data { font-size: 0.8rem; color: #050203 !important; margin-bottom: 0.75rem; font-family: "Orbitron", system-ui; font-weight: 700; text-transform: uppercase; }
   #wydruk-legenda { margin-top: 0.75rem; page-break-inside: avoid; }
-  .wydruk-legenda-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.15em; color: #000 !important; margin-bottom: 0.4rem; border-bottom: 1px solid #000; padding-bottom: 0.2rem; }
-  .wydruk-legenda-wiersz { display: flex; gap: 1.5rem; margin-bottom: 0.3rem; font-size: 0.8rem; color: #000 !important; }
-  .kod-wydruk { display: inline-block; min-width: 28px; height: 22px; line-height: 22px; text-align: center; border: 1px solid #000; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.85rem; text-transform: uppercase; margin-right: 0.4rem; color: #000 !important; }
-  .kod-wydruk.D { background: #d9d9d9; }
-  .kod-wydruk.N { background: #000; color: #fff !important; }
-  .kod-wydruk.Z8H { background: #8c8c8c; color: #fff !important; }
-  .kod-wydruk.Z8 { background: #8c8c8c; color: #fff !important; }
-  .kod-wydruk.Z9 { background: #8c8c8c; color: #fff !important; }
-  .kod-wydruk.X { background: #3a3a3a; color: #f4f6fb !important; }
-  .kod-wydruk.U { background: #a6a6a6; color: #000 !important; }
-  .kod-wydruk.CH { background: #595959; color: #fff !important; }
-  .blok-godziny { display: block !important; margin-top: 1rem !important; page-break-inside: avoid; background: #fff !important; border: none !important; box-shadow: none !important; clip-path: none !important; }
-  .blok-godziny-naglowek { display: block !important; background: #000 !important; color: #fff !important; border: none !important; clip-path: none !important; padding: 0.4rem 0.6rem !important; }
+  .wydruk-legenda-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.15em; color: #050203 !important; margin-bottom: 0.4rem; border-bottom: 1px solid #050203; padding-bottom: 0.2rem; }
+  .wydruk-legenda-wiersz { display: flex; gap: 1.5rem; margin-bottom: 0.3rem; font-size: 0.8rem; color: #050203 !important; }
+  .kod-wydruk { display: inline-block; min-width: 28px; height: 22px; line-height: 22px; text-align: center; border: 1px solid #050203; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.85rem; text-transform: uppercase; margin-right: 0.4rem; color: #050203 !important; }
+  .kod-wydruk.D { background: #c9cde0; }
+  .kod-wydruk.N { background: #050203; color: #f4f6fb !important; }
+  .kod-wydruk.Z8H { background: #9ea4bd; color: #f4f6fb !important; }
+  .kod-wydruk.Z8 { background: #9ea4bd; color: #f4f6fb !important; }
+  .kod-wydruk.Z9 { background: #9ea4bd; color: #f4f6fb !important; }
+  .kod-wydruk.X { background: #6c7290; color: #f4f6fb !important; }
+  .kod-wydruk.U { background: #3a3f55; color: #050203 !important; }
+  .kod-wydruk.CH { background: #6c7290; color: #f4f6fb !important; }
+  .blok-godziny { display: block !important; margin-top: 1rem !important; page-break-inside: avoid; background: #f4f6fb !important; border: none !important; box-shadow: none !important; clip-path: none !important; }
+  .blok-godziny-naglowek { display: block !important; background: #050203 !important; color: #f4f6fb !important; border: none !important; clip-path: none !important; padding: 0.4rem 0.6rem !important; }
   .blok-godziny-naglowek .btn, .blok-godziny-naglowek span#blok-godziny-strzalka { display: none !important; }
-  .blok-godziny-zawartosc { display: block !important; border: 1px solid #000 !important; border-top: none !important; padding: 0.5rem !important; background: #fff !important; }
+  .blok-godziny-zawartosc { display: block !important; border: 1px solid #050203 !important; border-top: none !important; padding: 0.5rem !important; background: #f4f6fb !important; }
   .blok-godziny-zawartosc table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-  .blok-godziny-zawartosc th { background: #000 !important; color: #fff !important; border: 1px solid #000 !important; padding: 0.35rem 0.4rem; text-align: right; font-weight: 900; text-transform: uppercase; font-size: 0.7rem; }
+  .blok-godziny-zawartosc th { background: #050203 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; padding: 0.35rem 0.4rem; text-align: right; font-weight: 900; text-transform: uppercase; font-size: 0.7rem; }
   .blok-godziny-zawartosc th:first-child { text-align: left; }
-  .blok-godziny-zawartosc td { border: 1px solid #000 !important; padding: 0.35rem 0.4rem; color: #000 !important; background: #fff !important; }
+  .blok-godziny-zawartosc td { border: 1px solid #050203 !important; padding: 0.35rem 0.4rem; color: #050203 !important; background: #f4f6fb !important; }
   .blok-godziny-zawartosc td:first-child { text-align: left; font-weight: 700; }
-  .blok-godziny-zawartosc tr:nth-child(even) td { background: #f2f2f2 !important; }
+  .blok-godziny-zawartosc tr:nth-child(even) td { background: #e9ecf5 !important; }
   .btn, .btn-ghost, .btn-glowny { display: none !important; }
   .komorka-dnia { page-break-inside: avoid; }
 }

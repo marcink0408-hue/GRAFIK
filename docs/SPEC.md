@@ -46,14 +46,18 @@ Srebro/biel: #f4f6fb, #e9ecf5, #c9cde0, #9ea4bd, #6c7290, #3a3f55 (chrom: gradie
 Komunikaty: sukces = srebrny/biały znacznik ✓; ostrzeżenie i błąd = czerwień (trójkąt czerwony z „!”); informacja = srebro. Żadnych innych odcieni.
 Typografia: nagłówki, przyciski, etykiety: Orbitron, wersaliki, szeroki rozstaw liter; treść i tabele: Exo 2; fallback system-ui. Tytuł „GRAFIK ZMIAN” jako chromowany napis (gradient + cień) z małym czerwonym nadtytułem „SYSTEM GRAFIKÓW ZMIANOWYCH” o bardzo szerokim rozstawie.
 Komponenty: ścięte rogi (clip-path, fazy 8–16 px) zamiast zaokrągleń; cienka czerwona ramka z neonową poświatą, srebrny metaliczny fragment obrysu na lewym górnym i prawym dolnym rogu, ornament 4 czerwonych kropek w prawym górnym rogu; tytuły okien jako ścięty „baner” na górnej krawędzi (pierwszy człon czerwony, reszta srebrna); przyciski z fakturą szczotkowanego metalu, srebrnym obrysem i czerwoną poświatą, główny przycisk w gradiencie czerwieni; hover: uniesienie translateY(-2px), większa poświata, przemiatający połysk; active: wciśnięcie; focus: czerwony ring. Dekoracja: podwójny czerwony szewkon „>>”. Własne select/input/checkbox. Tło strony: czysty CSS/SVG/canvas (czerń, ukośne rozmyte srebrne wstęgi o krycie 8–16%, czerwone poświaty w narożnikach, drobne cząsteczki światła, winieta), bez obrazów.
-6. Układ okien (desktop >= 1100 px; mapowanie na zrzut Red Plasma)
+6. Układ okien (desktop >= 1100 px)
 
 Kontenery w index.html (id):
 
-#baner (u góry, pełna szerokość): nadtytuł + chromowany tytuł, nawigacja miesiąca ◀ ▶ z nazwą miesiąca, po prawej trzy czerwone ikony liniowe jak na zrzucie: osoby (tożsamość), dzwonek (powiadomienia z badge), udostępnij (kopiuj link / eksport).
-Lewa kolumna (ok. 62%): #okno-miesiac (duże okno „hero” jak „STREAM IS STARTING”: nazwa miesiąca wielkimi literami, badge etapu, stepper etapów z szewkonami, główne przyciski: PRZELICZ GRAFIK, EDYTUJ, DRUKUJ) oraz pod nim #okno-glowne (duże okno „GAMEPLAY”): u góry rząd #sloty z 4 małymi slotami (OBSADZENIE, PRACUJĄCYCH, NARUSZENIA, ETAP), pod nim #widok (tu renderują się widoki: siatka, kalendarz, godziny, moje dni, zmiana, archiwum, dziennik, status). Przycisk ⤢ „pełny ekran” przełącza #okno-glowne na pełną szerokość (klasa .pelny, chowa prawą kolumnę).
-Prawa kolumna (ok. 38%): u góry dwie ramki jedna pod drugą po lewej (#ramka-zmiana „OSTATNIA ZMIANA”, #ramka-status „STATUS”) i wysoka ramka po prawej (#ramka-feed „NA ŻYWO” z kilkoma ostatnimi wpisami dziennika, jak „LIVE CHAT”); niżej #pasek-szukaj (ciemny pasek z czerwonym blokiem ikony po lewej, jak pasek z sercem); dwa banery #baner-akceptacje („AKCEPTACJE”) i #baner-propozycja („PROPOZYCJA”) jak „NEW FOLLOWER/NEW DONATION”; na dole #nawigacja: 6 dużych przycisków metalicznych w siatce 2×3 (GRAFIK, MOJE DNI, ZMIANA, ARCHIWUM, DZIENNIK, STATUS), jak SCHEDULE/ABOUT ME/CONTACT/SOCIAL MEDIA.
-Mobile (< 1100 px): jedna kolumna w kolejności: baner, okno miesiąca, sloty, widok, ramki, banery; #nawigacja jako dolny stały pasek (ikony + skróty), ścięcia 8–10 px.
+#pasek-info (góra, pełna szerokość): lewa „GRAFIK”, srodkowe (osoba · miesiąc · status), prawa data.
+#baner (pod paskiem info): nadtytuł „SYSTEM GRAFIKÓW ZMIANOWYCH” + chromowany tytuł „GRAFIK ZMIAN”, nawigacja miesiąca ◀ ▶ z nazwą miesiąca, po prawej tożsamość (avatar + nazwa).
+#okno-glowne (główne okno): pasek narzędzi (ZAPISZ MOJE DNI, PRZELICZ GRAFIK, DRUKUJ / PDF), zakładki wariantów (tylko etap propozycja), kalendarz-container (7 kolumn Pn–Nd), okno-dzien (dialog dnia), paleta-kodow (dialog kodów), pasek-akceptacji (5/5, tylko etap propozycja), blok-godziny (tabela godzin).
+#nawigacja (pod oknem głównym): 3 duże przyciski (GRAFIKI, GIEŁDA, ARCHIWUM).
+#sekcja-zamiana (giełda zamian, ukrywana/domknięta): baner „POTRZEBNA ZAMIANA”, przyciski AKTUALNY/PRZYSZŁY MIESIĄC, lista próśb, dialog pełnoekranowy dlg-zamiana.
+#stopka (dół): tekst statusu bazy.
+
+Mobile (< 1100 px): jedna kolumna, #nawigacja jako pasek dolny, ścięcia 8–10 px, clip-path na oknach i przyciskach.
 7. Model danych (Realtime Database, klucze dni zawsze d01…d31, bo Firebase zamienia kolejne liczby na tablice)
 
 /miesiace/{RRRR-MM}/

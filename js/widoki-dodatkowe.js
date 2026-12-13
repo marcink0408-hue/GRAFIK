@@ -172,26 +172,26 @@ export function inicjalizujDrukowanie() {
   const stylPrint = document.createElement("style");
   stylPrint.media = "print";
   stylPrint.textContent = `
-    @page { size: landscape; margin: 1cm; }
-    body { background: #fff !important; color: #000 !important; }
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: #f4f6fb !important; color: #050203 !important; }
     #tlo, #toasty, dialog, .btn, .btn-ikona, .badge, .kropki, .sciana-lewa, .sciana-prawa {
       display: none !important;
     }
-    #app { background: #fff !important; box-shadow: none !important; border: none !important; }
-    .okno { background: #fff !important; border: 1px solid #000 !important; box-shadow: none !important; clip-path: none !important; }
-    .okno-tytul { border-bottom: 1px solid #000 !important; background: #f0f0f0 !important; color: #000 !important; }
-    .baner-czesc.czerwony { background: #000 !important; color: #fff !important; }
-    .baner-czesc.srebrny { background: #e0e0e0 !important; color: #000 !important; }
-    .kod-d { background: #e0e0e0 !important; color: #000 !important; border: 1px solid #000 !important; }
-    .kod-n { background: #000 !important; color: #fff !important; border: 1px solid #000 !important; }
-    .kod-z { background: #8c8c8c !important; color: #fff !important; border: 1px solid #000 !important; }
-    .kod-x { background: #3a3a3a !important; color: #f4f6fb !important; border: 1px solid #000 !important; }
+    #app { background: #f4f6fb !important; box-shadow: none !important; border: none !important; }
+    .okno { background: #f4f6fb !important; border: 1px solid #050203 !important; box-shadow: none !important; clip-path: none !important; }
+    .okno-tytul { border-bottom: 1px solid #050203 !important; background: #e9ecf5 !important; color: #050203 !important; }
+    .baner-czesc.czerwony { background: #050203 !important; color: #f4f6fb !important; }
+    .baner-czesc.srebrny { background: #c9cde0 !important; color: #050203 !important; }
+    .kod-d { background: #c9cde0 !important; color: #050203 !important; border: 1px solid #050203 !important; }
+    .kod-n { background: #050203 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
+    .kod-z { background: #9ea4bd !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
+    .kod-x { background: #6c7290 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
     .kod-u { background: #3a3f55 !important; color: #f4f6fb !important; border: 1px solid #6c7290 !important; }
-    .kod-ch { background: #a00000 !important; color: #fff !important; border: 1px solid #fff !important; }
-    .siatka th { background: #e0e0e0 !important; color: #000 !important; border: 1px solid #000 !important; }
-    .siatka td { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
-    .kod-komorka { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
-    #nawigacja, #ramka-zmiana, #ramka-status, #ramka-feed, #baner-akceptacje, #baner-propozycja, #sloty, .stopka-siatka, .stepper, .przyciski-glowne {
+    .kod-ch { background: #d8132f !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
+    .siatka th { background: #c9cde0 !important; color: #050203 !important; border: 1px solid #050203 !important; }
+    .siatka td { border: 1px solid #050203 !important; background: #f4f6fb !important; color: #050203 !important; }
+    .kod-komorka { border: 1px solid #050203 !important; background: #f4f6fb !important; color: #050203 !important; }
+    #nawigacja, .stopka-siatka, .stepper, .przyciski-glowne {
       display: none !important;
     }
     #okno-glowne { clip-path: none !important; border: none !important; box-shadow: none !important; }
