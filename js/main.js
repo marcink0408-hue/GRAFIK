@@ -11,6 +11,7 @@ import { renderWidok } from "./views.js";
 import { kodyZGrafiku } from "./walidacja.js";
 import * as edycjaMod from "./edycja.js";
 import * as przeplywMod from "./przeplyw.js";
+import * as widokiDodatkoweMod from "./widoki-dodatkowe.js";
 
 const el = {
   banerDemo: document.getElementById("baner-demo"),
@@ -139,6 +140,13 @@ function renderujRamki() {
       zaw.innerHTML = `<div style="font-size:0.85rem;">${kropka}<br>${etapHtml}</div>`;
     }
   }
+
+  widokiDodatkoweMod.renderujPowiadomienia();
+
+  const feedEl = document.getElementById("feed");
+  if (feedEl && s.dane) {
+    widokiDodatkoweMod.renderFeed(feedEl, s.dane);
+  }
 }
 
 function renderujWidok() {
@@ -239,6 +247,11 @@ async function zmienMiesiac(nowyMiesiac) {
       renderujSloty();
       renderujRamki();
       renderujWidok();
+      widokiDodatkoweMod.renderujPowiadomienia();
+      const feedEl2 = document.getElementById("feed");
+      if (feedEl2 && dane) {
+        widokiDodatkoweMod.renderFeed(feedEl2, dane);
+      }
     });
   } catch (err) {
     toast("blad", "Błąd ładowania miesiąca: " + (err && err.message ? err.message : err));
@@ -308,6 +321,10 @@ async function init() {
     inicjalizujPelnyEkran();
     inicjalizujPrzyciskiGlowne();
     inicjalizujTozsamosc();
+    widokiDodatkoweMod.inicjalizujWyszukiwarkę();
+    widokiDodatkoweMod.inicjalizujFiltry();
+    widokiDodatkoweMod.inicjalizujEksport();
+    widokiDodatkoweMod.inicjalizujDrukowanie();
 
     // Pokaż baner demo jeśli tryb demo
     if (s.tryb === "demo" && el.banerDemo) {
