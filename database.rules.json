@@ -2,10 +2,65 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "miesiace": { ".read": true, ".write": true },
+    ".info/connected": { ".read": true },
+    "miesiace": {
+      ".read": true,
+      "$miesiac": {
+        ".write": true,
+        "kody": {
+          "$uid": {
+            ".write": true
+          }
+        },
+        "zatwierdzenia": {
+          "$uid": {
+            ".write": true
+          }
+        },
+        "dziennik": {
+          ".write": true
+        },
+        "gielda": {
+          "$prosbaId": {
+            ".write": true
+          }
+        },
+        "opublikowany": {
+          ".write": true
+        },
+        "propozycja": {
+          ".write": true
+        },
+        "ustawienia": {
+          ".write": true
+        },
+        "wolne": {
+          ".write": true
+        },
+        "d2": {
+          ".write": true
+        },
+        "przypiete": {
+          ".write": true
+        },
+        "status": {
+          ".write": true
+        },
+        "ostatniaZmiana": {
+          ".write": true
+        },
+        "archiwum": {
+          ".write": false
+        }
+      }
+    },
     "archiwum": {
       ".read": true,
-      "$miesiac": { "$id": { ".write": "!data.exists()" } }
+      "$miesiac": {
+        "$id": {
+          ".write": "!data.exists()"
+        }
+      }
     }
   }
 }

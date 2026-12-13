@@ -554,7 +554,7 @@ function _aktualizujBanerZmienione() {
   }
 }
 
-async function init() {
+export async function inicjalizujAplikację() {
   async function _krok(nazwa, fn) {
     try { await fn(); } catch (err) {
       const msg = err && err.message ? err.message : String(err);
@@ -631,7 +631,7 @@ function _aktywnyModul() {
   return s.tryb === "demo" ? demoMod : dbMod;
 }
 
-document.addEventListener("DOMContentLoaded", init);
+document.addEventListener("DOMContentLoaded", inicjalizujAplikację);
 
 
   // 6. subskrypcja miesiąca + render kalendarza (kalendarz zawsze się rysuje)

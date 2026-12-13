@@ -547,8 +547,7 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     region="europe-west1",
     timeout_sec=180,
     memory=512,
-    max_instances=1,
-    cors=cors.CorsOptions(cors_origins="*", cors_methods=["POST", "OPTIONS"])
+    max_instances=1
 )
 def przelicz_grafik(request):
     """Przelicza grafik zmianowy za pomocą solvera OR-Tools."""
