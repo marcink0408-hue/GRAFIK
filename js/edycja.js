@@ -93,15 +93,10 @@ export async function zapiszWlasneDni(idOsoby, miesiac, noweKody, danePelne) {
   }
 
   try {
-    await zapKody(miesiac, idOsoby, finalneKody);
+    await zapKody(miesiac, idOsoby, finalneKody, null, wolne, d2Map[idOsoby] || {}, przypieteMap[idOsoby] || {});
     if (tryb === "demo") {
-      const dane = JSON.parse(localStorage.getItem("grafik_demo_" + miesiac) || "{}");
-      dane.wolne = dane.wolne || {}; dane.wolne[idOsoby] = wolne;
-      dane.d2 = dane.d2 || {}; dane.d2[idOsoby] = d2Map[idOsoby] || {};
-      dane.przypiete = dane.przypiete || {}; dane.przypiete[idOsoby] = przypieteMap[idOsoby] || {};
-      localStorage.setItem("grafik_demo_" + miesiac, JSON.stringify(dane));
+      if (danePelne && danePelne.swieta != null) await zapUstaw(miesiac, { swieta: danePelne.swieta });
     }
-    if (danePelne && danePelne.swieta != null) await zapUstaw(miesiac, { swieta: danePelne.swieta });
     await zapDziennik(miesiac, { kto: idOsoby, akcja: "edycja_wlasne_dni", opis: "Edycja własnych dni: " + Object.keys(finalneKody).length + " dni" });
     if (_niezapisane[miesiac]) { delete _niezapisane[miesiac][idOsoby]; if (Object.keys(_niezapisane[miesiac]).length === 0) delete _niezapisane[miesiac]; }
     toast("ok", "ZAPISANO - zmiany dla " + idOsoby);

@@ -86,14 +86,17 @@ export function subskrybujMiesiac(miesiac, cb) {
   return () => {};
 }
 
-// zapiszKody(miesiac, idOsoby, kody, swieta?)
-export async function zapiszKody(miesiac, idOsoby, kody, swieta) {
+// zapiszKody(miesiac, idOsoby, kody, swieta?, wolne?, d2?, przypiete?)
+export async function zapiszKody(miesiac, idOsoby, kody, swieta, wolne, d2, przypiete) {
   try {
     const dane = _odczytaj(miesiac) || {};
     dane.kody = dane.kody || {};
     dane.kody[idOsoby] = kody;
     dane.wejscieZmienione = Date.now();
     if (swieta) { dane.ustawienia = dane.ustawienia || {}; dane.ustawienia.swieta = swieta; }
+    if (wolne != null) { dane.wolne = dane.wolne || {}; dane.wolne[idOsoby] = wolne; }
+    if (d2 != null) { dane.d2 = dane.d2 || {}; dane.d2[idOsoby] = d2; }
+    if (przypiete != null) { dane.przypiete = dane.przypiete || {}; dane.przypiete[idOsoby] = przypiete; }
     _zapisz(miesiac, dane);
     return { ok: true };
   } catch (err) {

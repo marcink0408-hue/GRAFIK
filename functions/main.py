@@ -119,7 +119,7 @@ def swieta_pl(rok, miesiac):
     """Zwraca listę dni świąt w danym miesiącu (stałe od 2025 + ruchome)."""
     dni = set()
     # Stałe (24.12 od roku 2025)
-    stale = [(1, 1), (1, 6), (1, 5), (3, 5), (8, 15), (1, 11), (11, 11), (25, 12), (26, 12)]
+    stale = [(1, 1), (1, 6), (5, 1), (5, 3), (8, 15), (11, 1), (11, 11), (12, 24), (12, 25), (12, 26)]
     for (m, d) in stale:
         if m == 12 and d == 24 and rok < 2025:
             continue
@@ -493,7 +493,7 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     naruszenia_rytmu = 0
     for p in PRACOWNICY:
         if tryb == "1na1":
-            for d in range(zamrozone_do, n):
+            for d in range(max(1, zamrozone_do), n):
                 if d + 1 <= n and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 1:
                     naruszenia_rytmu += 1
         elif tryb == "2na2":

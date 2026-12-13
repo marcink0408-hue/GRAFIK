@@ -1,6 +1,6 @@
 // Walidacja grafiku i konwersja kodów solvera (pkt 3, 4, 7 SPEC)
 import { PRACOWNICY } from "./config.js";
-import { dzienTygodnia, czyWeekend, czySwieto, kluczDnia, liczbaDni } from "./util.js";
+import { dzienTygodnia, czyWeekend, czySwieto, kluczDnia, liczbaDni, normalizujD2 } from "./util.js";
 
 export function normalizujListe(x) {
   if (x == null) return [];
@@ -29,6 +29,7 @@ export function kodyZGrafiku(dane, wersja = null) {
   }
 
   const wynik = {};
+  const [rok, mm] = (dane && dane._miesiac ? dane._miesiac.split("-") : [new Date().getFullYear(), new Date().getMonth() + 1]).map(Number);
 
   for (const p of PRACOWNICY) {
     const pid = p.id;

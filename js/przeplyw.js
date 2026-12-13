@@ -13,6 +13,15 @@ import * as demoMod from "./demo.js";
 let _przeliczWTokuc = false;
 let _akceptacje = {};
 
+function _liczZaakceptujących(wariant) {
+  if (!_akceptacje[wariant]) return 0;
+  return Object.keys(_akceptacje[wariant]).length;
+}
+
+function _sprawdźWszystkieZaakceptowało(wariant) {
+  return _liczZaakceptujących(wariant) >= PRACOWNICY.length;
+}
+
 function _aktywnyModul() {
   const s = pobierz();
   return s.tryb === "demo" ? demoMod : dbMod;

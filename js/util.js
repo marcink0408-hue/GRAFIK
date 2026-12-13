@@ -140,7 +140,7 @@ function _wielkanoc(rok) {
 // Święta polskie: stałe (24.12 od 2025) + ruchome od Wielkanocy
 export function swieta_pl(rok, miesiac) {
   const dni = new Set();
-  const stale = [[1, 1], [1, 6], [1, 5], [3, 5], [8, 15], [1, 11], [11, 11], [25, 12], [26, 12]];
+  const stale = [[1, 1], [1, 6], [5, 1], [5, 3], [8, 15], [11, 1], [11, 11], [12, 24], [12, 25], [12, 26]];
   for (const [m, d] of stale) {
     if (m === 12 && d === 24 && rok < 2025) continue;
     if (m === miesiac) dni.add(d);
