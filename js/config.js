@@ -33,5 +33,7 @@ export function nazwaWariantu(klucz) {
 }
 
 export const CEL_H = { obiekt1: 168, max: 210 };
+export const WYMIAR_H = 168;
+export const WYMIAR_LACZONY_H = 210;
 
 export const DOMYSLNE_GODZINY_Z = { poniedzialek: 12, inne: 8 };

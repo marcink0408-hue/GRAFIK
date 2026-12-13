@@ -6,10 +6,10 @@ import { pobierz, ustaw, subskrybuj, zapiszTozsamosc, wczytajTozsamosc } from ".
 import { toast, potwierdz, wybierzTozsamosc, zrobPrzyciskLadowanie } from "./modals.js";
 import * as dbMod from "./db.js";
 import * as demoMod from "./demo.js";
-import { nazwaMiesiaca, przesunMiesiac, formatDaty } from "./util.js";
+import { nazwaMiesiaca, przesunMiesiac, formatDaty, swieta_pl } from "./util.js";
 import { renderWidok } from "./views.js";
 import { kodyZGrafiku, sumyGodzin } from "./walidacja.js";
-import { nazwaWariantu, WARIANTY } from "./config.js";
+import { nazwaWariantu, WARIANTY, WYMIAR_H, WYMIAR_LACZONY_H } from "./config.js";
 import { inicjujKalendarz, renderuj as renderujKalendarz } from "./calendar.js";
 import * as edycjaMod from "./edycja.js";
 import * as przeplywMod from "./przeplyw.js";
@@ -39,6 +39,10 @@ const el = {
   blokGodziny: document.querySelector(".blok-godziny"),
   blokGodzinyZawartosc: document.getElementById("blok-godziny-zawartosc"),
   blokGodzinyStrzalka: document.getElementById("blok-godziny-strzalka"),
+  ustWymiarH: document.getElementById("ust-wymiarH"),
+  ustWymiarLaczonyH: document.getElementById("ust-wymiarLaczonyH"),
+  ustSwietaPl: document.getElementById("ust-swieta-pl"),
+  ustawieniaSwietaChipy: document.getElementById("ustawienia-swieta-chipy"),
   sekcjaZamiana: document.getElementById("sekcja-zamiana"),
   btnGielda: document.getElementById("btn-gielda"),
   stopka: document.getElementById("stopka"),
@@ -97,6 +101,7 @@ function renderujEtap() {
   }
 
   renderujPasekInfo();
+  renderujUstawieniaMiesiaca();
 }
 
 function renderujTabelaGodzin() {
@@ -111,6 +116,48 @@ function renderujTabelaGodzin() {
   PRACOWNICY.forEach(p => {
     const sumy = sumyGodzin(p.id, kody, dane);
     const tr = document.createElement("tr");
+function renderujUstawieniaMiesiaca() {
+  const s = pobierz();
+  const dane = s.dane || {};
+  const ust = dane.ustawienia || {};
+  if (el.ustWymiarH) el.ustWymiarH.value = ust.wymiarH != null ? ust.wymiarH : WYMIAR_H;
+  if (el.ustWymiarLaczonyH) el.ustWymiarLaczonyH.value = ust.wymiarLaczonyH != null ? ust.wymiarLaczonyH : WYMIAR_LACZONY_H;
+  if (el.ustawieniaSwietaChipy) {
+    el.ustawieniaSwietaChipy.innerHTML = "";
+    const swieta = ust.swieta || [];
+    if (swieta.length === 0) {
+      const [r, mm] = s.miesiac.split("-").map(Number);
+      const domyslne = swieta_pl(r, mm);
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.style.color = "var(--c-srebro5)";
+      chip.textContent = "Święta PL (domyślne): " + domyslne.join(", ");
+      el.ustawieniaSwietaChipy.appendChild(chip);
+    } else {
+      swieta.forEach(d => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = d;
+        el.ustawieniaSwietaChipy.appendChild(chip);
+      });
+    }
+  }
+}
+
+async function zapiszUstawienieMiesiaca(klucz, wartosc) {
+  const s = pobierz();
+  const ust = { ...(s.dane && s.dane.ustawienia ? s.dane.ustawienia : {}), [klucz]: wartosc };
+  try {
+    const mod = s.tryb === "demo" ? await import("./demo.js") : await import("./db.js");
+    await mod.zapiszUstawienia(s.miesiac, ust);
+    ustaw({ dane: { ...s.dane, ustawienia: ust } });
+    renderujUstawieniaMiesiaca();
+    renderujTabelaGodzin();
+  } catch (e) {
+    toast("blad", "Błąd zapisu ustawień: " + (e && e.message ? e.message : e));
+  }
+}
+
 function zmienMiesiac(nowyMiesiac) {
   if (aktywnyUnsubMiesiac) {
     aktywnyUnsubMiesiac();
@@ -356,6 +403,16 @@ function inicjalizujPrzyciskiGlowne() {
     });
     el.stopka.textContent = "BAZA DANYCH: POŁĄCZONO · BRAK AKTYWNEGO LICZENIA";
     el.stopka.style.color = "var(--c-srebro5)";
+  });
+
+  // Ustawienia miesiąca
+  if (el.ustWymiarH) el.ustWymiarH.addEventListener("change", () => zapiszUstawienieMiesiaca("wymiarH", Number(el.ustWymiarH.value)));
+  if (el.ustWymiarLaczonyH) el.ustWymiarLaczonyH.addEventListener("change", () => zapiszUstawienieMiesiaca("wymiarLaczonyH", Number(el.ustWymiarLaczonyH.value)));
+  if (el.ustSwietaPl) el.ustSwietaPl.addEventListener("click", async () => {
+    const s = pobierz();
+    const [r, mm] = s.miesiac.split("-").map(Number);
+    await zapiszUstawienieMiesiaca("swieta", swieta_pl(r, mm));
+    toast("ok", "Święta PL wstawione dla " + nazwaMiesiaca(r, mm));
   });
 
 async function init() {

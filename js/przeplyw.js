@@ -327,3 +327,70 @@ export async function przeliczZmianę(dzienZ, dzienNa, opis, pracownikId) {
     await _zapiszStatus("gotowy", "Przeliczanie zmiany zakończone");
   }
 }
+
+export function renderujPasekAkceptacji(kontener) {
+  const s = pobierz();
+  if (!kontener) return;
+  kontener.innerHTML = "";
+  const proposta = s.dane && s.dane.propozycja;
+  if (!proposta || !proposta.warianty) return;
+  const warianty = proposta.warianty;
+  const zatwierdzenia = s.dane && s.dane.zatwierdzenia || {};
+  const tozsamosc = s.tozsamosc;
+
+  const pasek = document.createElement("div");
+  pasek.style.display = "flex";
+  pasek.style.gap = "0.5rem";
+  pasek.style.flexWrap = "wrap";
+  pasek.style.alignItems = "center";
+
+  const etykieta = document.createElement("div");
+  etykieta.textContent = "GŁOSOWANIE NA WARIANT (wymagane 5/5)";
+  etykieta.style.fontFamily = "'Orbitron',system-ui";
+  etykieta.style.fontWeight = "900";
+  etykieta.style.textTransform = "uppercase";
+  etykieta.style.fontSize = "0.75rem";
+  etykieta.style.color = "var(--c-srebro5)";
+  etykieta.style.marginRight = "0.5rem";
+  pasek.appendChild(etykieta);
+
+  ["1na1", "2na2", "hybryda"].forEach(w => {
+    const wd = warianty[w] || {};
+    const ok = wd.ok !== false;
+    const glosuje = zatwierdzenia[tozsamosc] && zatwierdzenia[tozsamosc].wariant === w;
+    const ile = Object.values(zatwierdzenia).filter(v => v.wariant === w).length;
+    const btn = document.createElement("button");
+    btn.className = "btn btn-ghost zakladka-wariant";
+    btn.dataset.wariant = w;
+    let nazwa = nazwaWariantu(w).split("·")[0].trim();
+    btn.textContent = nazwa + " " + ile + "/5";
+    if (glosuje) btn.textContent += " ✓";
+    if (!ok) {
+      btn.style.opacity = "0.5";
+      btn.style.filter = "grayscale(1)";
+      btn.title = "Wariant niewykonalny (brak rozwiązania)";
+    }
+    if (wd.optymalny === false) {
+      const lab = document.createElement("span");
+      lab.textContent = "  [WYNIK PRZYBLIŻONY]";
+      lab.style.color = "var(--c-neon)";
+      lab.style.fontSize = "0.7rem";
+      lab.style.fontWeight = "900";
+      btn.appendChild(lab);
+    }
+    btn.addEventListener("click", () => { oddajGłos(w); });
+    pasek.appendChild(btn);
+  });
+
+  const hyb = warianty["hybryda"];
+  if (hyb && hyb.segmenty && hyb.segmenty.length) {
+    const seg = document.createElement("div");
+    seg.style.marginLeft = "0.75rem";
+    seg.style.fontSize = "0.75rem";
+    seg.style.color = "var(--c-srebro)";
+    seg.textContent = "HYBRYDA SEGMENTY: " + hyb.segmenty.map(s => `DNI ${s.od}–${s.do}: ${s.rytm}`).join(" · ");
+    pasek.appendChild(seg);
+  }
+
+  kontener.appendChild(pasek);
+}

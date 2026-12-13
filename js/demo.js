@@ -272,21 +272,39 @@ export async function wolajFunkcje(payload) {
       komunikat: "Wariant wygenerowany poprawnie",
       grafik,
       sumyGodzin: sumy,
-      koszt: 0
+      koszt: 0,
+      koszt_wspolny: 0,
+      koszt_rytmu: 0,
+      optymalny: true,
+      naruszenia_rytmu: 0,
+      segmenty: []
     },
     "2na2": {
       ok: true,
       komunikat: "Wariant wygenerowany poprawnie",
       grafik: { ...grafik },
       sumyGodzin: { ...sumy },
-      koszt: 50
+      koszt: 50,
+      koszt_wspolny: 50,
+      koszt_rytmu: 0,
+      optymalny: true,
+      naruszenia_rytmu: 0,
+      segmenty: []
     },
     "hybryda": {
       ok: true,
       komunikat: "Wariant hybryda - mieszanka 1/1 (pierwsza część miesiąca) i 2/2 (druga część)",
       grafik: grafikHybryda,
       sumyGodzin: sumyHybryda,
-      koszt: 30
+      koszt: 30,
+      koszt_wspolny: 30,
+      koszt_rytmu: 0,
+      optymalny: true,
+      naruszenia_rytmu: 0,
+      segmenty: [
+        { od: 1, do: polowa, rytm: "1na1" },
+        { od: polowa + 1, do: dni, rytm: "2na2" }
+      ]
     }
   };
 
@@ -316,7 +334,11 @@ export async function wolajFunkcje(payload) {
 
   const przeliczenie = {};
   for (const w of Object.keys(warianty)) {
-    przeliczenie[w] = { ok: !!warianty[w].ok, koszt: warianty[w].koszt || 0 };
+    przeliczenie[w] = {
+      ok: !!warianty[w].ok,
+      koszt_wspolny: warianty[w].koszt_wspolny || 0,
+      naruszenia_rytmu: warianty[w].naruszenia_rytmu || 0
+    };
   }
   przeliczenie.wybrany = wybranyWariant;
   if (payload.auto_publikuj) przeliczenie.zmienionoSystem = zmienionoSystem;

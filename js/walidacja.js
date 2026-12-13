@@ -1,6 +1,6 @@
 // Walidacja grafiku i konwersja kodów solvera (pkt 3, 4, 7 SPEC)
 import { PRACOWNICY } from "./config.js";
-import { dzienTygodnia, czyWeekend, czySwieto, kluczDnia } from "./util.js";
+import { dzienTygodnia, czyWeekend, czySwieto, kluczDnia, liczbaDni } from "./util.js";
 
 export function normalizujListe(x) {
   if (x == null) return [];
@@ -62,13 +62,18 @@ export function kodyZGrafiku(dane, wersja = null) {
 export function sumyGodzin(osobaId, kody, dane) {
   const d2 = normalizujD2Local(dane && dane.d2 ? dane.d2 : {});
   const osoba = PRACOWNICY.find(p => p.id === osobaId);
+  const [rok, mm] = (dane && dane._miesiac ? dane._miesiac.split("-") : [new Date().getFullYear(), new Date().getMonth() + 1]).map(Number);
+  const dni = liczbaDni(rok, mm);
+  const ustawienia = dane && dane.ustawienia ? dane.ustawienia : {};
+  const wymiarH = ustawienia.wymiarH != null ? Number(ustawienia.wymiarH) : 168;
+  const wymiarLaczonyH = ustawienia.wymiarLaczonyH != null ? Number(ustawienia.wymiarLaczonyH) : 210;
 
   let obiekt1 = 0;
   let obiekt2 = 0;
   let nU = 0;
   let nCH = 0;
 
-  for (let d = 1; d <= 31; d++) {
+  for (let d = 1; d <= dni; d++) {
     const klucz = kluczDnia(d);
     const komorka = kody[osobaId] && kody[osobaId][klucz];
     if (!komorka) continue;
@@ -87,10 +92,7 @@ export function sumyGodzin(osobaId, kody, dane) {
   const urlop = 8 * nU;
   const chDni = nCH;
 
-  let cel1 = 168;
-  if (osobaId === "Kobieta_2") {
-    cel1 = Math.max(0, 210 - obiekt2);
-  }
+  let cel1 = osobaId === "Kobieta_2" ? Math.max(0, wymiarLaczonyH - obiekt2) : wymiarH;
   cel1 = Math.max(0, cel1 - 8 * (nU + nCH));
 
   const razem = obiekt1 + obiekt2 + urlop;
@@ -103,7 +105,28 @@ export function walidujGrafik(kody, dane) {
   const ostrzezenia = [];
   const swieta = normalizujListe((dane && dane.ustawienia && dane.ustawienia.swieta) || []);
   const [rok, mm] = (dane && dane._miesiac ? dane._miesiac.split("-") : [new Date().getFullYear(), new Date().getMonth() + 1]).map(Number);
-  const dni = 31;
+  const dni = liczbaDni(rok, mm);
+
+  // Serie bez dnia wolnego (miękko): okno 7 kolejnych dni, pracuje we wszystkich -> ostrzeżenie
+  for (const osobaId of Object.keys(kody)) {
+    const osoba = PRACOWNICY.find(p => p.id === osobaId);
+    if (!osoba) continue;
+    for (let d = 1; d <= dni - 6; d++) {
+      let pracujeWSZYSTKIE = true;
+      for (let dd = d; dd <= d + 6; dd++) {
+        const klucz = kluczDnia(dd);
+        const komorka = kody[osobaId] && kody[osobaId][klucz];
+        const kod = komorka ? komorka.kod : null;
+        if (kod === "OFF" || kod === "X" || kod === "U" || kod === "CH" || kod === null) {
+          pracujeWSZYSTKIE = false;
+          break;
+        }
+      }
+      if (pracujeWSZYSTKIE) {
+        ostrzezenia.push({ osoba: osobaId, dzien: d, tekst: "7 DNI PRACY BEZ DNIA WOLNEGO: " + osobaId });
+      }
+    }
+  }
 
   for (const osobaId of Object.keys(kody)) {
     const osoba = PRACOWNICY.find(p => p.id === osobaId);

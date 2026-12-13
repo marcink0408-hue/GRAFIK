@@ -2,7 +2,8 @@
 import os
 import json
 import calendar
-from datetime import datetime
+import math
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import firebase_admin
@@ -34,6 +35,9 @@ ZMIANY = ["OFF", "D1", "N1", "D2"]
 
 # Tolerancja kosztu dla wyboru wariantu przy zmianie w trakcie miesiąca (auto_publikuj)
 TOLERANCJA_KOSZTU = 60
+
+# Próg akceptowalnych naruszeń rytmu dla zatwierdzonego wariantu (tylko dni po zamrożeniu)
+PROG_NARUSZEN_RYTMU = 4
 
 # Kolejność preferencji przy remisie kosztów (najpierw zatwierdzony, potem hybryda, 2na2, 1na1)
 WARIANT_PREFERENCJA = ["hybryda", "2na2", "1na1"]
@@ -91,6 +95,55 @@ def normalizuj_przypiete(x):
                 continue
     return out
 
+# ---------------------------------------------------------------
+# Święta polskie (stałe + ruchome od Wielkanocy, algorytm Meeusa)
+# ---------------------------------------------------------------
+def _wielkanoc(rok):
+    a = rok % 19
+    b = rok // 100
+    c = rok % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    miesiac = (h + l - 7 * m + 114) // 31
+    dzien = ((h + l - 7 * m + 114) % 31) + 1
+    return datetime(rok, miesiac, dzien).date()
+
+def swieta_pl(rok, miesiac):
+    """Zwraca listę dni świąt w danym miesiącu (stałe od 2025 + ruchome)."""
+    dni = set()
+    # Stałe (24.12 od roku 2025)
+    stale = [(1, 1), (1, 6), (1, 5), (3, 5), (8, 15), (1, 11), (11, 11), (25, 12), (26, 12)]
+    for (m, d) in stale:
+        if m == 12 and d == 24 and rok < 2025:
+            continue
+        if m == miesiac:
+            dni.add(d)
+    # Ruchome od Wielkanocy
+    wielkanoc = _wielkanoc(rok)
+    ruchome = [
+        wielkanoc,                                   # Niedziela Wielkanocna
+        wielkanoc + timedelta(days=1),               # Poniedziałek Wielkanocny
+        wielkanoc + timedelta(days=49),              # Zielone Świątki
+        wielkanoc + timedelta(days=60),              # Boże Ciało
+    ]
+    for dt in ruchome:
+        if dt.month == miesiac and dt.year == rok:
+            dni.add(dt.day)
+    return sorted(dni)
+
+def koniunkcja(model, a, b, nazwa):
+    c = model.NewBoolVar(nazwa)
+    model.AddBoolAnd([a, b]).OnlyEnforceIf(c)
+    model.AddBoolOr([a.Not(), b.Not()]).OnlyEnforceIf(c.Not())
+    return c
+
 def _kod_w(v):
     if isinstance(v, dict):
         return str(v.get("kod", ""))
@@ -138,17 +191,53 @@ def _rtdb_update(sciezka, dane):
         return False
 
 # ---------------------------------------------------------------
+# Diagnostyka niewykonalności (SPEC pkt 7)
+# ---------------------------------------------------------------
+def diagnostyka_niewykonalnosci(rok, mm, swieta, wolne, d2, przypiete, n):
+    """Dla każdego dnia wylicza kandydatów na N1 i D1; zwraca komunikaty po polsku dla dni z zerem kandydatów."""
+    dni = list(range(1, n + 1))
+    mezczyzni = [p for p in PRACOWNICY if p not in KOBIETY]
+    komunikaty = []
+    for d in dni:
+        kand_n = []
+        for p in mezczyzni:
+            if d in wolne.get(p, []):
+                continue
+            if d in d2.get(p, {}):
+                continue
+            if przypiete.get(p, {}).get(d) == "D1":
+                continue
+            # odpoczynek po N poprzedniego dnia
+            if d > 1 and przypiete.get(p, {}).get(d - 1) == "N1":
+                continue
+            kand_n.append(p)
+        kand_d = []
+        for p in PRACOWNICY:
+            if d in wolne.get(p, []):
+                continue
+            if p == "Kobieta_2":
+                dt = calendar.weekday(rok, mm, d)
+                if not ((dt in [5, 6]) or (d in swieta)):
+                    continue
+            kand_d.append(p)
+        if not kand_n:
+            komunikaty.append(f"DZIEŃ {d}: BRAK OSOBY NA N: WSZYSCY MĘŻCZYŹNI WOLNI LUB ZAJĘCI")
+        if not kand_d:
+            komunikaty.append(f"DZIEŃ {d}: BRAK OSOBY NA D: WSZYSTKIE OSOBY WOLNE LUB ZAJĘTE")
+    return komunikaty
+
+# ---------------------------------------------------------------
 # Wybór wariantu do publikacji przy zmianie w trakcie miesiąca (auto_publikuj)
 # ---------------------------------------------------------------
 def wybierz_wariant(wyniki, zatwierdzony, tolerancja=TOLERANCJA_KOSZTU):
     """
-    Wybiera wariant do publikacji spośród wyników solvera.
+    Wybiera wariant do publikacji spośród wyników solvera (SPEC pkt 8).
 
     Zasady:
-    - spośród wariantów z ok:true weź ten o najniższym koszcie;
-    - jeśli dotychczas zatwierdzony wariant ma ok:true i jego koszt <= najlepszy_koszt + tolerancja,
-      pozostaje bez zmian;
-    - w przeciwnym razie wygrywa wariant o najniższym koszcie, a przy remisie kolejność preferencji:
+    - spośród wariantów z ok:true licz ocena = koszt_wspolny + 10 * naruszenia_rytmu;
+    - jeśli dotychczas zatwierdzony wariant jest ok oraz naruszenia_rytmu <= PROG_NARUSZEN_RYTMU
+      oraz koszt_wspolny <= najlepszy_koszt_wspolny + tolerancja → zostaje bez zmian;
+    - w przeciwnym razie wygrywa wariant z najniższą oceną, przy remisie kolejność:
       zatwierdzony, hybryda, 2na2, 1na1;
     - jeśli żaden wariant nie ma ok:true, zwraca None.
     """
@@ -156,20 +245,27 @@ def wybierz_wariant(wyniki, zatwierdzony, tolerancja=TOLERANCJA_KOSZTU):
     if not ok_warianti:
         return None
 
-    min_koszt = min(v.get("koszt", 0) for v in ok_warianti.values())
+    def ocena(w):
+        v = ok_warianti[w]
+        return v.get("koszt_wspolny", v.get("koszt", 0)) + 10 * v.get("naruszenia_rytmu", 0)
 
-    # Zatwierdzony zostaje, jeśli mieści się w tolerancji kosztu
+    min_koszt_wspolny = min(v.get("koszt_wspolny", v.get("koszt", 0)) for v in ok_warianti.values())
+
+    # Zatwierdzony zostaje, jeśli spełnia wszystkie trzy warunki
     if zatwierdzony and zatwierdzony in ok_warianti:
-        if ok_warianti[zatwierdzony].get("koszt", 0) <= min_koszt + tolerancja:
+        zv = ok_warianti[zatwierdzony]
+        if (zv.get("naruszenia_rytmu", 0) <= PROG_NARUSZEN_RYTMU
+                and zv.get("koszt_wspolny", zv.get("koszt", 0)) <= min_koszt_wspolny + tolerancja):
             return zatwierdzony
 
-    # Najniższy koszt, przy remisie kolejność preferencji
+    # Najniższa ocena, przy remisie kolejność preferencji
     preferencja = []
     if zatwierdzony and zatwierdzony in ok_warianti:
         preferencja.append(zatwierdzony)
     preferencja += [w for w in WARIANT_PREFERENCJA if w in ok_warianti]
 
-    kandydaci = [k for k, v in ok_warianti.items() if v.get("koszt", 0) == min_koszt]
+    min_ocena = min(ocena(w) for w in ok_warianti)
+    kandydaci = [k for k in ok_warianti if ocena(k) == min_ocena]
     for w in preferencja:
         if w in kandydaci:
             return w
@@ -181,7 +277,9 @@ def wybierz_wariant(wyniki, zatwierdzony, tolerancja=TOLERANCJA_KOSZTU):
 # ---------------------------------------------------------------
 def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
                      bazowy=None, zamrozone_do=0, chce_pracowac=None, kor_h=None,
-                     urlop_map=None, chdni_map=None, limit_s=20):
+                     urlop_map=None, chdni_map=None, limit_s=20,
+                     miesiac_poprzedni_grafik=None,
+                     wymiar_h=168, wymiar_laczony_h=210):
     """
     d2: {id: {dzien(int): godziny(int)}}
     przypiete: {id: {dzien(int): "D1"|"N1"}}
@@ -189,6 +287,9 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     kor_h: {id: int} godziny do odjęcia od celu (8*(nU+nCH))
     urlop_map: {id: int} urlop = 8*nU
     chdni_map: {id: int} liczba dni CH
+    miesiac_poprzedni_grafik: {id: {"d01":"OFF"|...}} z /miesiace/{poprzedni}/opublikowany
+    wymiar_h: cel obiektu 1 (domyślnie 168)
+    wymiar_laczony_h: cel łączony dla Kobieta_2 (domyślnie 210)
     """
     chce_pracowac = chce_pracowac or {}
     _, n = calendar.monthrange(rok, miesiac)
@@ -228,72 +329,120 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     for p in PRACOWNICY:
         for d in range(1, n):
             model.Add(g[(p, d, "N1")] + g[(p, d + 1, "D1")] + g[(p, d + 1, "D2")] <= 1)
-    if bazowy and zamrozone_do > 0:
-        for p in PRACOWNICY:
-            for d in range(1, min(zamrozone_do, n + 1)):
-                model.Add(g[(p, d, bazowy[p][klucz_dnia(d)])] == 1)
-    kary = []
+    # Granica miesięcy: osoby z N1 w ostatnim dniu poprzedniego miesiąca nie mogą mieć D1/D2 dnia 1
+    if miesiac_poprzedni_grafik:
+        ostatni_dzien_poprz = None
+        # poprzedni miesiąc - liczbę dni obliczamy
+        if mm := miesiac:
+            prev_mm = mm - 1 if mm > 1 else 12
+            prev_rok = rok if mm > 1 else rok - 1
+            _, n_poprz = calendar.monthrange(prev_rok, prev_mm)
+            ostatni_dzien_poprz = n_poprz
+        if ostatni_dzien_poprz:
+            for p in PRACOWNICY:
+                kod_ostatni = miesiac_poprzedni_grafik.get(p, {}).get(klucz_dnia(ostatni_dzien_poprz))
+                if kod_ostatni == "N1":
+                    model.Add(g[(p, 1, "D1")] == 0)
+                    model.Add(g[(p, 1, "D2")] == 0)
+    # m[d] — tryb dnia dla hybrydy (wspólne dla wszystkich osób): 0 = 1/1, 1 = 2/2
+    m = {}
+    z_d = {}
+    if tryb == "hybryda":
+        for d in dni:
+            m[d] = model.NewBoolVar(f"m_{d}")
+        for d in range(1, n):
+            z_d[d] = model.NewBoolVar(f"z_d_{d}")
+            model.Add(z_d[d] == (m[d] != m[d + 1]))
+        model.Add(sum(z_d[d] for d in range(1, n)) <= 2)
+        kary_przelaczen = [z_d[d] * 20 for d in range(1, n)]
+    else:
+        kary_przelaczen = []
+
+    kary_wspolne = []
+    kary_rytmu = []
     cele1 = {}
     for p in PRACOWNICY:
         h_d2 = sum(d2.get(p, {}).values()) if p in LACZENI else 0
-        cel1 = max(0, 210 - h_d2) if p == "Kobieta_2" else 168
+        cel1 = max(0, wymiar_laczony_h - h_d2) if p == "Kobieta_2" else wymiar_h
         cel1 = max(0, cel1 - (kor_h or {}).get(p, 0))
         cele1[p] = cel1
         h1 = sum((g[(p, d, "D1")] + g[(p, d, "N1")]) * 12 for d in dni)
         plus = model.NewIntVar(0, 400, f"plus_{p}")
         minus = model.NewIntVar(0, 400, f"minus_{p}")
         model.Add(h1 - cel1 == plus - minus)
-        kary.append(plus * 100)
-        kary.append(minus * 100)
+        kary_wspolne.append(plus * 100)
+        kary_wspolne.append(minus * 100)
+        # max_dev >= plus, max_dev >= minus, kara 30 * max_dev (wspólna)
+        max_dev = model.NewIntVar(0, 400, f"max_dev_{p}")
+        model.Add(max_dev >= plus)
+        model.Add(max_dev >= minus)
+        kary_wspolne.append(max_dev * 30)
         pg = {}
         for d in dni:
             pg[d] = model.NewBoolVar(f"pg_{p}_{d}")
             model.Add(pg[d] == g[(p, d, "D1")] + g[(p, d, "N1")])
+        # kary rytmu zależne od trybu dnia
         if tryb == "1na1":
             for d in range(1, n):
-                v = model.NewBoolVar(f"dwa_{p}_{d}")
-                model.AddBoolAnd([pg[d], pg[d + 1]]).OnlyEnforceIf(v)
-                model.AddBoolOr([pg[d].Not(), pg[d + 1].Not()]).OnlyEnforceIf(v.Not())
-                kary.append(v * 15)
+                v = koniunkcja(model, pg[d], pg[d + 1], f"para_{p}_{d}")
+                kary_rytmu.append(v * 15)
         elif tryb == "2na2":
             for d in range(1, n - 1):
-                v = model.NewBoolVar(f"trzy_{p}_{d}")
-                model.AddBoolAnd([pg[d], pg[d + 1], pg[d + 2]]).OnlyEnforceIf(v)
-                model.AddBoolOr([pg[d].Not(), pg[d + 1].Not(), pg[d + 2].Not()]).OnlyEnforceIf(v.Not())
-                kary.append(v * 25)
+                v = koniunkcja(model, koniunkcja(model, pg[d], pg[d + 1], f"t3a_{p}_{d}"), pg[d + 2], f"trojka_{p}_{d}")
+                kary_rytmu.append(v * 25)
             for d in range(2, n):
-                v = model.NewBoolVar(f"poj_{p}_{d}")
-                model.AddBoolAnd([pg[d - 1].Not(), pg[d], pg[d + 1].Not()]).OnlyEnforceIf(v)
-                model.AddBoolOr([pg[d - 1], pg[d].Not(), pg[d + 1]]).OnlyEnforceIf(v.Not())
-                kary.append(v * 10)
+                v = koniunkcja(model, koniunkcja(model, pg[d - 1].Not(), pg[d], f"poj_a_{p}_{d}"), pg[d + 1].Not(), f"poj_{p}_{d}")
+                kary_rytmu.append(v * 10)
         elif tryb == "hybryda":
-            # 3+ dni pracy pod rzad na obiekcie 1 (bez kar za pojedyncze dni i pary)
+            for d in range(1, n):
+                # para dni pracy karana 15 tylko gdy m[d]==0 (rytm 1/1 tego dnia)
+                para = koniunkcja(model, pg[d], pg[d + 1], f"para_h_{p}_{d}")
+                kary_rytmu.append(para * 15 * m[d].Not())
             for d in range(1, n - 1):
-                v = model.NewBoolVar(f"hyb_trzy_{p}_{d}")
-                model.AddBoolAnd([pg[d], pg[d + 1], pg[d + 2]]).OnlyEnforceIf(v)
-                model.AddBoolOr([pg[d].Not(), pg[d + 1].Not(), pg[d + 2].Not()]).OnlyEnforceIf(v.Not())
-                kary.append(v * 25)
-            # 3+ dni wolnych pod rzad na obiekcie 1 (lekka kara)
-            for d in range(1, n - 1):
-                w = model.NewBoolVar(f"hyb_wolne_{p}_{d}")
-                model.AddBoolAnd([pg[d].Not(), pg[d + 1].Not(), pg[d + 2].Not()]).OnlyEnforceIf(w)
-                model.AddBoolOr([pg[d], pg[d + 1], pg[d + 2]]).OnlyEnforceIf(w.Not())
-                kary.append(w * 8)
+                # trójka dni pracy karana 25 gdy m[d+1]==1 (rytm 2/2 tego dnia)
+                t3 = koniunkcja(model, koniunkcja(model, pg[d], pg[d + 1], f"t3a_h_{p}_{d}"), pg[d + 2], f"t3b_h_{p}_{d}")
+                kary_rytmu.append(t3 * 25 * m[d + 1])
+                # pojedynczy dzień pracy karany 10 gdy m[d]==1
+                poj = koniunkcja(model, koniunkcja(model, pg[d - 1].Not(), pg[d], f"poja_h_{p}_{d}"), pg[d + 1].Not(), f"pojb_h_{p}_{d}")
+                kary_rytmu.append(poj * 10 * m[d])
         else:
             raise ValueError(f"Nieznany tryb grafiku: {tryb}")
+        # Serie bez dnia wolnego (miękko): okno 7 dni, jeśli pracuje we wszystkich -> kara 150
+        for d in range(1, n - 5):
+            pracuje_wszystkie = model.NewBoolVar(f"seria7_{p}_{d}")
+            warunki = [pg[dd] for dd in range(d, d + 7)]
+            model.AddBoolAnd(warunki).OnlyEnforceIf(pracuje_wszystkie)
+            model.AddBoolOr([w.Not() for w in warunki]).OnlyEnforceIf(pracuje_wszystkie.Not())
+            kary_rytmu.append(pracuje_wszystkie * 150)
         if bazowy:
             for d in dni:
-                kary.append(40 * (1 - g[(p, d, bazowy[p][klucz_dnia(d)])]))
+                kary_wspolne.append(40 * (1 - g[(p, d, bazowy[p][klucz_dnia(d)])]))
         for d in chce_pracowac.get(p, []):
             if 1 <= d <= n:
-                kary.append(60 * (1 - pg[d]))
-    model.Minimize(sum(kary))
+                kary_wspolne.append(60 * (1 - pg[d]))
+
+    kary_wspolne += kary_przelaczen
+    model.Minimize(sum(kary_wspolne) + sum(kary_rytmu))
+    limit_s_w = 25 if tryb == "hybryda" else limit_s
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = limit_s
-    solver.parameters.num_workers = 8
+    solver.parameters.random_seed = 1
+    solver.parameters.max_time_in_seconds = limit_s_w
+    solver.parameters.num_workers = min(8, os.cpu_count() or 1)
     status = solver.Solve(model)
+    optymalny = (status == cp_model.OPTIMAL)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return None
+
+    pg_val = {}
+    for p in PRACOWNICY:
+        for d in dni:
+            pg_val[(p, d)] = solver.Value(g[(p, d, "D1")]) + solver.Value(g[(p, d, "N1")])
+
+    m_val = {}
+    if tryb == "hybryda":
+        for d in dni:
+            m_val[d] = solver.Value(m[d])
+
     grafik, sumy = {}, {}
     for p in PRACOWNICY:
         grafik[p] = {}
@@ -320,7 +469,76 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             "celRazem": cele1[p] + o2 + urlop,
             "nadgodziny": max(0, o1 - cele1[p])
         }
-    return {"grafik": grafik, "sumyGodzin": sumy, "koszt": int(solver.ObjectiveValue())}
+
+    koszt_wspolny = 0
+    for p in PRACOWNICY:
+        cel1 = cele1[p]
+        o1 = sumy[p]["obiekt1"]
+        plus = max(0, o1 - cel1)
+        minus = max(0, cel1 - o1)
+        max_dev = max(plus, minus)
+        koszt_wspolny += (plus + minus) * 100 + max_dev * 30
+        if bazowy:
+            for d in dni:
+                if grafik[p][klucz_dnia(d)] != bazowy[p][klucz_dnia(d)]:
+                    koszt_wspolny += 40
+        for d in chce_pracowac.get(p, []):
+            if 1 <= d <= n and pg_val[(p, d)] == 0:
+                koszt_wspolny += 60
+    if tryb == "hybryda":
+        for d in range(1, n):
+            if m_val[d] != m_val[d + 1]:
+                koszt_wspolny += 20
+
+    naruszenia_rytmu = 0
+    for p in PRACOWNICY:
+        if tryb == "1na1":
+            for d in range(zamrozone_do, n):
+                if d + 1 <= n and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 1:
+                    naruszenia_rytmu += 1
+        elif tryb == "2na2":
+            for d in range(1, n - 1):
+                if d > zamrozone_do and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 1 and pg_val[(p, d + 2)] == 1:
+                    naruszenia_rytmu += 1
+            for d in range(2, n + 1):
+                if d > zamrozone_do and pg_val[(p, d - 1)] == 0 and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 0:
+                    naruszenia_rytmu += 1
+        elif tryb == "hybryda":
+            for d in range(1, n):
+                if d > zamrozone_do and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 1 and m_val[d] == 0:
+                    naruszenia_rytmu += 1
+            for d in range(1, n - 1):
+                if d + 1 > zamrozone_do and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 1 and pg_val[(p, d + 2)] == 1 and m_val[d + 1] == 1:
+                    naruszenia_rytmu += 1
+            for d in range(2, n + 1):
+                if d > zamrozone_do and pg_val[(p, d - 1)] == 0 and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 0 and m_val[d] == 1:
+                    naruszenia_rytmu += 1
+
+    koszt_calkowity = int(solver.ObjectiveValue())
+    koszt_rytmu = koszt_calkowity - koszt_wspolny
+
+    segmenty = []
+    if tryb == "hybryda":
+        d_start = 1
+        rytm_biez = "1na1" if m_val[1] == 0 else "2na2"
+        for d in range(2, n + 1):
+            r = "1na1" if m_val[d] == 0 else "2na2"
+            if r != rytm_biez:
+                segmenty.append({"od": d_start, "do": d - 1, "rytm": rytm_biez})
+                d_start = d
+                rytm_biez = r
+        segmenty.append({"od": d_start, "do": n, "rytm": rytm_biez})
+
+    return {
+        "grafik": grafik,
+        "sumyGodzin": sumy,
+        "koszt_calkowity": koszt_calkowity,
+        "koszt_rytmu": koszt_rytmu,
+        "koszt_wspolny": koszt_wspolny,
+        "optymalny": optymalny,
+        "naruszenia_rytmu": naruszenia_rytmu,
+        "segmenty": segmenty
+    }
 
 # ---------------------------------------------------------------
 # Główna funkcja HTTP: przelicz_grafik
@@ -429,6 +647,8 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
 
     # Normalizuj
     swieta = normalizuj_liste(ustawienia.get("swieta"))
+    wymiar_h = int(ustawienia.get("wymiarH", 168)) if isinstance(ustawienia, dict) else 168
+    wymiar_laczony_h = int(ustawienia.get("wymiarLaczonyH", 210)) if isinstance(ustawienia, dict) else 210
     wolne = {}
     for pid, lista in (wolne_raw or {}).items():
         wolne[pid] = normalizuj_liste(lista)
@@ -577,6 +797,18 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     if bledy:
         return _odpowiedz_bled("; ".join(bledy))
     # -----------------------------------------------------------
+    # Granica miesięcy: wczytaj opublikowany grafik poprzedniego miesiąca
+    # -----------------------------------------------------------
+    poprzedni_grafik = None
+    if mm > 1:
+        prev_miesiac = f"{rok}-{mm - 1:02d}"
+    else:
+        prev_miesiac = f"{rok - 1}-12"
+    poprz_opub = _rtdb_get(f"miesiace/{prev_miesiac}/opublikowany") or {}
+    if isinstance(poprz_opub, dict) and poprz_opub.get("grafik"):
+        poprzedni_grafik = poprz_opub["grafik"]
+
+    # -----------------------------------------------------------
     # Uruchom solver trzy razy (1na1, 2na2, hybryda), limit_s=20
     # Kolejność: najpierw dotychczas zatwierdzony, potem pozostałe
     # -----------------------------------------------------------
@@ -588,6 +820,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     warianty = {}
 
     def _rozwiaz(tryb_wariant):
+        limit_w = 25 if tryb_wariant == "hybryda" else 20
         wynik = zbuduj_i_rozwiaz(
             rok, mm, tryb_wariant, swieta,
             wolneEfektywne, d2Efektywne,
@@ -598,7 +831,10 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
             kor_h=kor_h,
             urlop_map=urlop_map,
             chdni_map=chdni_map,
-            limit_s=20
+            limit_s=limit_w,
+            miesiac_poprzedni_grafik=poprzedni_grafik,
+            wymiar_h=wymiar_h,
+            wymiar_laczony_h=wymiar_laczony_h
         )
         if wynik is None:
             return {
@@ -606,14 +842,24 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
                 "komunikat": f"Solver nie znalazł rozwiązania dla wariantu {tryb_wariant}.",
                 "grafik": {},
                 "sumyGodzin": {},
-                "koszt": 0
+                "koszt_calkowity": 0,
+                "koszt_rytmu": 0,
+                "koszt_wspolny": 0,
+                "optymalny": False,
+                "naruszenia_rytmu": 0,
+                "segmenty": []
             }
         return {
             "ok": True,
             "komunikat": f"Wariant {tryb_wariant} wygenerowany poprawnie.",
             "grafik": wynik["grafik"],
             "sumyGodzin": wynik["sumyGodzin"],
-            "koszt": wynik["koszt"]
+            "koszt_calkowity": wynik["koszt_calkowity"],
+            "koszt_rytmu": wynik["koszt_rytmu"],
+            "koszt_wspolny": wynik["koszt_wspolny"],
+            "optymalny": wynik["optymalny"],
+            "naruszenia_rytmu": wynik["naruszenia_rytmu"],
+            "segmenty": wynik["segmenty"]
         }
 
     # Najpierw wariant dotychczas zatwierdzony
@@ -632,19 +878,30 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
         zatwierdzony = opublikowany.get("wariant")
         wybrany = wybierz_wariant(warianty, zatwierdzony)
 
-        # Podsumowanie przeliczenia (tylko ok/koszt)
+        # Podsumowanie przeliczenia (ok, koszt_wspolny, naruszenia_rytmu)
         przeliczenie = {}
         for w in WARIANTY:
             wd = warianty.get(w, {})
-            przeliczenie[w] = {"ok": bool(wd.get("ok")), "koszt": int(wd.get("koszt", 0))}
+            przeliczenie[w] = {
+                "ok": bool(wd.get("ok")),
+                "koszt_wspolny": int(wd.get("koszt_wspolny", 0)),
+                "naruszenia_rytmu": int(wd.get("naruszenia_rytmu", 0)),
+            }
         przeliczenie["wybrany"] = wybrany
 
         if wybrany is None:
-            # Żaden wariant nie ma ok:true → błąd, zostaw dotychczasowy grafik bez zmian
+            # Żaden wariant nie ma ok:true → błąd z diagnostyką
             komunikaty = []
             for w in WARIANTY:
                 wd = warianty.get(w, {})
                 komunikaty.append(f"{w}: brak rozwiązania" if not wd.get("ok") else f"{w}: ok")
+            # (a) kontrola obsady
+            try:
+                obsada = diagnostyka_niewykonalnosci(rok, mm, swieta, wolneEfektywne, d2Efektywne, przypieteEfektywne, n)
+                if obsada:
+                    komunikaty.append("KONTROLA OBSADY: " + "; ".join(obsada))
+            except Exception as e:
+                komunikaty.append(f"KONTROLA OBSADY: błąd {e}")
             blad_msg = "ZMIANA NIEWYKONALNA W ŻADNYM WARIANCIE: " + "; ".join(komunikaty)
             try:
                 status_ref = _rtdb_ref(f"{sciezka_miesiac}/status")

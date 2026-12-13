@@ -138,6 +138,20 @@ export function renderuj() {
       komorka.appendChild(wiersz);
     }
 
+    if (!(niedziela || swieto)) {
+      const maD = osobyDnia.some(o => o.kod === "D");
+      const maN = osobyDnia.some(o => o.kod === "N");
+      if (!maD || !maN) {
+        const brak = document.createElement("div");
+        brak.style.fontSize = "0.6rem";
+        brak.style.fontWeight = "900";
+        brak.style.color = "var(--c-neon)";
+        brak.style.textTransform = "uppercase";
+        brak.style.marginTop = "0.2rem";
+        brak.textContent = (!maD ? "BRAK D " : "") + (!maN ? "BRAK N" : "");
+        komorka.appendChild(brak);
+      }
+    }
     komorka.onclick = () => otworzOknoDnia(d);
     grid.appendChild(komorka);
   }

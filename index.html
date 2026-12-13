@@ -63,6 +63,19 @@
           <button id="btn-drukuj" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">DRUKUJ / PDF</button>
         </div>
 
+        <!-- Ustawienia miesiąca -->
+        <div id="ustawienia-miesiaca" style="margin-top:0.5rem;padding:0.5rem;border:1px solid var(--c-srebro6);clip-path:polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px);">
+          <div style="font-family:Orbitron,system-ui;font-weight:900;text-transform:uppercase;letter-spacing:0.1em;font-size:0.75rem;color:var(--c-srebro);margin-bottom:0.4rem;">USTAWIENIA MIESIĄCA</div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+            <label style="font-size:0.7rem;color:var(--c-srebro5);white-space:nowrap;">WYMIAR H:</label>
+            <input id="ust-wymiarH" type="number" min="0" value="168" style="width:60px;padding:0.25rem;background:var(--c-tlo2);border:1px solid var(--c-srebro6);color:var(--c-srebro);font-family:'Orbitron',system-ui;font-weight:900;">
+            <label style="font-size:0.7rem;color:var(--c-srebro5);white-space:nowrap;margin-left:0.5rem;">WYMIAR ŁĄCZONY H:</label>
+            <input id="ust-wymiarLaczonyH" type="number" min="0" value="210" style="width:60px;padding:0.25rem;background:var(--c-tlo2);border:1px solid var(--c-srebro6);color:var(--c-srebro);font-family:'Orbitron',system-ui;font-weight:900;">
+            <button id="ust-swieta-pl" class="btn btn-ghost" style="font-size:0.7rem;padding:0.25rem 0.5rem;margin-left:0.5rem;">ŚWIĘTA PL</button>
+          </div>
+          <div id="ustawienia-swieta-chipy" style="margin-top:0.4rem;display:flex;flex-wrap:wrap;gap:0.3rem;"></div>
+        </div>
+
         <!-- Zakładki wariantów (tylko gdy trwa propozycja) -->
         <div id="zakladki-warianty" style="display:flex; gap:0.5rem; margin-bottom:0.75rem;" hidden>
           <button class="btn btn-ghost zakladka-wariant" data-wariant="1na1">1/1</button>

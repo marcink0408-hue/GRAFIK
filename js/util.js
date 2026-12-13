@@ -117,3 +117,43 @@ export function czasWzgledny(ts) {
 export function inicjaly(nazwa) {
   return nazwa.split(/\s+/).map(p => p[0]).join("").toUpperCase().slice(0, 3);
 }
+
+// Wielkanoc (algorytm Meeusa/Gaussa) jako Date
+function _wielkanoc(rok) {
+  const a = rok % 19;
+  const b = Math.floor(rok / 100);
+  const c = rok % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const miesiac = Math.floor((h + l - 7 * m + 114) / 31);
+  const dzien = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(rok, miesiac - 1, dzien);
+}
+
+// Święta polskie: stałe (24.12 od 2025) + ruchome od Wielkanocy
+export function swieta_pl(rok, miesiac) {
+  const dni = new Set();
+  const stale = [[1, 1], [1, 6], [1, 5], [3, 5], [8, 15], [1, 11], [11, 11], [25, 12], [26, 12]];
+  for (const [m, d] of stale) {
+    if (m === 12 && d === 24 && rok < 2025) continue;
+    if (m === miesiac) dni.add(d);
+  }
+  const wielkanoc = _wielkanoc(rok);
+  const ruchome = [
+    wielkanoc,
+    new Date(wielkanoc.getTime() + 86400000),
+    new Date(wielkanoc.getTime() + 49 * 86400000),
+    new Date(wielkanoc.getTime() + 60 * 86400000)
+  ];
+  for (const dt of ruchome) {
+    if (dt.getFullYear() === rok && dt.getMonth() + 1 === miesiac) dni.add(dt.getDate());
+  }
+  return [...dni].sort((a, b) => a - b);
+}
