@@ -7,6 +7,8 @@ import { toast, potwierdz, wybierzTozsamosc, zrobPrzyciskLadowanie } from "./mod
 import * as dbMod from "./db.js";
 import * as demoMod from "./demo.js";
 import { nazwaMiesiaca, przesunMiesiac, kluczDnia, formatDaty } from "./util.js";
+import { renderWidok } from "./views.js";
+import { kodyZGrafiku } from "./walidacja.js";
 
 const el = {
   banerDemo: document.getElementById("baner-demo"),
@@ -131,22 +133,8 @@ function renderujRamki() {
 function renderujWidok() {
   if (!el.widok) return;
   const s = pobierz();
-  const nazwyWidokow = {
-    siatka: "SIATKA GRAFIKU",
-    moje_dni: "MOJE DNI",
-    zmiana: "ZMIANA",
-    archiwum: "ARCHIWUM",
-    dziennik: "DZIENNIK",
-    status: "STATUS"
-  };
-  const nazwa = nazwyWidokow[s.widok] || "WIDOK";
-  el.widok.innerHTML = `
-    <div class="placeholder" style="text-align:center;">
-      <div style="font-size:1.5rem; margin-bottom:0.5rem;">⟡</div>
-      <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.2em; color:var(--c-neon);">${nazwa}</div>
-      <div style="margin-top:1rem; color:var(--c-srebro6); font-size:0.9rem;">WIDOK W BUDOWIE — funkcja w następnym etapie</div>
-    </div>
-  `;
+  const kody = s.dane ? kodyZGrafiku(s.dane, s.dane._wersja || null) : {};
+  renderWidok(el.widok, s.widok, s.dane, s.dane._wersja || null, { kody });
 }
 
 function inicjalizujNawigacja() {
@@ -233,6 +221,7 @@ async function zmienMiesiac(nowyMiesiac) {
 
   try {
     aktywnyUnsubMiesiac = _aktywnyModul().subskrybujMiesiac(nowyMiesiac, (dane) => {
+      if (dane) dane._miesiac = nowyMiesiac;
       ustaw({ dane });
       renderujEtap();
       renderujSloty();

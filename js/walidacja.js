@@ -1,0 +1,153 @@
+// Walidacja grafiku i konwersja kodów solvera (pkt 3, 4, 7 SPEC)
+import { PRACOWNICY } from "./config.js";
+import { dzienTygodnia, czyWeekend, czySwieto, kluczDnia } from "./util.js";
+
+export function normalizujListe(x) {
+  if (x == null) return [];
+  if (Array.isArray(x)) return x.filter(v => v != null).sort((a, b) => a - b);
+  if (typeof x === "object") return Object.keys(x).map(Number).sort((a, b) => a - b);
+  return [];
+}
+
+export function kodyZGrafiku(dane, wersja = null) {
+  if (!dane) return {};
+
+  const swieta = normalizujListe((dane.ustawienia && dane.ustawienia.swieta) || []);
+  const d2 = normalizujD2(dane.d2 || {});
+  const kodyWejsciowe = dane.kody || {};
+
+  let grafiki = {};
+  const etap = dane.etap || "opublikowany";
+
+  if (etap === "propozycja" && dane.propozycja && dane.propozycja.warianty) {
+    const klucze = Object.keys(dane.propozycja.warianty);
+    const kluczWariant = wersja && dane.propozycja.warianty[wersja] ? wersja : klucze[0];
+    const wariant = dane.propozycja.warianty[kluczWariant];
+    grafiki = wariant && wariant.grafik ? wariant.grafik : {};
+  } else if (etap === "opublikowany" && dane.grafik) {
+    grafiki = dane.grafik;
+  }
+
+  const wynik = {};
+
+  for (const p of PRACOWNICY) {
+    const pid = p.id;
+    const osobaGrafik = grafiki[pid] || {};
+    const osobaKody = kodyWejsciowe[pid] || {};
+    wynik[pid] = {};
+
+    for (let d = 1; d <= 31; d++) {
+      const klucz = kluczDnia(d);
+      const solverKod = osobaGrafik[klucz];
+      const recznaKod = osobaKody[klucz];
+      wynik[pid][klucz] = { kod: kodMap, godziny };
+    }
+  }
+
+  return wynik;
+}
+
+export function sumyGodzin(osobaId, kody, dane) {
+  const swieta = normalizujListe((dane && dane.ustawienia && dane.ustawienia.swieta) || []);
+  const d2 = normalizujD2Local(dane && dane.d2 ? dane.d2 : {});
+  const osoba = PRACOWNICY.find(p => p.id === osobaId);
+
+  let obiekt1 = 0;
+  let obiekt2 = 0;
+
+  for (let d = 1; d <= 31; d++) {
+    const klucz = kluczDnia(d);
+    const komorka = kody[osobaId] && kody[osobaId][klucz];
+    if (!komorka) continue;
+
+    if (komorka.kod === "D" || komorka.kod === "N") {
+      obiekt1 += 12;
+    } else if (komorka.kod === "Z") {
+      obiekt2 += komorka.godziny != null ? komorka.godziny : 8;
+    }
+  }
+
+  let cel1 = 168;
+  if (osobaId === "Kobieta_2") {
+    cel1 = Math.max(0, 210 - obiekt2);
+  }
+
+  const razem = obiekt1 + obiekt2;
+  const celRazem = cel1 + obiekt2;
+  const nadgodziny = Math.max(0, obiekt1 - cel1);
+
+  return { obiekt1, obiekt2, razem, cel1, celRazem, nadgodziny };
+}
+export function walidujGrafik(kody, dane) {
+  const ostrzezenia = [];
+  const swieta = normalizujListe((dane && dane.ustawienia && dane.ustawienia.swieta) || []);
+  const [rok, mm] = (dane && dane._miesiac ? dane._miesiac.split("-") : [new Date().getFullYear(), new Date().getMonth() + 1]).map(Number);
+  const dni = 31;
+
+  for (const osobaId of Object.keys(kody)) {
+    const osoba = PRACOWNICY.find(p => p.id === osobaId);
+    if (!osoba) continue;
+
+    const kodDnia = {};
+    for (let d = 1; d <= dni; d++) {
+      const klucz = kluczDnia(d);
+      const komorka = kody[osobaId] && kody[osobaId][klucz];
+      if (komorka) kodDnia[d] = komorka.kod;
+    }
+
+    for (let d = 1; d <= dni; d++) {
+      const kod = kodDnia[d];
+      if (!kod) continue;
+
+      if (osoba.plec === "K" && kod === "N") {
+        ostrzezenia.push({ osoba: osobaId, dzien: d, tekst: "Kobieta nie może mieć zmiany N" });
+      }
+
+      if (osobaId === "Kobieta_2" && kod === "D") {
+        if (!czyWeekend(rok, mm, d) && !czySwieto(d, swieta)) {
+          ostrzezenia.push({ osoba: osobaId, dzien: d, tekst: "Kobieta_2 na D tylko w weekendy/święta" });
+        }
+      }
+
+      if (kod === "N") {
+        const nastepny = kodDnia[d + 1];
+        if (nastepny === "D" || nastepny === "Z") {
+          ostrzezenia.push({ osoba: osobaId, dzien: d + 1, tekst: "Po N następnego dnia brak D/Z" });
+        }
+        const nastepny2 = kodDnia[d + 2];
+        if (nastepny2 === "D") {
+          ostrzezenia.push({ osoba: osobaId, dzien: d + 2, tekst: "Dwa dni po N brak D" });
+        }
+      }
+    }
+  }
+
+  for (let d = 1; d <= dni; d++) {
+    let ileD = 0, ileN = 0;
+    for (const osobaId of Object.keys(kody)) {
+      const klucz = kluczDnia(d);
+      const komorka = kody[osobaId] && kody[osobaId][klucz];
+      if (komorka && komorka.kod === "D") ileD++;
+      if (komorka && komorka.kod === "N") ileN++;
+    }
+    if (ileD === 0) ostrzezenia.push({ osoba: null, dzien: d, tekst: "Dzień bez zmiany D" });
+    if (ileN === 0) ostrzezenia.push({ osoba: null, dzien: d, tekst: "Dzień bez zmiany N" });
+  }
+
+  return ostrzezenia;
+}
+
+function normalizujD2Local(x) {
+  if (x == null) return {};
+  const out = {};
+  for (const id of Object.keys(x)) {
+    const v = x[id];
+    if (v && typeof v === "object") {
+      out[id] = {};
+      for (const k of Object.keys(v)) out[id][dzienZKluczaLocal(k)] = v[k];
+    }
+  }
+  return out;
+}
+
+function dzienZKluczaLocal(k) { return parseInt(String(k).replace(/^d/, ""), 10); }
