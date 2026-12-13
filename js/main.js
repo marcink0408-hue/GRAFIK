@@ -18,6 +18,7 @@ import * as gieldaMod from "./gielda.js";
 
 const el = {
   pasekInfoSrodkowe: document.getElementById("pasek-info-srodkowe"),
+  pasekInfoSrodkoweText: document.getElementById("pasek-info-srodkowe-text"),
   pasekInfoData: document.getElementById("pasek-info-data"),
   btnMiesiacLewo: document.getElementById("btn-miesiac-lewo"),
   btnNazwaMiesiaca: document.getElementById("btn-nazwa-miesiaca"),
@@ -59,7 +60,9 @@ function renderujPasekInfo() {
     else if (s.dane.etap === "zbieranie") status = "ZBIERANIE";
   }
 
-  el.pasekInfoSrodkowe.textContent = osoba.nazwa.toUpperCase() + " · " + miesiacNazwa + " " + r + " · " + status;
+  el.pasekInfoSrodkoweText.textContent = osoba.nazwa.toUpperCase() + " · " + miesiacNazwa + " " + r + " · " + status;
+  const st = document.getElementById("status-tag");
+  if (st) st.textContent = "● " + (s.tryb === "demo" ? "DEMO" : status);
 }
 
 function aktualizujDate() {

@@ -40,7 +40,19 @@ export function kodyZGrafiku(dane, wersja = null) {
       const klucz = kluczDnia(d);
       const solverKod = osobaGrafik[klucz];
       const recznaKod = osobaKody[klucz];
-      wynik[pid][klucz] = { kod: kodMap, godziny };
+      let kod = null;
+      let godziny = null;
+      if (recznaKod && recznaKod.kod) {
+        kod = recznaKod.kod;
+        godziny = recznaKod.godziny != null ? recznaKod.godziny : null;
+      } else if (solverKod) {
+        if (solverKod === "D1") kod = "D";
+        else if (solverKod === "N1") kod = "N";
+        else if (solverKod === "D2") kod = "Z";
+        else if (solverKod === "OFF") kod = "X";
+        else kod = solverKod;
+      }
+      wynik[pid][klucz] = { kod, godziny };
     }
   }
 

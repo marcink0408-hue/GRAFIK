@@ -1,3 +1,5 @@
+﻿
+
 /* ==========================================================================
    GRAFIK ZMIAN — Red Plasma theme (wyłącznie paleta z pkt 5 SPEC)
    Zakazane kolory: niebieski, fioletowy/lawendowy, zielony, pomarańczowy,
@@ -5,28 +7,35 @@
    ========================================================================== */
 
 :root {
+  /* Czerń */
   --c-tlo: #050203;
   --c-tlo2: #0a0406;
   --c-panele: #12060a;
   --c-panele2: #1a0a0f;
   --c-ciemna: #5c0a16;
+  /* Czerwień */
   --c-czerwien: #7a0a1c;
   --c-czerwien-gl: #b3122a;
   --c-czerwien-jask: #d8132f;
   --c-neon: #ff1f3d;
   --c-neon-cien: rgba(255, 31, 61, 0.45);
+  /* Srebro / biel */
   --c-srebro: #f4f6fb;
   --c-srebro2: #e9ecf5;
   --c-srebro3: #c9cde0;
   --c-srebro4: #9ea4bd;
   --c-srebro5: #6c7290;
   --c-srebro6: #3a3f55;
-  --chrom: linear-gradient(180deg, #f4f6fb, #c9cfe6, #6b7190);
+  /* Chrom 180deg */
+  --chrom: linear-gradient(180deg, #fff, #c9cfe6, #6b7190);
+  /* Fazy / ścięcia */
   --fazka: 10px;
   --fazka-mala: 8px;
   --fazka-duza: 16px;
+  /* Poświaty */
   --cien-neon: 0 0 14px var(--c-neon-cien);
   --cien-neon-mocny: 0 0 24px var(--c-neon-cien);
+  /* Czas */
   --t-przejscie: 0.25s;
   --t-przycisk: 0.18s;
 }
@@ -73,6 +82,8 @@ h1, h2, h3, h4, h5, h6,
 p, span, div, input, button, label, td, th {
   font-family: "Exo 2", system-ui, sans-serif;
 }
+
+
 #tlo {
   position: fixed;
   top: 0; left: 0; width: 100vw; height: 100vh;
@@ -101,6 +112,10 @@ p, span, div, input, button, label, td, th {
 .tlo-winieta {
   background: radial-gradient(circle at center, transparent 40%, var(--c-tlo) 90%);
 }
+
+/* ==========================================================================
+   Komponenty wielokrotnego u┼╝ytku
+   ========================================================================== */
 .okno {
   position: relative;
   background: linear-gradient(135deg, var(--c-panele), var(--c-tlo2));
@@ -122,6 +137,37 @@ p, span, div, input, button, label, td, th {
   opacity: 0.35;
   pointer-events: none;
 }
+.okno::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: 20px; height: 20px;
+  border-top: 2px solid var(--c-srebro3);
+  border-left: 2px solid var(--c-srebro3);
+  pointer-events: none;
+  z-index: 2;
+}
+.okno[data-rog-prawy="1"]::after {
+  top: auto; left: auto;
+  bottom: 0; right: 0;
+  border-top: none; border-left: none;
+  border-bottom: 2px solid var(--c-srebro3);
+  border-right: 2px solid var(--c-srebro3);
+}
+.okno .kropki {
+  position: absolute;
+  top: var(--fazka-mala);
+  right: var(--fazka-mala);
+  display: flex;
+  gap: 6px;
+  z-index: 3;
+}
+.kropki span {
+  width: 8px; height: 8px;
+  background: var(--c-neon);
+  border-radius: 50%;
+  box-shadow: var(--cien-neon);
+}
 .okno-tytul {
   position: relative;
   display: flex;
@@ -130,6 +176,27 @@ p, span, div, input, button, label, td, th {
   clip-path: polygon(
     var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)),
     calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)
+  );
+  border-bottom: 1px solid var(--c-czerwien);
+}
+.baner-czesc.czerwony {
+  color: var(--c-neon);
+  background: var(--c-czerwien);
+  padding: 0.2rem 0.6rem;
+  clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% 100%, 0% 100%);
+  margin-right: 0.5rem;
+}
+.baner-czesc.srebrny {
+  color: var(--c-srebro);
+  background: var(--c-panele2);
+  padding: 0.2rem 0.6rem;
+  clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% 100%, 0% 100%);
+}
+.okno-zawartosc { padding: 1rem; }
+
+/* ==========================================================================
+   Przyciski
+   ========================================================================== */
 .btn {
   position: relative;
   display: inline-flex;
@@ -160,6 +227,30 @@ p, span, div, input, button, label, td, th {
 }
 .btn:active {
   transform: translateY(0);
+  box-shadow: var(--cien-neon);
+}
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--c-neon);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--c-srebro6);
+  color: var(--c-srebro5);
+}
+.btn-ghost:hover {
+  color: var(--c-srebro);
+  border-color: var(--c-srebro3);
+}
+.btn-glowny {
+  background: linear-gradient(180deg, var(--c-czerwien-gl), var(--c-czerwien));
+  border-color: var(--c-czerwien);
+  color: var(--c-srebro);
+}
+.btn-glowny:hover {
+  box-shadow: var(--cien-neon-mocny);
+  filter: brightness(1.2);
+}
 .btn-ikona {
   width: 40px; height: 40px;
   padding: 0;
@@ -193,6 +284,19 @@ p, span, div, input, button, label, td, th {
 @keyframes spin { to { transform: rotate(360deg); } }
 .btn-nawig {
   width: 100%;
+  padding: 1.25rem 1rem;
+  font-size: 0.95rem;
+  background: linear-gradient(180deg, var(--c-panele2), var(--c-panele));
+  border: 1px solid var(--c-srebro4);
+  clip-path: polygon(var(--fazka) 0%, 100% 0%, 100% calc(100% - var(--fazka)), calc(100% - var(--fazka)) 100%, var(--fazka) 100%, 0% var(--fazka));
+}
+.btn-nawig:hover {
+  border-color: var(--c-neon);
+  box-shadow: var(--cien-neon);
+  transform: translateY(-2px);
+}
+
+
 .badge {
   display: inline-block;
   padding: 0.25rem 0.75rem;
@@ -222,12 +326,40 @@ p, span, div, input, button, label, td, th {
   clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala));
   text-align: center;
 }
-.slot-etykieta {
-  font-size: 0.65rem;
-  color: var(--c-srebro5);
-  margin-bottom: 0.25rem;
-}
+.slot-etykieta { font-size: 0.65rem; color: var(--c-srebro5); margin-bottom: 0.25rem; }
 .slot-wartosc {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: var(--c-srebro);
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+  flex-wrap: wrap;
+}
+.seg {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  background: var(--c-panele2);
+  border: 1px solid var(--c-srebro6);
+  color: var(--c-srebro5);
+  clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, calc(100% - var(--fazka-mala)) 100%, 0% 100%);
+}
+.seg.aktywny {
+  border-color: var(--c-neon);
+  color: var(--c-neon);
+  box-shadow: var(--cien-neon);
+}
+.szewkon {
+  color: var(--c-neon);
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+
+/* Toasty */
 #toasty {
   position: fixed;
   bottom: 1rem; left: 1rem;
@@ -264,6 +396,8 @@ p, span, div, input, button, label, td, th {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* Dialog */
 dialog {
   position: fixed;
   inset: 0;
@@ -285,6 +419,8 @@ dialog::backdrop {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Scrollbary */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: var(--c-tlo); }
 ::-webkit-scrollbar-thumb {
@@ -292,12 +428,18 @@ dialog::backdrop {
   border: 1px solid var(--c-srebro4);
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--c-neon); }
+
+/* Placeholder */
 .placeholder {
   color: var(--c-srebro6);
   font-style: italic;
   text-align: center;
   padding: 2rem;
 }
+
+/* ==========================================================================
+   Klasy kod├│w (pkt 4 SPEC) ÔÇö bez szrafÃ³w na U/CH, litera na wierzchu
+   ========================================================================== */
 .kod-przyklad {
   display: inline-flex;
   align-items: center;
@@ -311,16 +453,17 @@ dialog::backdrop {
   text-transform: uppercase;
   clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala));
   border: 1px solid transparent;
+  position: relative; z-index: 2;
 }
-.kod-litera { display: block; }
+.kod-litera { display: block; position: relative; z-index: 3; }
 .kod-podpis { font-size: 0.55rem; font-weight: 400; font-family: "Exo 2", system-ui, sans-serif; text-transform: none; letter-spacing: 0.05em; opacity: 0.9; }
 .kod-d {
-  background: linear-gradient(180deg, #f4f6fb, #c9cde0);
-  color: #050203;
-  border-color: #050203;
+  background: linear-gradient(180deg, var(--c-srebro), var(--c-srebro3));
+  color: var(--c-tlo);
+  border: 1px solid var(--c-tlo);
 }
 .kod-n {
-  background: #050203;
+  background: var(--c-tlo);
   color: var(--c-neon);
   border: 2px solid var(--c-neon);
   box-shadow: var(--cien-neon);
@@ -332,12 +475,25 @@ dialog::backdrop {
 }
 .kod-x {
   background: var(--c-panele);
-  color: var(--c-srebro6);
+  color: var(--c-srebro);
   border: 1px solid var(--c-srebro6);
-/* ==========================================================================
-   NOWY UKŁAD STRONY (pkt 1, 2, 6, 7, 10, 11, 13)
-   ========================================================================== */
+}
+.kod-u {
+  background: #3a3f55;
+  color: var(--c-srebro);
+  border: 1px solid #6c7290;
+}
+.kod-ch {
+  background: #d8132f;
+  color: #fff;
+  border: 1px solid #fff;
+}
+.kod-komorka { position: relative; z-index: 2; }
 
+
+/* ==========================================================================
+   Układ strony (jedna kolumna) ÔÇö dekoracje Red Plasma
+   ========================================================================== */
 #app {
   display: flex;
   flex-direction: column;
@@ -346,6 +502,7 @@ dialog::backdrop {
   padding: 0;
 }
 
+/* Pasek informacyjny: ścięty, ramka neonowa, ornament */
 #pasek-info {
   display: flex;
   align-items: center;
@@ -354,8 +511,8 @@ dialog::backdrop {
   padding: 0.4rem 1rem;
   background: var(--c-czerwien);
   color: var(--c-srebro);
-  border-bottom: 1px solid var(--c-neon);
-  box-shadow: var(--cien-neon);
+  border: 1px solid var(--c-neon);
+  box-shadow: var(--cien-neon-mocny);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%);
   font-family: "Orbitron", system-ui, sans-serif;
   font-weight: 900;
@@ -363,17 +520,52 @@ dialog::backdrop {
   text-transform: uppercase;
   letter-spacing: 0.1em;
   z-index: 100;
+  position: relative;
+}
+#pasek-info::after {
+  content: "";
+  position: absolute;
+  top: var(--fazka-mala); right: var(--fazka-mala);
+  display: flex; gap: 6px; z-index: 3;
+}
+#pasek-info .kropki { top: var(--fazka-mala); right: var(--fazka-mala); display:flex; gap:6px; z-index:3; }
+#pasek-info .kropki span { width:8px;height:8px;background:var(--c-neon);border-radius:50%;box-shadow:var(--cien-neon); }
+.pasek-info-lewa { color: var(--c-srebro3); }
+.pasek-info-srodkowe { text-align: center; flex: 1; color: var(--c-srebro); }
+.pasek-info-prawa { color: var(--c-srebro2); white-space: nowrap; }
+
+/* Baner: chromowany tytuł + czerwony nadtytuł + duży szewkon >> po lewej */
+#baner {
+  position: relative;
+  background: var(--c-panele);
+  border: 1px solid var(--c-czerwien);
+  box-shadow: var(--cien-neon);
+  clip-path: polygon(var(--fazka) 0%, 100% 0%, 100% calc(100% - var(--fazka)), calc(100% - var(--fazka)) 100%, var(--fazka) 100%, 0% var(--fazka));
+  overflow: hidden;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+#baner .baner-czesc.czerwony {
+  margin-right: auto;
+}
+#baner .baner-czesc.srebrny {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+.szewkon-duzy {
+  color: var(--c-neon);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  text-shadow: var(--cien-neon);
 }
 
-.pasek-info-lewa { color: var(--c-srebro3); }
-.pasek-info-srodkowe {
-  text-align: center;
-  flex: 1;
-  color: var(--c-srebro);
-}
-.pasek-info-prawa {
-  color: var(--c-srebro2);
-  white-space: nowrap;
+/* Nawigacja: duże metaliczne przyciski */
 #nawigacja {
   display: flex;
   gap: 0.5rem;
@@ -381,10 +573,12 @@ dialog::backdrop {
   margin: 0.75rem 1rem;
 }
 
+/* Sekcja zamiana */
 #sekcja-zamiana {
   margin: 0 1rem 0.75rem 1rem;
 }
 
+/* Stopka */
 #stopka {
   text-align: center;
   padding: 0.5rem 1rem;
@@ -398,6 +592,7 @@ dialog::backdrop {
   margin-top: auto;
 }
 
+/* Narzędzia / zakładki wariantów */
 .pasek-narzedzi {
   display: flex;
   gap: 0.5rem;
@@ -405,128 +600,132 @@ dialog::backdrop {
   margin-bottom: 0.75rem;
   align-items: center;
 }
-
 #zakladki-warianty {
   display: flex;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
 }
 
-@media (max-width: 767px) {
-  #pasek-info {
-    flex-direction: column;
-    gap: 0.4rem;
-    align-items: stretch;
-    font-size: 0.7rem;
-    padding: 0.4rem 0.75rem;
-  }
-  .pasek-info-srodkowe {
-    order: 3;
-  }
-  .pasek-info-prawa {
-    order: 2;
-    text-align: right;
-    white-space: normal;
-  }
-  #baner {
-    margin: 0.75rem 0.75rem;
-    padding: 0.75rem;
-  }
-  #okno-glowne {
-    margin: 0 0.75rem 0.75rem 0.75rem;
-  }
-  #nawigacja {
-    margin: 0.75rem 0.75rem;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  #nawigacja button {
-    width: 100%;
-  }
-  #sekcja-zamiana {
-    margin: 0 0.75rem 0.75rem 0.75rem;
-  }
-  #stopka {
-    padding: 0.5rem 0.75rem;
-    font-size: 10px;
-  }
+/* ==========================================================================
+   Ramki wewnątrz głównego okna (STEROWANIE, WARIANTY, KALENDARZ, GODZINY)
+   ========================================================================== */
+#okno-glowne > .okno-zawartosc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
 }
+.ramka-kalendarz { flex: 1; min-height: 340px; }
 
 /* ==========================================================================
-   Siatka grafiku (pkt 4 SPEC)
+   Kalendarz główny
+   ========================================================================== */
+.kalendarz-pasek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--c-srebro6);
+}
+.kalendarz-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.dzien-etykieta {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--c-srebro5);
+  padding: 0.4rem 0;
+  text-align: center;
+}
+.dzien-etykieta.sobota { color: var(--c-srebro3); }
+.dzien-etykieta.niedziela { color: var(--c-czerwien-jask); }
+.komorka-dnia {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--c-tlo2);
+  border: 1px solid var(--c-srebro6);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  overflow: hidden;
+}
+.komorka-dnia.empty { background: transparent; border: none; }
+.komorka-dnia.dzien-sobota { background: linear-gradient(180deg, #1a1418, #12060a); border-color: var(--c-srebro4); }
+.komorka-dnia.dzien-niedziela,
+.komorka-dnia.dzien-swieto { background: linear-gradient(180deg, #1a080a, #0a0406); border-color: var(--c-czerwien); }
+.komorka-dnia.dzisiaj { border: 2px solid var(--c-neon); box-shadow: var(--cien-neon); }
+.numer-dnia {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+.numer-dnia.sobota { color: var(--c-srebro3); }
+.numer-dnia.niedziela,
+.numer-dnia.swieto { color: var(--c-czerwien-jask); }
+.numer-dnia.dzisiaj { color: var(--c-neon); }
+.skrot-osoby {
+  font-family: "Orbitron", system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 0.65rem;
+  width: 22px;
+  text-align: center;
+  opacity: 0.9;
+}
+.pilulka-kod {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 14px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  border: 1px solid transparent;
+  margin-top: 2px;
+}
+.pilulka-kod.wlasny { box-shadow: var(--cien-neon); }
+
+/* ==========================================================================
+   Siatka grafiku
    ========================================================================== */
 .siatka-container { overflow-x: auto; position: relative; margin: 0 -1rem; padding: 0 1rem; }
 .siatka { border-collapse: separate; border-spacing: 0; min-width: 900px; }
 .siatka th, .siatka td { padding: 4px 6px; text-align: center; font-size: 0.8rem; }
-.siatka th { position: sticky; top: 0; z-index: 5; background: var(--c-panele); border-bottom: 1px solid var(--c-czerwien); }
-.siatka td { border-bottom: 1px solid var(--c-srebro6); }
-.siatka td.dzisiaj { box-shadow: inset 0 0 0 2px var(--c-neon); }
-.siatka td.weekend { background: rgba(255,31,61,0.06); }
-.siatka td.swieto { background: rgba(255,31,61,0.10); }
-.kod-komorka { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 48px; height: 48px; clip-path: polygon(4px 0%, 100% 0%, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0% 4px); font-weight: 900; font-family: 'Orbitron', system-ui; position: relative; margin: 2px auto; }
-.kod-komorka.ostrzezenie::after { content: "!"; position: absolute; top: 2px; right: 2px; font-size: 0.6rem; color: var(--c-neon); font-weight: 900; }
-.sciana-lewa, .sciana-prawa { position: absolute; top: 0; bottom: 0; width: 40px; pointer-events: none; z-index: 2; }
-.sciana-lewa { left: 0; background: linear-gradient(to right, var(--c-tlo), transparent); }
-.sciana-prawa { right: 0; background: linear-gradient(to left, var(--c-tlo), transparent); }
+.siatka th { position: sticky; top: 0; background: var(--c-tlo2); z-index: 5; border-bottom: 1px solid var(--c-srebro6); color: var(--c-srebro5); font-family: "Orbitron", system-ui, sans-serif; font-weight: 900; text-transform: uppercase; }
+.siatka td { border: 1px solid var(--c-srebro6); background: var(--c-tlo); color: var(--c-srebro); }
+.siatka td.dzisiaj { background: var(--c-panele); border-color: var(--c-neon); }
+.kod-komorka {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid transparent;
+}
+.kod-komorka.ostrzezenie { border-color: var(--c-neon); }
+.stopka-siatka {
+  margin-top: 0.5rem;
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-family: "Orbitron", system-ui, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
 
 /* ==========================================================================
-   Kalendarz (pkt 4 SPEC)
+   Blok GODZINY (zwijana tabela sum)
    ========================================================================== */
-.kalendarz-container { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.kal-naglowek { font-family: 'Orbitron', system-ui; font-weight: 900; text-transform: uppercase; letter-spacing: 0.15em; font-size: 0.8rem; color: var(--c-srebro4); padding: 6px 4px; text-align: center; }
-.kal-dzien { aspect-ratio: 1; min-height: 150px; position: relative; background: var(--c-panele); border: 1px solid var(--c-srebro6); clip-path: polygon(4px 0%, 100% 0%, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0% 4px); display: flex; flex-direction: column; padding: 6px; }
-.kal-dzien.dzisiaj { border-color: var(--c-neon); box-shadow: 0 0 10px var(--c-neon-cien); }
-.kal-dzien.weekend { background: rgba(255,31,61,0.06); }
-.kal-dzien.swieto { background: rgba(255,31,61,0.10); }
-.kal-numer { position: absolute; top: 4px; left: 4px; font-family: 'Orbitron', system-ui; font-weight: 900; font-size: 0.7rem; color: var(--c-srebro5); }
-.kal-wiersz { display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 2px; font-size: 0.75rem; font-family: 'Orbitron', system-ui; font-weight: 700; }
-.kal-pigułka { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 20px; clip-path: polygon(2px 0%, 100% 0%, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0% 2px); font-size: 0.65rem; }
-
-/* ==========================================================================
-   Preferuje redukcję ruchu
-   ========================================================================== */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-/* GIEŁDA ZAMIAN — sekcja */
-#sekcja-zamiana { margin: 0 1rem 0.75rem 1rem; }
-.baner-zamiana {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 0.85rem 1rem; background: linear-gradient(135deg, var(--c-panele), var(--c-tlo2));
-  border: 1px solid var(--c-czerwien-gl); box-shadow: var(--cien-neon);
-  clip-path: polygon(var(--fazka-duza) 0%, 100% 0%, 100% calc(100% - var(--fazka-duza)), calc(100% - var(--fazka-duza)) 100%, var(--fazka-duza) 100%, 0% var(--fazka-duza));
-  margin-bottom: 0.75rem;
-}
-.baner-tytul {
-  font-family: "Orbitron", system-ui; font-weight: 900; text-transform: uppercase; letter-spacing: 0.25em;
-  font-size: 1.1rem; color: var(--c-neon); background: linear-gradient(180deg, #7a0a1c, #b3122a);
-  -webkit-background-clip: text; background-clip: text; color: transparent; flex-shrink: 0;
-}
-.baner-podpis { font-size: 0.7rem; color: var(--c-srebro5); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.15rem; flex-shrink: 0; text-align: right; }
-.przyciski-gieldy { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; justify-content: center; }
-.btn-gielda {
-  flex: 1; min-width: 220px; min-height: 56px; font-family: "Orbitron", system-ui; font-weight: 900;
-  font-size: 0.85rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--c-srebro);
-  background: linear-gradient(180deg, var(--c-panele2), var(--c-panele)); border: 1px solid var(--c-czerwien-gl);
-  box-shadow: var(--cien-neon); clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala));
-  cursor: pointer; transition: transform var(--t-przycisk) ease, box-shadow var(--t-przycisk) ease, filter var(--t-przycisk) ease;
-  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-}
-.btn-gielda:hover { transform: translateY(-2px); box-shadow: var(--cien-neon-mocny); filter: brightness(1.15); border-color: var(--c-neon); }
-.btn-gielda:active { transform: translateY(0); }
-.btn-gielda.aktywny { background: linear-gradient(180deg, #b3122a, #7a0a1c); border-color: var(--c-neon); color: var(--c-srebro); }
-.zakladka-wariant {
-  flex: 1;
-  min-width: 80px;
-}
-
-.blok-godziny {
-  margin-top: 1rem;
-}
+.blok-godziny { margin-top: 1rem; }
 .blok-godziny-naglowek {
   display: flex;
   justify-content: space-between;
@@ -537,456 +736,56 @@ dialog::backdrop {
   clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala));
   cursor: pointer;
 }
-.blok-godziny-naglowek:hover {
-  border-color: var(--c-neon);
+.blok-godziny-zawartosc {
+  padding: 0.75rem;
+  border: 1px solid var(--c-srebro6);
+  border-top: none;
 }
+.blok-godziny-zawartosc table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.blok-godziny-zawartosc th {
+  text-align: left; padding: 0.4rem; border-bottom: 1px solid var(--c-srebro6);
+  color: var(--c-srebro5); font-family: "Orbitron", system-ui, sans-serif; font-weight: 900; text-transform: uppercase;
+}
+.blok-godziny-zawartosc td { padding: 0.4rem; border-bottom: 1px solid var(--c-srebro6); color: var(--c-srebro); text-align: right; }
+
+/* Mobile */
+@media (max-width: 767px) {
+  #pasek-info { flex-direction: column; gap: 0.4rem; align-items: stretch; font-size: 0.7rem; padding: 0.4rem 0.75rem; }
+  .pasek-info-srodkowe { order: 3; }
+  .pasek-info-prawa { order: 2; text-align: right; white-space: normal; }
+  #baner { margin: 0.75rem 0.75rem; padding: 0.75rem; }
+  #okno-glowne { margin: 0 0.75rem 0.75rem 0.75rem; }
+  #nawigacja { margin: 0.75rem 0.75rem; flex-direction: column; align-items: stretch; }
+  #nawigacja button { width: 100%; }
+  #sekcja-zamiana { margin: 0 0.75rem 0.75rem 0.75rem; }
+  #stopka { padding: 0.5rem 0.75rem; font-size: 10px; }
 }
 
-#baner {
-  position: relative;
-  background: var(--c-panele);
-  border: 1px solid var(--c-czerwien);
-  box-shadow: var(--cien-neon);
-  clip-path: polygon(var(--fazka) 0%, 100% 0%, 100% calc(100% - var(--fazka)), calc(100% - var(--fazka)) 100%, var(--fazka) 100%, 0% var(--fazka));
-  overflow: hidden;
-  margin: 0.75rem 1rem;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+/* Preferuje redukcję ruchu */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
-#okno-glowne {
-  margin: 0 1rem 0.75rem 1rem;
-  flex: 1;
-  min-height: 400px;
-}
-}
-.kod-u {
-  background: #3a3f55;
-  color: #f4f6fb;
-  border: 1px solid var(--c-srebro4);
-}
-.kod-ch {
-  background: #d8132f;
-  color: #f4f6fb;
-  border: 1px solid #f4f6fb;
-}
+
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.65rem;
   font-family: "Orbitron", system-ui, sans-serif;
   font-weight: 900;
-  font-size: 1.1rem;
-  color: var(--c-srebro);
-}
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.75rem 0;
-  flex-wrap: wrap;
-}
-.seg {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.75rem;
-  background: var(--c-panele2);
-  border: 1px solid var(--c-srebro6);
-  color: var(--c-srebro5);
-  clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, calc(100% - var(--fazka-mala)) 100%, 0% 100%);
-}
-.seg.aktywny {
-  border-color: var(--c-neon);
-  color: var(--c-neon);
-  box-shadow: var(--cien-neon);
-}
-.szewkon {
-  color: var(--c-neon);
-  font-weight: 900;
-  font-size: 0.9rem;
-}
-  padding: 1.25rem 1rem;
-  font-size: 0.95rem;
-  background: linear-gradient(180deg, var(--c-panele2), var(--c-panele));
-  border: 1px solid var(--c-srebro4);
-  clip-path: polygon(var(--fazka) 0%, 100% 0%, 100% calc(100% - var(--fazka)), calc(100% - var(--fazka)) 100%, var(--fazka) 100%, 0% var(--fazka));
-}
-.btn-nawig:hover {
-  border-color: var(--c-neon);
-  box-shadow: var(--cien-neon);
-  transform: translateY(-2px);
-}
-  box-shadow: var(--cien-neon);
-}
-.btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--c-neon);
-}
-dialog#dlg-zamiana { position: fixed; inset: 0; z-index: 3000; background: rgba(5,2,3,0.85); backdrop-filter: blur(8px); border: none; padding: 0; display: flex; align-items: stretch; justify-content: stretch; animation: dialogFade 0.3s ease; }
-dialog#dlg-zamiana::backdrop { background: rgba(5,2,3,0.85); backdrop-filter: blur(8px); }
-.dlg-zamiana-okno { position: relative; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; display: flex; flex-direction: column; background: linear-gradient(135deg, var(--c-panele), var(--c-tlo2)); border: 1px solid var(--c-czerwien-gl); box-shadow: var(--cien-neon-mocny); overflow: hidden; clip-path: polygon(var(--fazka-duza) 0%, 100% 0%, 100% calc(100% - var(--fazka-duza)), calc(100% - var(--fazka-duza)) 100%, var(--fazka-duza) 100%, 0% var(--fazka-duza)); }
-.dlg-zamiana-baner { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.2rem; background: linear-gradient(135deg, var(--c-panele2), var(--c-panele)); border-bottom: 1px solid var(--c-czerwien-gl); }
-.dlg-zamiana-tytul { font-family: "Orbitron", system-ui; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; font-size: 1.25rem; color: var(--c-neon); background: linear-gradient(180deg, #7a0a1c, #b3122a); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.dlg-zamiana-naglowek { display: flex; gap: 0.5rem; align-items: center; }
-.btn-zamknij-dialog { min-height: 36px; padding: 0 1rem; font-size: 0.75rem; border: 1px solid var(--c-srebro4); color: var(--c-srebro); background: var(--c-panele); cursor: pointer; clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); }
-.btn-zamknij-dialog:hover { border-color: var(--c-neon); color: var(--c-neon); }
-.dlg-zamiana-zawartosc { flex: 1; overflow-y: auto; padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: 0.9rem; }
-.dlg-zamiana-info { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--c-srebro4); border-bottom: 1px solid var(--c-srebro6); padding-bottom: 0.5rem; }
-.dlg-zamiana-blokada { font-size: 0.75rem; color: var(--c-neon); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; }
-.kalendarz-gielda { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 0.5rem; }
-.kal-gielda-naglowek { font-family: "Orbitron", system-ui; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; color: var(--c-srebro4); padding: 6px 2px; text-align: center; }
-.kal-gielda-dzien { aspect-ratio: 1; min-height: 90px; position: relative; background: var(--c-panele); border: 1px solid var(--c-srebro6); clip-path: polygon(3px 0%, 100% 0%, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0% 3px); cursor: pointer; display: flex; flex-direction: column; padding: 5px; transition: border-color var(--t-przejscie), background var(--t-przejscie); }
-.kal-gielda-dzien.zablokowany { opacity: 0.45; cursor: not-allowed; background: var(--c-tlo2); }
-.kal-gielda-dzien.wybrany { border: 2px solid var(--c-czerwien-jask); box-shadow: 0 0 12px rgba(216,19,47,0.5); background: rgba(216,19,47,0.15); }
-.kal-gielda-dzien.dzisiaj { border-color: var(--c-neon); box-shadow: 0 0 10px var(--c-neon-cien); }
-.kal-gielda-dzien.weekend { background: rgba(255,31,61,0.06); }
-.kal-gielda-dzien.swieto { background: rgba(255,31,61,0.10); }
-.kal-gielda-numer { position: absolute; top: 3px; left: 3px; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.65rem; color: var(--c-srebro5); }
-.kal-gielda-kod { margin-top: 6px; font-size: 0.65rem; font-weight: 900; font-family: "Orbitron", system-ui; text-transform: uppercase; text-align: center; padding: 2px 4px; clip-path: polygon(2px 0%, 100% 0%, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0% 2px); }
-.kal-gielda-kod.zmieniony { border: 1px solid var(--c-neon); color: var(--c-neon); background: rgba(255,31,61,0.12); }
-.kal-gielda-strzalki { position: absolute; top: 4px; right: 4px; font-size: 0.75rem; line-height: 1; opacity: 0; transition: opacity var(--t-przejscie); }
-.kal-gielda-strzalki.widoczny { opacity: 1; }
-.paleta-kody { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
-.btn-kod-paleta { min-width: 52px; height: 40px; padding: 0 0.5rem; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.75rem; text-transform: uppercase; color: var(--c-srebro); border: 1px solid var(--c-srebro4); background: var(--c-panele); clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); cursor: pointer; transition: all var(--t-przejscie); }
-.btn-kod-paleta:hover { border-color: var(--c-neon); color: var(--c-neon); transform: translateY(-1px); }
-.btn-kod-paleta.aktywny { border-color: var(--c-neon); color: var(--c-neon); background: rgba(255,31,61,0.15); }
-.dlg-zamiana-stopka { padding: 0.8rem 1.2rem; border-top: 1px solid var(--c-srebro6); background: var(--c-tlo2); display: flex; flex-direction: column; gap: 0.6rem; }
-.opis-blok { display: flex; flex-direction: column; gap: 0.3rem; }
-.opis-etykieta { font-size: 0.7rem; color: var(--c-srebro5); text-transform: uppercase; letter-spacing: 0.1em; }
-textarea.opis-pole { flex: 1; min-height: 70px; padding: 0.6rem; font-family: "Exo 2", system-ui; font-size: 0.8rem; background: var(--c-tlo2); border: 1px solid var(--c-srebro6); color: var(--c-srebro); resize: vertical; clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); }
-.przyciski-stopka { display: flex; gap: 0.5rem; justify-content: flex-end; }
-.znacznik-prosba { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; background: var(--c-neon); color: var(--c-tlo); font-size: 10px; font-weight: 900; font-family: "Orbitron", system-ui; display: flex; align-items: center; justify-content: center; clip-path: polygon(20% 0%, 80% 0%, 100% 40%, 100% 100%, 80% 100%, 20% 100%, 0% 60%, 0% 40%); box-shadow: 0 0 8px var(--c-neon-cien); z-index: 10; pointer-events: none; }
-.tooltip-prosba { position: absolute; z-index: 4000; pointer-events: none; padding: 0.5rem 0.75rem; background: var(--c-panele); border: 1px solid var(--c-neon); color: var(--c-srebro); font-size: 0.7rem; font-family: "Orbitron", system-ui; text-transform: uppercase; letter-spacing: 0.08em; clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); box-shadow: var(--cien-neon-mocny); white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 767px) {
-  .karta-prosba { grid-template-columns: 1fr; padding: 0.7rem 0.9rem; }
-  .karta-przyciski { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
-  .przyciski-gieldy .btn-gielda { min-width: 150px; font-size: 0.75rem; min-height: 44px; }
-  .dlg-zamiana-baner { padding: 0.7rem 1rem; }
-  .dlg-zamiana-tytul { font-size: 1rem; }
-  .kal-gielda-dzien { min-height: 70px; font-size: 0.65rem; }
-}
-.btn-ghost {
-  background: transparent;
-  border-color: var(--c-srebro6);
-  color: var(--c-srebro5);
-}
-.btn-ghost:hover {
-  color: var(--c-srebro);
-  border-color: var(--c-srebro3);
-}
-.btn-glowny {
-  background: linear-gradient(180deg, var(--c-czerwien-gl), var(--c-czerwien));
-  border-color: var(--c-czerwien);
-  color: var(--c-srebro);
-}
-.btn-glowny:hover {
-  box-shadow: var(--cien-neon-mocny);
-  filter: brightness(1.2);
-}
-  );
-  border-bottom: 1px solid var(--c-czerwien);
-}
-.baner-czesc.czerwony {
-  color: var(--c-neon);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
   background: var(--c-czerwien);
-  padding: 0.2rem 0.6rem;
-  clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% 100%, 0% 100%);
+  color: var(--c-srebro);
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--c-neon);
+  box-shadow: var(--cien-neon);
+  clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala));
   margin-right: 0.5rem;
 }
-.baner-czesc.srebrny {
-  color: var(--c-srebro);
-  background: var(--c-panele2);
-  padding: 0.2rem 0.6rem;
-  clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% 100%, 0% 100%);
-}
-.okno-zawartosc { padding: 1rem; }
-.okno::after {
-  content: "";
-  position: absolute;
-  top: 0; left: 0;
-  width: 20px; height: 20px;
-  border-top: 2px solid var(--c-srebro3);
-  border-left: 2px solid var(--c-srebro3);
-  pointer-events: none;
-  z-index: 2;
-}
-.okno[data-rog-prawy="1"]::after {
-  top: auto; left: auto;
-  bottom: 0; right: 0;
-  border-top: none; border-left: none;
-  border-bottom: 2px solid var(--c-srebro3);
-  border-right: 2px solid var(--c-srebro3);
-}
-.okno .kropki {
-  position: absolute;
-  top: var(--fazka-mala);
-  right: var(--fazka-mala);
-  display: flex;
-  gap: 6px;
-  z-index: 3;
-}
-.kropki span {
-  width: 8px; height: 8px;
-  background: var(--c-neon);
-  border-radius: 50%;
-  box-shadow: var(--cien-neon);
-}
 
-/* ==========================================================================
-   KALENDARZ GŁÓWNY (SPEC pkt 3) — wyłącznie paleta Red Plasma
-   ========================================================================== */
-.kalendarz-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  grid-auto-rows: 110px;
-  gap: 4px;
-  width: 100%;
-  margin: 0.5rem 0;
-}
-.komorka-dnia {
-  position: relative;
-  background: rgba(158, 164, 189, 0.06);
-  border: 1px solid var(--c-srebro6);
-  border-radius: var(--fazka-mala);
-  display: flex;
-  flex-direction: column;
-  padding: 0.28rem 0.22rem;
-  gap: 0.06rem;
-  overflow: hidden;
-  cursor: pointer;
-  transition: background var(--t-przejscie), border-color var(--t-przejscie), box-shadow var(--t-przejscie);
-}
-.komorka-dnia.empty {
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: default;
-}
-.numer-dnia {
-  position: absolute;
-  top: 0.18rem; left: 0.18rem;
-  font-family: 'Orbitron', system-ui;
-  font-weight: 900;
-  font-size: 0.62rem;
-  line-height: 1;
-  pointer-events: none;
-}
-.dzien-etykieta {
-  font-family: 'Orbitron', system-ui;
-  font-weight: 700;
-  font-size: 0.62rem;
-  text-align: center;
-  padding: 0.2rem 0;
-  border-bottom: 1px solid var(--c-srebro6);
-  pointer-events: none;
-}
-
-/* ----- kolory dni ----- */
-.komorka-dnia.dzien-zwykly { background: rgba(158, 164, 189, 0.06); }
-.komorka-dnia.dzien-sobota { background: rgba(158, 164, 189, 0.16); }
-.dzien-etykieta.sobota { color: rgba(158, 164, 189, 0.9); }
-.numer-dnia.sobota { color: rgba(158, 164, 189, 0.85); }
-.komorka-dnia.dzien-niedziela,
-.komorka-dnia.dzien-swieto { background: rgba(216, 19, 47, 0.20); border-color: rgba(216, 19, 47, 0.35); }
-.dzien-etykieta.niedziela,
-.dzien-etykieta.swieto { color: var(--c-neon); }
-.numer-dnia.niedziela,
-.numer-dnia.swieto { color: var(--c-neon); }
-.komorka-dnia.dzisiaj { box-shadow: 0 0 0 2px var(--c-neon) inset; }
-
-.skrot-osoby {
-  font-family: 'Orbitron', system-ui;
-  font-weight: 900;
-  font-size: 0.62rem;
-  color: var(--c-srebro5);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.pilulka-kod {
-  flex: 1;
-  font-family: 'Orbitron', system-ui;
-  font-weight: 900;
-  font-size: 0.66rem;
-  text-align: center;
-  line-height: 1;
-  border-radius: var(--fazka-mala);
-  border: 1px solid transparent;
-  pointer-events: none;
-  user-select: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  position: relative;
-  z-index: 2;
-}
-.pilulka-kod.N  { background: var(--c-czerwien-jask); color: #050203; }
-.pilulka-kod.D  { background: var(--c-czerwien-gl); color: #f4f6fb; }
-.pilulka-kod.Z  { background: var(--c-czerwien); color: #f4f6fb; }
-.pilulka-kod.X  { background: #0a0406; color: #f4f6fb; border: 1px solid var(--c-srebro6); }
-.pilulka-kod.U  { background: #3a3f55; color: #f4f6fb; border: 1px solid var(--c-srebro4); }
-.pilulka-kod.CH { background: #d8132f; color: #f4f6fb; border: 1px solid #f4f6fb; }
-.pilulka-kod.wlasny {
-  box-shadow: 0 0 8px rgba(255, 31, 61, 0.5);
-  cursor: pointer;
-  transition: transform var(--t-przycisk), box-shadow var(--t-przycisk);
-}
-.pilulka-kod.wlasny:active { transform: scale(0.96); }
-.komorka-dnia.wlasny-dzien::after {
-  content: "";
-  position: absolute;
-  top: 0; bottom: 0; right: 0; width: 3px;
-  background: var(--c-neon);
-  border-top-right-radius: var(--fazka-mala);
-  border-bottom-right-radius: var(--fazka-mala);
-}
-
-/* OKNO DNIA */
-.okno-dzien {
-  width: min(640px, 92vw);
-  max-height: 82vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.okno-dzien .okno-zawartosc {
-  overflow-y: auto;
-  flex: 1;
-  padding: 0.9rem;
-}
-.lista-osoba {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.45rem 0.6rem;
-  background: var(--c-panele);
-  border: 1px solid var(--c-srebro6);
-  border-radius: var(--fazka-mala);
-}
-.lista-osoba.wlasna {
-  border-color: var(--c-neon);
-  background: var(--c-panele2);
-}
-.lista-osoba .skrot {
-  font-family: 'Orbitron', system-ui;
-  font-weight: 900;
-  font-size: 0.8rem;
-  min-width: 28px;
-  text-align: center;
-  color: var(--c-srebro);
-}
-.lista-osoba .kod {
-  font-family: 'Orbitron', system-ui;
-  font-weight: 700;
-  font-size: 0.75rem;
-  color: var(--c-srebro3);
-  flex: 1;
-}
-.lista-osoba.wlasna .kod { color: var(--c-neon); }
-.lista-osoba.tylko-odczytu { opacity: 0.62; }
-.lista-osoba.tylko-odczytu .kod { color: var(--c-srebro5); cursor: not-allowed; }
-
-.prosba-zamiana {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
-  background: rgba(216, 19, 47, 0.10);
-  border: 1px solid rgba(216, 19, 47, 0.30);
-  border-radius: var(--fazka-mala);
-  font-size: 0.75rem;
-  color: var(--c-srebro3);
-}
-.prosba-zamiana .etykieta {
-  font-family: 'Orbitron', system-ui;
-  font-weight: 900;
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--c-neon);
-}
-
-/* PALETA KODÓW */
-.paleta-kodow { width: min(520px, 90vw); }
-.paleta-kodow .okno-zawartosc { overflow-y: auto; max-height: 60vh; }
-.pilulka-paleta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.7rem;
-  background: var(--c-panele);
-  border: 1px solid var(--c-srebro6);
-  border-radius: var(--fazka-mala);
-  cursor: pointer;
-  font-family: 'Orbitron', system-ui;
-  font-weight: 900;
-  font-size: 0.75rem;
-  color: var(--c-srebro);
-  text-transform: uppercase;
-  transition: background var(--t-przycisk), border-color var(--t-przycisk), box-shadow var(--t-przycisk);
-}
-.pilulka-paleta:hover { background: var(--c-panele2); border-color: var(--c-neon); box-shadow: var(--cien-neon); }
-.pilulka-paleta .znak { font-size: 0.85rem; }
-.pilulka-paleta.aktywna { background: var(--c-neon); color: #050203; border-color: var(--c-neon); box-shadow: var(--cien-neon-mocny); }
-
-/* ==========================================================================
-   DRUK — miesięczny blankiet, A4 poziome, wyłącznie paleta Red Plasma
-   ========================================================================== */
-@page { size: A4 landscape; margin: 10mm; }
-
-@media print {
-  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  html, body { background: #f4f6fb !important; color: #050203 !important; font-family: "Exo 2", system-ui, sans-serif; font-size: 9pt; line-height: 1.3; overflow: visible; height: auto; margin: 0; padding: 0; }
-  #tlo, .tlo-warstwa, .tlo-wstepki, .tlo-poswiaty, .tlo-winieta, #pasek-info, #baner, #nawigacja, #sekcja-zamiana, #stopka, .pasek-narzedzi, #zakladki-warianty, #pasek-akceptacji, .blok-godziny-naglowek, #okno-dzien, #paleta-kodow, dialog, .toast, #toasty, #dlg-podglad, #dlg-tozsamosc, #dlg-zamiana { display: none !important; }
-  #wydruk-naglowek, #wydruk-legenda { display: block !important; }
-  #okno-glowne { display: block !important; background: #f4f6fb !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0 !important; padding: 0 !important; }
-  #okno-glowne .okno-zawartosc { padding: 0 !important; background: transparent !important; }
-  #kalendarz-container { display: block !important; background: #f4f6fb !important; border: none !important; box-shadow: none !important; clip-path: none !important; margin: 0.5rem 0 !important; padding: 0 !important; page-break-inside: avoid; }
-  .kalendarz-grid { grid-auto-rows: 90px; gap: 3px; width: 100%; margin: 0.5rem 0; }
-  .komorka-dnia { border: 1px solid #050203 !important; background: #f4f6fb !important; color: #050203 !important; border-radius: 0 !important; overflow: visible; }
-  .komorka-dnia.empty { border: 1px solid transparent !important; }
-  .komorka-dnia.dzien-sobota { background: #c9cde0 !important; }
-  .dzien-etykieta.sobota { color: #6c7290 !important; }
-  .numer-dnia.sobota { color: #6c7290 !important; }
-  .komorka-dnia.dzien-niedziela, .komorka-dnia.dzien-swieto { background: #9ea4bd !important; border: 1.4px solid #050203 !important; }
-  .dzien-etykieta.niedziela, .dzien-etykieta.swieto { color: #050203 !important; }
-  .numer-dnia.niedziela, .numer-dnia.swieto { color: #050203 !important; }
-  .komorka-dnia.dzisiaj { box-shadow: none !important; outline: 1.4px solid #050203 !important; }
-  .numer-dnia { color: #050203 !important; font-weight: 900; }
-  .dzien-etykieta { color: #050203 !important; border-bottom: 1px solid #050203 !important; font-weight: 900; }
-  .skrot-osoby { color: #050203 !important; font-weight: 900; }
-  .pilulka-kod { border: 1px solid #050203 !important; color: #050203 !important; background: transparent !important; font-weight: 900; }
-  .pilulka-kod.D { background: #c9cde0 !important; }
-  .pilulka-kod.N { background: #050203 !important; color: #f4f6fb !important; }
-  .pilulka-kod.Z { background: #9ea4bd !important; color: #f4f6fb !important; }
-  .pilulka-kod.Z8 { background: #9ea4bd !important; color: #f4f6fb !important; }
-  .pilulka-kod.Z9 { background: #9ea4bd !important; color: #f4f6fb !important; }
-  .pilulka-kod.X { background: #6c7290 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
-  .pilulka-kod.U { background: #3a3f55 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
-  .pilulka-kod.CH { background: #6c7290 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; }
-  .pilulka-kod.wlasny { box-shadow: none !important; }
-  .komorka-dnia.wlasny-dzien::after { display: none !important; }
-  .okno-dzien, .paleta-kodow { display: none !important; }
-  #wydruk-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 0.15em; color: #050203 !important; margin-bottom: 0.15rem; border-bottom: 2px solid #050203; padding-bottom: 0.25rem; }
-  #wydruk-data { font-size: 0.8rem; color: #050203 !important; margin-bottom: 0.75rem; font-family: "Orbitron", system-ui; font-weight: 700; text-transform: uppercase; }
-  #wydruk-legenda { margin-top: 0.75rem; page-break-inside: avoid; }
-  .wydruk-legenda-tytul { font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.15em; color: #050203 !important; margin-bottom: 0.4rem; border-bottom: 1px solid #050203; padding-bottom: 0.2rem; }
-  .wydruk-legenda-wiersz { display: flex; gap: 1.5rem; margin-bottom: 0.3rem; font-size: 0.8rem; color: #050203 !important; }
-  .kod-wydruk { display: inline-block; min-width: 28px; height: 22px; line-height: 22px; text-align: center; border: 1px solid #050203; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.85rem; text-transform: uppercase; margin-right: 0.4rem; color: #050203 !important; }
-  .kod-wydruk.D { background: #c9cde0; }
-  .kod-wydruk.N { background: #050203; color: #f4f6fb !important; }
-  .kod-wydruk.Z8H { background: #9ea4bd; color: #f4f6fb !important; }
-  .kod-wydruk.Z8 { background: #9ea4bd; color: #f4f6fb !important; }
-  .kod-wydruk.Z9 { background: #9ea4bd; color: #f4f6fb !important; }
-  .kod-wydruk.X { background: #6c7290; color: #f4f6fb !important; }
-  .kod-wydruk.U { background: #3a3f55; color: #050203 !important; }
-  .kod-wydruk.CH { background: #6c7290; color: #f4f6fb !important; }
-  .blok-godziny { display: block !important; margin-top: 1rem !important; page-break-inside: avoid; background: #f4f6fb !important; border: none !important; box-shadow: none !important; clip-path: none !important; }
-  .blok-godziny-naglowek { display: block !important; background: #050203 !important; color: #f4f6fb !important; border: none !important; clip-path: none !important; padding: 0.4rem 0.6rem !important; }
-  .blok-godziny-naglowek .btn, .blok-godziny-naglowek span#blok-godziny-strzalka { display: none !important; }
-  .blok-godziny-zawartosc { display: block !important; border: 1px solid #050203 !important; border-top: none !important; padding: 0.5rem !important; background: #f4f6fb !important; }
-  .blok-godziny-zawartosc table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
-  .blok-godziny-zawartosc th { background: #050203 !important; color: #f4f6fb !important; border: 1px solid #050203 !important; padding: 0.35rem 0.4rem; text-align: right; font-weight: 900; text-transform: uppercase; font-size: 0.7rem; }
-  .blok-godziny-zawartosc th:first-child { text-align: left; }
-  .blok-godziny-zawartosc td { border: 1px solid #050203 !important; padding: 0.35rem 0.4rem; color: #050203 !important; background: #f4f6fb !important; }
-  .blok-godziny-zawartosc td:first-child { text-align: left; font-weight: 700; }
-  .blok-godziny-zawartosc tr:nth-child(even) td { background: #e9ecf5 !important; }
-  .btn, .btn-ghost, .btn-glowny { display: none !important; }
-  .komorka-dnia { page-break-inside: avoid; }
-}

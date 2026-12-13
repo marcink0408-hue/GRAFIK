@@ -16,13 +16,18 @@
     <!-- ===== PASEK INFORMACYJNY (góra) ===== -->
     <div id="pasek-info">
       <div class="pasek-info-lewa">GRAFIK</div>
-      <div class="pasek-info-srodkowe" id="pasek-info-srodkowe">— · — · —</div>
+      <div class="pasek-info-srodkowe" id="pasek-info-srodkowe">
+        <span class="status-tag" id="status-tag">● DEMO</span>
+        <span id="pasek-info-srodkowe-text">— · — · —</span>
+      </div>
       <div class="pasek-info-prawa" id="pasek-info-data">—</div>
+      <div class="kropki" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
 
     <!-- ===== BANER ===== -->
     <header id="baner">
-      <div class="baner-czesc czerwony">
+      <div class="baner-czesc czerwony" style="display:flex;flex-direction:column;gap:0.25rem;">
+        <div class="szewkon-duzy" aria-hidden="true">»</div>
         <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.18em; font-size:0.75rem; color:var(--c-srebro4);">SYSTEM GRAFIKÓW ZMIANOWYCH</div>
         <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.2em; font-size:2rem; color:var(--c-srebro); text-shadow: 0 0 10px var(--c-czerwien), 0 0 20px var(--c-czerwien);">GRAFIK ZMIAN</div>
       </div>
@@ -42,10 +47,17 @@
     </header>
     <!-- ===== GŁÓWNE OKNO ===== -->
     <section id="okno-glowne" class="okno">
-      <div class="okno-zawartosc" style="padding:0.75rem 1rem;">
+      <div class="okno-zawartosc" style="padding:0.75rem 1rem; display:flex; flex-direction:column; gap:0.75rem;">
 
-        <!-- Pasek narzędzi -->
-        <div class="pasek-narzedzi" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem; align-items:center;">
+        <!-- RAMKA STEROWANIE -->
+        <div class="okno ramka-sterowanie">
+          <div class="okno-tytul">
+            <div class="baner-czesc czerwony">STEROWANIE</div>
+            <div class="baner-czesc srebrny">PANEL STEROWANIA</div>
+          </div>
+          <div class="okno-zawartosc" style="padding:0.75rem;">
+            <!-- Pasek narzędzi -->
+            <div class="pasek-narzedzi" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem; align-items:center;">
           <button id="btn-zapisz-wlasne" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">ZAPISZ MOJE DNI</button>
           <button id="btn-przelicz" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">PRZELICZ GRAFIK</button>
           <button id="btn-drukuj" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">DRUKUJ / PDF</button>
@@ -57,10 +69,31 @@
           <button class="btn btn-ghost zakladka-wariant" data-wariant="2na2">2/2</button>
           <button class="btn btn-ghost zakladka-wariant" data-wariant="hybryda">HYBRYDA</button>
           <button id="btn-pokaz-roznice" class="btn btn-glowny" style="font-size:0.8rem;">POKAŻ RÓŻNICE</button>
+            </div>
+          </div>
         </div>
 
-        <!-- KALENDARZ GŁÓWNY (SPEC pkt 3) -->
-        <section id="kalendarz-container" class="okno" style="display:none;">
+        <!-- RAMKA WARIANTY -->
+        <div class="okno ramka-wariany">
+          <div class="okno-tytul">
+            <div class="baner-czesc czerwony">WARIANTY</div>
+            <div class="baner-czesc srebrny">AKCEPTACJA PROPOZYCJI</div>
+          </div>
+          <div class="okno-zawartosc" style="padding:0.75rem;">
+            <!-- Pasek akceptacji 5/5 (gdy trwa propozycja) -->
+            <div id="pasek-akceptacji" style="margin-top:0.5rem;" hidden></div>
+          </div>
+        </div>
+
+        <!-- RAMKA KALENDARZ -->
+        <div class="okno ramka-kalendarz">
+          <div class="okno-tytul">
+            <div class="baner-czesc czerwony">KALENDARZ</div>
+            <div class="baner-czesc srebrny">GRAFIK ZMIAN · 7 KOLUMN PN–ND</div>
+          </div>
+          <div class="okno-zawartosc" style="padding:0.75rem;">
+            <!-- KALENDARZ GŁÓWNY (SPEC pkt 3) -->
+            <section id="kalendarz-container" class="okno" style="display:none;">
             <div class="kalendarz-pasek" style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.5rem 0.75rem; border-bottom:1px solid var(--c-srebro6);">
                 <div style="display:flex; align-items:center; gap:0.5rem;">
                     <button id="btn-miesiac-prev" class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:1.2rem;">‹</button>
@@ -71,36 +104,20 @@
             </div>
             <div id="kalendarz-grid" class="kalendarz-grid"></div>
         </section>
+          </div>
+        </div>
 
-        <!-- OKNO DNIA (SPEC pkt 3) -->
-        <dialog id="okno-dzien" class="okno okno-dzien">
-            <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
-                <div id="okno-dzien-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1.1rem; color:var(--c-neon);"></div>
-            </div>
-            <div class="okno-zawartosc" style="padding:0.9rem;">
-                <div id="okno-dzien-osoby" style="display:flex; flex-direction:column; gap:0.45rem;"></div>
-                <div id="okno-dzien-prosby" style="margin-top:0.75rem; padding-top:0.5rem; border-top:1px solid var(--c-srebro6);"></div>
-                <div style="margin-top:0.6rem; text-align:right;">
-                    <button id="btn-zamknij-okno-dzien" class="btn btn-ghost" style="font-size:0.8rem;">ZAMKNIJ</button>
-                </div>
-            </div>
-        </dialog>
+        <!-- RAMKA GODZINY -->
+        <div class="okno ramka-godziny">
+          <div class="okno-tytul">
+            <div class="baner-czesc czerwony">GODZINY</div>
+            <div class="baner-czesc srebrny">TABELA SUM ZMIAN</div>
+          </div>
+          <div class="okno-zawartosc" style="padding:0.75rem;">
+            <!-- Zwijany blok GODZINY -->
+            <div class="blok-godziny" style="margin-top:1rem;" hidden>
 
-        <!-- PALETA KODÓW (SPEC pkt 3) -->
-        <dialog id="paleta-kodow" class="okno paleta-kodow">
-            <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
-                <div id="paleta-kodow-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1rem; color:var(--c-srebro);">Wybierz kod</div>
-            </div>
-            <div class="okno-zawartosc" style="padding:0.9rem;">
-                <div id="paleta-kodow-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.5rem;"></div>
-                <div style="margin-top:0.6rem; text-align:right;">
-                    <button id="btn-zamknij-palete" class="btn btn-ghost" style="font-size:0.8rem;">ANULUJ</button>
-                </div>
-            </div>
-        </dialog>
-
-        <!-- Pasek akceptacji 5/5 (gdy trwa propozycja) -->
-        <div id="pasek-akceptacji" style="margin-top:0.5rem;" hidden></div>
+        <!-- dialogi okno-dzien / paleta-kodow przeniesione za sekcję zamiana -->
 
         <!-- Zwijany blok GODZINY -->
         <div class="blok-godziny" style="margin-top:1rem;" hidden>
@@ -125,6 +142,7 @@
           </div>
         </div>
       </div>
+    </div>
     </section>
 
     <!-- ===== ELEMENTY TYLKO DO DRUKU (ukryte na ekranie) ===== -->
@@ -166,6 +184,33 @@
       </div>
       <div class="listaprosb" id="listaprosb-gielda"></div>
     </section>
+
+    <!-- OKNO DNIA (SPEC pkt 3) -->
+    <dialog id="okno-dzien" class="okno okno-dzien">
+        <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
+            <div id="okno-dzien-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1.1rem; color:var(--c-neon);"></div>
+        </div>
+        <div class="okno-zawartosc" style="padding:0.9rem;">
+            <div id="okno-dzien-osoby" style="display:flex; flex-direction:column; gap:0.45rem;"></div>
+            <div id="okno-dzien-prosby" style="margin-top:0.75rem; padding-top:0.5rem; border-top:1px solid var(--c-srebro6);"></div>
+            <div style="margin-top:0.6rem; text-align:right;">
+                <button id="btn-zamknij-okno-dzien" class="btn btn-ghost" style="font-size:0.8rem;">ZAMKNIJ</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- PALETA KODÓW (SPEC pkt 3) -->
+    <dialog id="paleta-kodow" class="okno paleta-kodow">
+        <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
+            <div id="paleta-kodow-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1rem; color:var(--c-srebro);">Wybierz kod</div>
+        </div>
+        <div class="okno-zawartosc" style="padding:0.9rem;">
+            <div id="paleta-kodow-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.5rem;"></div>
+            <div style="margin-top:0.6rem; text-align:right;">
+                <button id="btn-zamknij-palete" class="btn btn-ghost" style="font-size:0.8rem;">ANULUJ</button>
+            </div>
+        </div>
+    </dialog>
 
     <!-- ===== DIALOG GIEŁDY — PEŁNOEKRANOWY ===== -->
     <dialog id="dlg-zamiana"></dialog>
