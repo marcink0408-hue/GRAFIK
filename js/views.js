@@ -2,6 +2,7 @@
 import { renderSiatka } from "./grid.js";
 import { renderKalendarz } from "./calendar.js";
 import { renderMojeDni } from "./edycja.js";
+import { renderujWidokZmiana } from "./przeplyw.js";
 import { PRACOWNICY, KODY } from "./config.js";
 
 export function renderWidok(kontener, typ, dane, wersja = null, opcjeDodatkowe = {}) {
@@ -39,6 +40,8 @@ export function renderWidok(kontener, typ, dane, wersja = null, opcjeDodatkowe =
     renderKalendarzWidok(kontener, dane, opcjeDodatkowe);
   } else if (typ === "moje-dni") {
     renderMojeDni(kontener, dane, opcjeDodatkowe);
+  } else if (typ === "zmiana") {
+    renderujWidokZmiana(kontener, dane, opcjeDodatkowe);
   } else if (typ == "godziny") {
     renderGodzinyWidok(kontener, dane);
   } else {

@@ -10,6 +10,7 @@ import { nazwaMiesiaca, przesunMiesiac, kluczDnia, formatDaty } from "./util.js"
 import { renderWidok } from "./views.js";
 import { kodyZGrafiku } from "./walidacja.js";
 import * as edycjaMod from "./edycja.js";
+import * as przeplywMod from "./przeplyw.js";
 
 const el = {
   banerDemo: document.getElementById("baner-demo"),
@@ -72,6 +73,15 @@ function renderujEtap() {
     if (i < segs.length - 1) html += `<span class="szewkon">››</span>`;
   });
   el.stepper.innerHTML = html;
+
+  const s2 = pobierz();
+  if (s2.dane && s2.dane.etap === "propozycja") {
+    renderujBanerPropozycja();
+    renderujPasekAkceptacji();
+  }
+  if (s2.dane && s2.dane.etap === "opublikowany") {
+    renderujWstegaZatwierdzenia();
+  }
 }
 
 function renderujSloty() {
@@ -239,27 +249,11 @@ async function zmienMiesiac(nowyMiesiac) {
 function inicjalizujPrzyciskiGlowne() {
   if (el.btnPrzelicz) {
     el.btnPrzelicz.addEventListener("click", async () => {
-      const s = pobierz();
-      if (!s.tozsamosc) {
-        wybierzTozsamosc();
-        return;
-      }
-      const pot = await potwierdz("PRZELICZ GRAFIK", "To utworzy nową propozycję grafiku z dwoma wariantami i zeruje dotychczasowe zatwierdzenia. Czy chcesz kontynuować?");
-      if (!pot) return;
-
-      await zrobPrzyciskLadowanie(el.btnPrzelicz, async () => {
-        try {
-          const wynik = await _aktywnyModul().wolajFunkcje({
-            miesiac: s.miesiac,
-            kto: s.tozsamosc,
-            typ: "generuj"
-          });
-          toast("ok", wynik.komunikat || "Przeliczanie zakończone");
-          renderujSloty();
-        } catch (err) {
-          throw err;
-        }
-      });
+      await przeplywMod.przeliczGrafik();
+      renderujBanerPropozycja();
+      renderujPasekAkceptacji();
+      renderujSloty();
+      renderujWidok();
     });
   }
 
