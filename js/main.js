@@ -13,6 +13,7 @@ import { inicjujKalendarz, renderuj as renderujKalendarz } from "./calendar.js";
 import * as edycjaMod from "./edycja.js";
 import * as przeplywMod from "./przeplyw.js";
 import * as widokiDodatkoweMod from "./widoki-dodatkowe.js";
+import * as gieldaMod from "./gielda.js";
 
 const el = {
   pasekInfoSrodkowe: document.getElementById("pasek-info-srodkowe"),
@@ -37,7 +38,7 @@ const el = {
   blokGodzinyZawartosc: document.getElementById("blok-godziny-zawartosc"),
   blokGodzinyStrzalka: document.getElementById("blok-godziny-strzalka"),
   sekcjaZamiana: document.getElementById("sekcja-zamiana"),
-  sekcjaZamianaTresc: document.getElementById("sekcja-zamiana-tresc"),
+  btnGielda: document.getElementById("btn-gielda"),
   stopka: document.getElementById("stopka"),
   dlgPodglad: document.getElementById("dlg-podglad"),
   dlgTozsamosc: document.getElementById("dlg-tozsamosc")
@@ -302,6 +303,22 @@ function inicjalizujNawigacja() {
 
     widokiDodatkoweMod.renderArchiwum(el.kalendarzContainer, pobierz().dane || {});
   });
+
+  el.btnGielda.addEventListener("click", () => {
+    widokArchiwumAktywny = false;
+    el.btnGielda.classList.add("aktywny");
+    el.btnGrafiki.classList.remove("aktywny");
+    el.btnArchiwum.classList.remove("aktywny");
+
+    document.getElementById("kalendarz-container")?.classList.add("hidden");
+    document.getElementById("okno-dzien")?.close();
+
+    if (el.sekcjaZamiana) el.sekcjaZamiana.hidden = false;
+    if (el.blokGodziny) el.blokGodziny.hidden = true;
+
+    renderujPasekInfo();
+    gieldaMod.renderujGielda(el.sekcjaZamiana, "aktualny");
+  });
 }
 
 function inicjalizujPrzyciskiGlowne() {
@@ -346,6 +363,7 @@ async function init() {
     inicjalizujBaner();
     inicjalizujNawigacja();
     inicjalizujPrzyciskiGlowne();
+    gieldaMod.inicjalizujObsługęGiełdy();
     inicjalizujTozsamosc();
 
     widokiDodatkoweMod.inicjalizujDrukowanie();

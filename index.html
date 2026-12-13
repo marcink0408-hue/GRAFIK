@@ -128,18 +128,27 @@
     <!-- ===== NAWIGACJA ===== -->
     <nav id="nawigacja" style="display:flex; gap:0.5rem; justify-content:center; margin:0.75rem 0;">
       <button id="btn-grafiki" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">GRAFIKI</button>
+      <button id="btn-gielda" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">GIEŁDA</button>
       <button id="btn-archiwum" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">ARCHIWUM</button>
     </nav>
 
     <!-- ===== SEKCJA POTRZEBNA ZAMIANA ===== -->
     <section id="sekcja-zamiana" class="okno" style="margin:0 1rem 1rem 1rem;" hidden>
-      <div class="okno-tytul" style="padding:0.5rem 0.75rem;">
-        <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1rem; color:var(--c-neon);">POTRZEBNA ZAMIANA</div>
+      <div class="baner-zamiana">
+        <div class="baner-naglowek">
+          <div class="baner-tytul">POTRZEBNA ZAMIANA</div>
+          <div class="baner-podpis" id="baner-zamiana-podpis">Wybierz miesiąc</div>
+        </div>
       </div>
-      <div class="okno-zawartosc" style="padding:0.75rem;">
-        <div id="sekcja-zamiana-tresc" style="color:var(--c-srebro); font-size:0.9rem; font-family:'Orbitron',system-ui;"></div>
+      <div class="przyciski-gieldy">
+        <button id="btn-gielda-aktualny" class="btn-gielda aktywny">POTRZEBNA ZMIANA — AKTUALNY MIESIĄC</button>
+        <button id="btn-gielda-przyszly" class="btn-gielda">POTRZEBNA ZMIANA — PRZYSZŁY MIESIĄC</button>
       </div>
+      <div class="listaprosb" id="listaprosb-gielda"></div>
     </section>
+
+    <!-- ===== DIALOG GIEŁDY — PEŁNOEKRANOWY ===== -->
+    <dialog id="dlg-zamiana"></dialog>
 
     <!-- ===== STOPKA ===== -->
     <footer id="stopka" style="text-align:center; padding:0.5rem; font-size:11px; font-family:'Orbitron',system-ui; text-transform:uppercase; letter-spacing:0.1em; color:var(--c-srebro5); border-top:1px solid var(--c-srebro6);">

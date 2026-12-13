@@ -262,3 +262,118 @@ export async function wolajFunkcje(payload) {
 export function polaczono() {
   return true;
 }
+
+// ============================================================================
+// GIEŁDA ZAMIAN — tryb demo (pkt 12)
+// ============================================================================
+
+const STORAGE_GIELDA = "grafik_gielda_";
+
+function _gieldaOdczytaj(miesiac) {
+  try {
+    const raw = localStorage.getItem(STORAGE_GIELDA + miesiac);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+function _gieldaZapisz(miesiac, lista) {
+  try { localStorage.setItem(STORAGE_GIELDA + miesiac, JSON.stringify(lista)); } catch (e) {}
+}
+
+export async function odczytajGielda(miesiac) {
+  try {
+    const dane = _gieldaOdczytaj(miesiac);
+    const lista = (dane && dane.gielda) ? Object.entries(dane.gielda).map(([id, v]) => ({ id, ...v })) : [];
+    return lista.sort((a, b) => (b.utworzono || 0) - (a.utworzono || 0));
+  } catch (err) {
+    throw new Error("Odczyt giełdy nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
+export async function zapiszProśba(miesiac, dane) {
+  try {
+    const teraz = Date.now();
+    const wpis = { ...dane, utworzono: teraz, stan: "oczekuje", glosy: {}, przyjal: null, przyjeto: null, blad: null };
+    const daneMies = _gieldaOdczytaj(miesiac) || {};
+    daneMies.gielda = daneMies.gielda || {};
+    const id = "push_" + teraz + "_" + Math.floor(Math.random() * 10000);
+    wpis.id = id;
+    daneMies.gielda[id] = wpis;
+    _gieldaZapisz(miesiac, daneMies);
+    return { ok: true, id };
+  } catch (err) {
+    throw new Error("Zapis prośby nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
+export async function oddajGlos(miesiac, prosbaId, idOsoby, decyzja) {
+  try {
+    const daneMies = _gieldaOdczytaj(miesiac) || {};
+    daneMies.gielda = daneMies.gielda || {};
+    const p = daneMies.gielda[prosbaId];
+    if (!p) throw new Error("Prośba nie znaleziona");
+    if (p.glosy && p.glosy[idOsoby]) return { ok: true, stan: p.stan, przyjal: p.przyjal, przyjeto: p.przyjeto };
+
+    const teraz = Date.now();
+    const glosy = { ...(p.glosy || {}) };
+    glosy[idOsoby] = { decyzja, kiedy: teraz };
+
+    let nowyStan = p.stan;
+    let przyjalId = p.przyjal;
+    let przyjetoTs = p.przyjeto;
+    const inneOsoby = PRACOWNICY.filter(x => x.id !== p.autor);
+
+    if (decyzja === "przyjmuje") {
+      if (!przyjalId) { przyjalId = idOsoby; przyjetoTs = teraz; nowyStan = "przyjeta"; }
+    } else if (decyzja === "odrzuca") {
+      const odrzucili = Object.values(glosy).filter(g => g.decyzja === "odrzuca").length;
+      if (odrzucili >= inneOsoby.length) nowyStan = "odrzucona";
+    }
+
+    p.glosy = glosy; p.stan = nowyStan; p.przyjal = przyjalId; p.przyjeto = przyjetoTs;
+    daneMies.gielda[prosbaId] = p;
+    _gieldaZapisz(miesiac, daneMies);
+
+    return { ok: true, stan: nowyStan, przyjal: przyjalId, przyjeto: przyjetoTs };
+  } catch (err) {
+    throw new Error("Głos nie został oddany: " + (err && err.message ? err.message : err));
+  }
+}
+
+export async function wycofajProśba(miesiac, prosbaId, idAutora) {
+  try {
+    const daneMies = _gieldaOdczytaj(miesiac) || {};
+    daneMies.gielda = daneMies.gielda || {};
+    const p = daneMies.gielda[prosbaId];
+    if (!p) throw new Error("Prośba nie znaleziona");
+    if (p.autor !== idAutora) throw new Error("Tylko autor może wycofać prośbę");
+    if (p.stan !== "oczekuje") throw new Error("Można wycofać tylko prośbę oczekującą");
+    p.stan = "wycofana";
+    daneMies.gielda[prosbaId] = p;
+    _gieldaZapisz(miesiac, daneMies);
+
+    const dane = _odczytaj(miesiac) || {};
+    dane.dziennik = dane.dziennik || {};
+    const id = "push_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+    dane.dziennik[id] = { kto: idAutora, akcja: "wycofaj_zamiane", opis: "Wycofano prośbę zamiany", kiedy: Date.now() };
+    _zapisz(miesiac, dane);
+
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Wycofanie nie powiodło się: " + (err && err.message ? err.message : err));
+  }
+}
+
+export async function oznaczaBlad(miesiac, prosbaId, blad) {
+  try {
+    const daneMies = _gieldaOdczytaj(miesiac) || {};
+    daneMies.gielda = daneMies.gielda || {};
+    const p = daneMies.gielda[prosbaId];
+    if (p) {
+      p.stan = "przyjeta";
+      p.blad = blad || null;
+      daneMies.gielda[prosbaId] = p;
+      _gieldaZapisz(miesiac, daneMies);
+    }
+  } catch (e) {}
+}

@@ -280,3 +280,135 @@ export async function wolajFunkcje(payload) {
 export function polaczono() {
   return _connected;
 }
+
+// ============================================================================
+// GIEŁDA ZAMIAN — operacje na Firebase (pkt 12)
+// ============================================================================
+
+// odczytajGielda(miesiac) -> Promise<tablica>
+export async function odczytajGielda(miesiac) {
+  try {
+    if (!_db || !_firebaseMod) return [];
+    const { ref, get } = _firebaseMod;
+    const snap = await get(ref(_db, "miesiace/" + miesiac + "/gielda"));
+    const raw = snap.val() || {};
+    return Object.entries(raw)
+      .map(([id, v]) => ({ id, ...v }))
+      .sort((a, b) => (b.utworzono || 0) - (a.utworzono || 0));
+  } catch (err) {
+    throw new Error("Odczyt giełdy nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// zapiszProśba(miesiac, dane) -> Promise<{ok, id}>
+export async function zapiszProśba(miesiac, dane) {
+  try {
+    if (!_db || !_firebaseMod) throw new Error("Firebase nie zainicjalizowany");
+    const { ref, push, set } = _firebaseMod;
+    const teraz = Date.now();
+    const wpis = {
+      ...dane,
+      utworzono: teraz,
+      stan: "oczekuje",
+      glosy: {},
+      przyjal: null,
+      przyjeto: null,
+      blad: null
+    };
+    const nowy = push(ref(_db, "miesiace/" + miesiac + "/gielda"));
+    await set(nowy, wpis);
+    return { ok: true, id: nowy.key };
+  } catch (err) {
+    throw new Error("Zapis prośby nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// oddajGlos(miesiac, prosbaId, idOsoby, decyzja) -> Promise<{ok, stan, przyjal?, przyjeto?}>
+// Używa runTransaction (dokładnie raz)
+export async function oddajGlos(miesiac, prosbaId, idOsoby, decyzja) {
+  try {
+    if (!_db || !_firebaseMod) throw new Error("Firebase nie zainicjalizowany");
+    const { ref, runTransaction } = _firebaseMod;
+    const prosbaRef = ref(_db, "miesiace/" + miesiac + "/gielda/" + prosbaId);
+
+    const wynik = await runTransaction(prosbaRef, (p) => {
+      if (!p) return null;
+
+      if (p.glosy && p.glosy[idOsoby]) return p; // już głosował
+
+      const teraz = Date.now();
+      const glosy = { ...(p.glosy || {}) };
+      glosy[idOsoby] = { decyzja, kiedy: teraz };
+
+      let nowyStan = p.stan;
+      let przyjalId = p.przyjal;
+      let przyjetoTs = p.przyjeto;
+      const inneOsoby = PRACOWNICY.filter(x => x.id !== p.autor);
+
+      if (decyzja === "przyjmuje") {
+        if (!przyjalId) {
+          przyjalId = idOsoby;
+          przyjetoTs = teraz;
+          nowyStan = "przyjeta";
+        }
+      } else if (decyzja === "odrzuca") {
+        const odrzucili = Object.values(glosy).filter(g => g.decyzja === "odrzuca").length;
+        if (odrzucili >= inneOsoby.length) {
+          nowyStan = "odrzucona";
+        }
+      }
+
+      p.glosy = glosy;
+      p.stan = nowyStan;
+      p.przyjal = przyjalId;
+      p.przyjeto = przyjetoTs;
+      return p;
+    });
+
+    return {
+      ok: true,
+      stan: wynik.stan,
+      przyjal: wynik.przyjal,
+      przyjeto: wynik.przyjeto
+    };
+  } catch (err) {
+    throw new Error("Głos nie został oddany: " + (err && err.message ? err.message : err));
+  }
+}
+
+// wycofajProśba(miesiac, prosbaId, idAutora) -> Promise<{ok}>
+export async function wycofajProśba(miesiac, prosbaId, idAutora) {
+  try {
+    if (!_db || !_firebaseMod) throw new Error("Firebase nie zainicjalizowany");
+    const { ref, runTransaction } = _firebaseMod;
+    const prosbaRef = ref(_db, "miesiace/" + miesiac + "/gielda/" + prosbaId);
+
+    await runTransaction(prosbaRef, (p) => {
+      if (!p) return null;
+      if (p.autor !== idAutora) return null;
+      if (p.stan !== "oczekuje") return p;
+      p.stan = "wycofana";
+      return p;
+    });
+
+    await wpiszDziennik(miesiac, { kto: idAutora, akcja: "wycofaj_zamiane", opis: "Wycofano prośbę zamiany" });
+
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Wycofanie nie powiodło się: " + (err && err.message ? err.message : err));
+  }
+}
+
+// oznaczaBlad(miesiac, prosbaId, blad) -> Promise<void>
+export async function oznaczaBlad(miesiac, prosbaId, blad) {
+  try {
+    if (!_db || !_firebaseMod) return;
+    const { ref, update } = _firebaseMod;
+    const updates = {};
+    updates["miesiace/" + miesiac + "/gielda/" + prosbaId + "/stan"] = "przyjeta";
+    updates["miesiace/" + miesiac + "/gielda/" + prosbaId + "/blad"] = blad || null;
+    await update(ref(_db), updates);
+  } catch (err) {
+    // ignoruj błędy oznaczania
+  }
+}

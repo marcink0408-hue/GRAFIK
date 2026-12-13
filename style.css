@@ -491,6 +491,33 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+/* GIEŁDA ZAMIAN — sekcja */
+#sekcja-zamiana { margin: 0 1rem 0.75rem 1rem; }
+.baner-zamiana {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.85rem 1rem; background: linear-gradient(135deg, var(--c-panele), var(--c-tlo2));
+  border: 1px solid var(--c-czerwien-gl); box-shadow: var(--cien-neon);
+  clip-path: polygon(var(--fazka-duza) 0%, 100% 0%, 100% calc(100% - var(--fazka-duza)), calc(100% - var(--fazka-duza)) 100%, var(--fazka-duza) 100%, 0% var(--fazka-duza));
+  margin-bottom: 0.75rem;
+}
+.baner-tytul {
+  font-family: "Orbitron", system-ui; font-weight: 900; text-transform: uppercase; letter-spacing: 0.25em;
+  font-size: 1.1rem; color: var(--c-neon); background: linear-gradient(180deg, #7a0a1c, #b3122a);
+  -webkit-background-clip: text; background-clip: text; color: transparent; flex-shrink: 0;
+}
+.baner-podpis { font-size: 0.7rem; color: var(--c-srebro5); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0.15rem; flex-shrink: 0; text-align: right; }
+.przyciski-gieldy { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; justify-content: center; }
+.btn-gielda {
+  flex: 1; min-width: 220px; min-height: 56px; font-family: "Orbitron", system-ui; font-weight: 900;
+  font-size: 0.85rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--c-srebro);
+  background: linear-gradient(180deg, var(--c-panele2), var(--c-panele)); border: 1px solid var(--c-czerwien-gl);
+  box-shadow: var(--cien-neon); clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala));
+  cursor: pointer; transition: transform var(--t-przycisk) ease, box-shadow var(--t-przycisk) ease, filter var(--t-przycisk) ease;
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+}
+.btn-gielda:hover { transform: translateY(-2px); box-shadow: var(--cien-neon-mocny); filter: brightness(1.15); border-color: var(--c-neon); }
+.btn-gielda:active { transform: translateY(0); }
+.btn-gielda.aktywny { background: linear-gradient(180deg, #b3122a, #7a0a1c); border-color: var(--c-neon); color: var(--c-srebro); }
 .zakladka-wariant {
   flex: 1;
   min-width: 80px;
@@ -590,6 +617,49 @@ dialog::backdrop {
 .btn:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px var(--c-neon);
+}
+dialog#dlg-zamiana { position: fixed; inset: 0; z-index: 3000; background: rgba(5,2,3,0.85); backdrop-filter: blur(8px); border: none; padding: 0; display: flex; align-items: stretch; justify-content: stretch; animation: dialogFade 0.3s ease; }
+dialog#dlg-zamiana::backdrop { background: rgba(5,2,3,0.85); backdrop-filter: blur(8px); }
+.dlg-zamiana-okno { position: relative; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; display: flex; flex-direction: column; background: linear-gradient(135deg, var(--c-panele), var(--c-tlo2)); border: 1px solid var(--c-czerwien-gl); box-shadow: var(--cien-neon-mocny); overflow: hidden; clip-path: polygon(var(--fazka-duza) 0%, 100% 0%, 100% calc(100% - var(--fazka-duza)), calc(100% - var(--fazka-duza)) 100%, var(--fazka-duza) 100%, 0% var(--fazka-duza)); }
+.dlg-zamiana-baner { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.2rem; background: linear-gradient(135deg, var(--c-panele2), var(--c-panele)); border-bottom: 1px solid var(--c-czerwien-gl); }
+.dlg-zamiana-tytul { font-family: "Orbitron", system-ui; font-weight: 900; text-transform: uppercase; letter-spacing: 0.2em; font-size: 1.25rem; color: var(--c-neon); background: linear-gradient(180deg, #7a0a1c, #b3122a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dlg-zamiana-naglowek { display: flex; gap: 0.5rem; align-items: center; }
+.btn-zamknij-dialog { min-height: 36px; padding: 0 1rem; font-size: 0.75rem; border: 1px solid var(--c-srebro4); color: var(--c-srebro); background: var(--c-panele); cursor: pointer; clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); }
+.btn-zamknij-dialog:hover { border-color: var(--c-neon); color: var(--c-neon); }
+.dlg-zamiana-zawartosc { flex: 1; overflow-y: auto; padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.dlg-zamiana-info { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--c-srebro4); border-bottom: 1px solid var(--c-srebro6); padding-bottom: 0.5rem; }
+.dlg-zamiana-blokada { font-size: 0.75rem; color: var(--c-neon); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; }
+.kalendarz-gielda { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 0.5rem; }
+.kal-gielda-naglowek { font-family: "Orbitron", system-ui; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.7rem; color: var(--c-srebro4); padding: 6px 2px; text-align: center; }
+.kal-gielda-dzien { aspect-ratio: 1; min-height: 90px; position: relative; background: var(--c-panele); border: 1px solid var(--c-srebro6); clip-path: polygon(3px 0%, 100% 0%, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0% 3px); cursor: pointer; display: flex; flex-direction: column; padding: 5px; transition: border-color var(--t-przejscie), background var(--t-przejscie); }
+.kal-gielda-dzien.zablokowany { opacity: 0.45; cursor: not-allowed; background: var(--c-tlo2); }
+.kal-gielda-dzien.wybrany { border: 2px solid var(--c-czerwien-jask); box-shadow: 0 0 12px rgba(216,19,47,0.5); background: rgba(216,19,47,0.15); }
+.kal-gielda-dzien.dzisiaj { border-color: var(--c-neon); box-shadow: 0 0 10px var(--c-neon-cien); }
+.kal-gielda-dzien.weekend { background: rgba(255,31,61,0.06); }
+.kal-gielda-dzien.swieto { background: rgba(255,31,61,0.10); }
+.kal-gielda-numer { position: absolute; top: 3px; left: 3px; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.65rem; color: var(--c-srebro5); }
+.kal-gielda-kod { margin-top: 6px; font-size: 0.65rem; font-weight: 900; font-family: "Orbitron", system-ui; text-transform: uppercase; text-align: center; padding: 2px 4px; clip-path: polygon(2px 0%, 100% 0%, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0% 2px); }
+.kal-gielda-kod.zmieniony { border: 1px solid var(--c-neon); color: var(--c-neon); background: rgba(255,31,61,0.12); }
+.kal-gielda-strzalki { position: absolute; top: 4px; right: 4px; font-size: 0.75rem; line-height: 1; opacity: 0; transition: opacity var(--t-przejscie); }
+.kal-gielda-strzalki.widoczny { opacity: 1; }
+.paleta-kody { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.btn-kod-paleta { min-width: 52px; height: 40px; padding: 0 0.5rem; font-family: "Orbitron", system-ui; font-weight: 900; font-size: 0.75rem; text-transform: uppercase; color: var(--c-srebro); border: 1px solid var(--c-srebro4); background: var(--c-panele); clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); cursor: pointer; transition: all var(--t-przejscie); }
+.btn-kod-paleta:hover { border-color: var(--c-neon); color: var(--c-neon); transform: translateY(-1px); }
+.btn-kod-paleta.aktywny { border-color: var(--c-neon); color: var(--c-neon); background: rgba(255,31,61,0.15); }
+.dlg-zamiana-stopka { padding: 0.8rem 1.2rem; border-top: 1px solid var(--c-srebro6); background: var(--c-tlo2); display: flex; flex-direction: column; gap: 0.6rem; }
+.opis-blok { display: flex; flex-direction: column; gap: 0.3rem; }
+.opis-etykieta { font-size: 0.7rem; color: var(--c-srebro5); text-transform: uppercase; letter-spacing: 0.1em; }
+textarea.opis-pole { flex: 1; min-height: 70px; padding: 0.6rem; font-family: "Exo 2", system-ui; font-size: 0.8rem; background: var(--c-tlo2); border: 1px solid var(--c-srebro6); color: var(--c-srebro); resize: vertical; clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); }
+.przyciski-stopka { display: flex; gap: 0.5rem; justify-content: flex-end; }
+.znacznik-prosba { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; background: var(--c-neon); color: var(--c-tlo); font-size: 10px; font-weight: 900; font-family: "Orbitron", system-ui; display: flex; align-items: center; justify-content: center; clip-path: polygon(20% 0%, 80% 0%, 100% 40%, 100% 100%, 80% 100%, 20% 100%, 0% 60%, 0% 40%); box-shadow: 0 0 8px var(--c-neon-cien); z-index: 10; pointer-events: none; }
+.tooltip-prosba { position: absolute; z-index: 4000; pointer-events: none; padding: 0.5rem 0.75rem; background: var(--c-panele); border: 1px solid var(--c-neon); color: var(--c-srebro); font-size: 0.7rem; font-family: "Orbitron", system-ui; text-transform: uppercase; letter-spacing: 0.08em; clip-path: polygon(var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)), calc(100% - var(--fazka-mala)) 100%, var(--fazka-mala) 100%, 0% var(--fazka-mala)); box-shadow: var(--cien-neon-mocny); white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 767px) {
+  .karta-prosba { grid-template-columns: 1fr; padding: 0.7rem 0.9rem; }
+  .karta-przyciski { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
+  .przyciski-gieldy .btn-gielda { min-width: 150px; font-size: 0.75rem; min-height: 44px; }
+  .dlg-zamiana-baner { padding: 0.7rem 1rem; }
+  .dlg-zamiana-tytul { font-size: 1rem; }
+  .kal-gielda-dzien { min-height: 70px; font-size: 0.65rem; }
 }
 .btn-ghost {
   background: transparent;
