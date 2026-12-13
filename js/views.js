@@ -1,6 +1,7 @@
 // Widoki aplikacji: siatka, kalendarz, godziny, stan pusty (pkt 4, 6 SPEC)
 import { renderSiatka } from "./grid.js";
 import { renderKalendarz } from "./calendar.js";
+import { renderMojeDni } from "./edycja.js";
 import { PRACOWNICY, KODY } from "./config.js";
 
 export function renderWidok(kontener, typ, dane, wersja = null, opcjeDodatkowe = {}) {
@@ -36,6 +37,8 @@ export function renderWidok(kontener, typ, dane, wersja = null, opcjeDodatkowe =
     renderSiatkaWidok(kontener, dane, wersja, opcjeDodatkowe);
   } else if (typ === "kalendarz") {
     renderKalendarzWidok(kontener, dane, opcjeDodatkowe);
+  } else if (typ === "moje-dni") {
+    renderMojeDni(kontener, dane, opcjeDodatkowe);
   } else if (typ == "godziny") {
     renderGodzinyWidok(kontener, dane);
   } else {

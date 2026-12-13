@@ -9,6 +9,7 @@ import * as demoMod from "./demo.js";
 import { nazwaMiesiaca, przesunMiesiac, kluczDnia, formatDaty } from "./util.js";
 import { renderWidok } from "./views.js";
 import { kodyZGrafiku } from "./walidacja.js";
+import * as edycjaMod from "./edycja.js";
 
 const el = {
   banerDemo: document.getElementById("baner-demo"),
@@ -134,7 +135,8 @@ function renderujWidok() {
   if (!el.widok) return;
   const s = pobierz();
   const kody = s.dane ? kodyZGrafiku(s.dane, s.dane._wersja || null) : {};
-  renderWidok(el.widok, s.widok, s.dane, s.dane._wersja || null, { kody });
+  const niezapisane = s.widok === "moje-dni" ? edycjaMod.getNiezapisane(s.miesiac, s.tozsamosc) : {};
+  renderWidok(el.widok, s.widok, s.dane, s.dane._wersja || null, { kody, edytowalnyPracownik: s.trybEdycji ? s.tozsamosc : null, niezapisane });
 }
 
 function inicjalizujNawigacja() {
@@ -263,7 +265,15 @@ function inicjalizujPrzyciskiGlowne() {
 
   if (el.btnEdytuj) {
     el.btnEdytuj.addEventListener("click", () => {
-      toast("info", "Edycja grafiku — funkcja w następnym etapie");
+      const s = pobierz();
+      const etap = s.dane && s.dane.etap ? s.dane.etap : "zbieranie";
+      if (etap === "opublikowany") {
+        toast("blad", "GRAFIK ZATWIERDZONY, EDYCJA ZABLOKOWANA");
+        return;
+      }
+      edycjaMod.setTrybEdycji(!s.trybEdycji);
+      toast("info", s.trybEdycji ? "Tryb edycji wyłączony" : "Tryb edycji włączony - edytuj tylko swój wiersz");
+      renderujWidok();
     });
   }
 
