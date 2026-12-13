@@ -32,6 +32,12 @@ KOBIETY = ["Kobieta_1", "Kobieta_2"]
 LACZENI = ["Kobieta_2", "Mezczyzna_1"]
 ZMIANY = ["OFF", "D1", "N1", "D2"]
 
+# Tolerancja kosztu dla wyboru wariantu przy zmianie w trakcie miesiąca (auto_publikuj)
+TOLERANCJA_KOSZTU = 60
+
+# Kolejność preferencji przy remisie kosztów (najpierw zatwierdzony, potem hybryda, 2na2, 1na1)
+WARIANT_PREFERENCJA = ["hybryda", "2na2", "1na1"]
+
 # ---------------------------------------------------------------
 # Funkcje pomocnicze - normalizacja danych z bazy
 # ---------------------------------------------------------------
@@ -127,6 +133,45 @@ def _rtdb_update(sciezka, dane):
     except Exception as e:
         print(f"Błąd update {sciezka}: {e}")
         return False
+
+# ---------------------------------------------------------------
+# Wybór wariantu do publikacji przy zmianie w trakcie miesiąca (auto_publikuj)
+# ---------------------------------------------------------------
+def wybierz_wariant(wyniki, zatwierdzony, tolerancja=TOLERANCJA_KOSZTU):
+    """
+    Wybiera wariant do publikacji spośród wyników solvera.
+
+    Zasady:
+    - spośród wariantów z ok:true weź ten o najniższym koszcie;
+    - jeśli dotychczas zatwierdzony wariant ma ok:true i jego koszt <= najlepszy_koszt + tolerancja,
+      pozostaje bez zmian;
+    - w przeciwnym razie wygrywa wariant o najniższym koszcie, a przy remisie kolejność preferencji:
+      zatwierdzony, hybryda, 2na2, 1na1;
+    - jeśli żaden wariant nie ma ok:true, zwraca None.
+    """
+    ok_warianti = {k: v for k, v in (wyniki or {}).items() if v.get("ok")}
+    if not ok_warianti:
+        return None
+
+    min_koszt = min(v.get("koszt", 0) for v in ok_warianti.values())
+
+    # Zatwierdzony zostaje, jeśli mieści się w tolerancji kosztu
+    if zatwierdzony and zatwierdzony in ok_warianti:
+        if ok_warianti[zatwierdzony].get("koszt", 0) <= min_koszt + tolerancja:
+            return zatwierdzony
+
+    # Najniższy koszt, przy remisie kolejność preferencji
+    preferencja = []
+    if zatwierdzony and zatwierdzony in ok_warianti:
+        preferencja.append(zatwierdzony)
+    preferencja += [w for w in WARIANT_PREFERENCJA if w in ok_warianti]
+
+    kandydaci = [k for k, v in ok_warianti.items() if v.get("koszt", 0) == min_koszt]
+    for w in preferencja:
+        if w in kandydaci:
+            return w
+    return kandydaci[0] if kandydaci else None
+
 
 # ---------------------------------------------------------------
 # Solver OR-Tools (dokładnie taka logika jak w SPEC pkt 10)
@@ -533,6 +578,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
         return _odpowiedz_bled("; ".join(bledy))
     # -----------------------------------------------------------
     # Uruchom solver trzy razy (1na1, 2na2, hybryda), limit_s=20
+    # Kolejność: najpierw dotychczas zatwierdzony, potem pozostałe
     # -----------------------------------------------------------
     nU, nCH = licz_uc(kodyEfektywne)
     kor_h = {p: 8 * (nU.get(p, 0) + nCH.get(p, 0)) for p in PRACOWNICY}
@@ -540,7 +586,8 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     chdni_map = {p: nCH.get(p, 0) for p in PRACOWNICY}
 
     warianty = {}
-    for tryb_wariant in ["1na1", "2na2", "hybryda"]:
+
+    def _rozwiaz(tryb_wariant):
         wynik = zbuduj_i_rozwiaz(
             rok, mm, tryb_wariant, swieta,
             wolneEfektywne, d2Efektywne,
@@ -554,68 +601,111 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
             limit_s=20
         )
         if wynik is None:
-            warianty[tryb_wariant] = {
+            return {
                 "ok": False,
                 "komunikat": f"Solver nie znalazł rozwiązania dla wariantu {tryb_wariant}.",
                 "grafik": {},
                 "sumyGodzin": {},
                 "koszt": 0
             }
-        else:
-            warianty[tryb_wariant] = {
-                "ok": True,
-                "komunikat": f"Wariant {tryb_wariant} wygenerowany poprawnie.",
-                "grafik": wynik["grafik"],
-                "sumyGodzin": wynik["sumyGodzin"],
-                "koszt": wynik["koszt"]
-            }
-    # auto_publikuj: opublikuj wariant równy opublikowany.wariant
+        return {
+            "ok": True,
+            "komunikat": f"Wariant {tryb_wariant} wygenerowany poprawnie.",
+            "grafik": wynik["grafik"],
+            "sumyGodzin": wynik["sumyGodzin"],
+            "koszt": wynik["koszt"]
+        }
+
+    # Najpierw wariant dotychczas zatwierdzony
+    tryb_aktualny = (opublikowany or {}).get("wariant") if typ == "zmiana" else None
+    if tryb_aktualny:
+        warianty[tryb_aktualny] = _rozwiaz(tryb_aktualny)
+    # Pozostałe
+    for tryb_wariant in ["1na1", "2na2", "hybryda"]:
+        if tryb_wariant in warianty:
+            continue
+        warianty[tryb_wariant] = _rozwiaz(tryb_wariant)
+
+    # auto_publikuj: wybór wariantu i publikacja
+    zmieniono_system = False
     if auto_publikuj and opublikowany:
-        target_var = opublikowany.get("wariant")
-        if target_var and warianty.get(target_var, {}).get("ok"):
-            op_raw = _rtdb_get(f"{sciezka_miesiac}/opublikowany") or {}
-            wersja_old = int(op_raw.get("wersja", 0)) if isinstance(op_raw, dict) else 0
-            nowa_wersja_op = wersja_old + 1
-            wd = warianty[target_var]
-            danePelne = {
-                "grafik": wd.get("grafik", {}),
-                "sumyGodzin": wd.get("sumyGodzin", {}),
-                "wolne": wolneEfektywne,
-                "d2": d2Efektywne,
-                "kody": kodyEfektywne,
-                "przypiete": przypieteEfektywne,
-                "ustawienia": ustawienia or {}
-            }
-            lista_zmian = ", ".join(
-                f"{zm.get('pracownik')} d{zm.get('dzien')}:{zm.get('kod')}" for zm in zamiany
-            )
-            opis = "ZAMIANA PRZYJĘTA: {autor}, {lista}, PRZYJĄŁ: {przyjal}".format(
-                autor=kto, lista=lista_zmian, przyjal=przyjal or ""
-            )
-            _rtdb_set(f"{sciezka_miesiac}/opublikowany", {
-                **danePelne, "wariant": target_var, "wersja": nowa_wersja_op, "zatwierdzono": teraz_ts
-            })
-            _rtdb_update(sciezka_miesiac, {
-                "etap": "opublikowany", "wariant": target_var, "wersja": nowa_wersja_op,
-                "grafik": danePelne["grafik"], "sumyGodzin": danePelne["sumyGodzin"],
-                "zatwierdzono": teraz_ts,
-                "wolne": danePelne["wolne"], "d2": danePelne["d2"], "kody": danePelne["kody"],
-                "przypiete": danePelne["przypiete"], "ustawienia": danePelne["ustawienia"],
-                "zatwierdzenia": {}, "propozycja": None
-            })
-            _rtdb_set(f"{sciezka_miesiac}/ostatniaZmiana", {
-                "kto": kto, "kiedy": teraz_ts, "opis": opis
-            })
-            _rtdb_ref(f"{sciezka_miesiac}/dziennik").push({
-                "kto": kto, "kiedy": teraz_ts, "akcja": "publikacja", "opis": opis
-            })
-            _rtdb_ref(f"{sciezka_miesiac}/archiwum").push({
-                "zapisano": teraz_ts, "kto": kto, "opublikowal": kto,
-                "zatwierdzili": {}, "wariant": target_var, "wersja": nowa_wersja_op,
-                "grafik": danePelne["grafik"], "sumyGodzin": danePelne["sumyGodzin"],
-                "wolne": danePelne["wolne"], "d2": danePelne["d2"], "kody": danePelne["kody"],
-                "ustawienia": danePelne["ustawienia"], "opis": opis
-            })
+        zatwierdzony = opublikowany.get("wariant")
+        wybrany = wybierz_wariant(warianty, zatwierdzony)
+
+        # Podsumowanie przeliczenia (tylko ok/koszt)
+        przeliczenie = {}
+        for w in ("1na1", "2na2", "hybryda"):
+            wd = warianty.get(w, {})
+            przeliczenie[w] = {"ok": bool(wd.get("ok")), "koszt": int(wd.get("koszt", 0))}
+        przeliczenie["wybrany"] = wybrany
+
+        if wybrany is None:
+            # Żaden wariant nie ma ok:true → błąd, zostaw dotychczasowy grafik bez zmian
+            komunikaty = []
+            for w in ("1na1", "2na2", "hybryda"):
+                wd = warianty.get(w, {})
+                komunikaty.append(f"{w}: brak rozwiązania" if not wd.get("ok") else f"{w}: ok")
+            blad_msg = "ZMIANA NIEWYKONALNA W ŻADNYM WARIANCIE: " + "; ".join(komunikaty)
+            try:
+                status_ref = _rtdb_ref(f"{sciezka_miesiac}/status")
+                status_ref.set({"stan": "blad", "komunikat": blad_msg, "start": teraz_ts, "aktualizacja": teraz_ts})
+            except Exception:
+                pass
+            return _odpowiedz_bled(blad_msg)
+
+        if wybrany != zatwierdzony:
+            zmieniono_system = True
+
+        op_raw = _rtdb_get(f"{sciezka_miesiac}/opublikowany") or {}
+        wersja_old = int(op_raw.get("wersja", 0)) if isinstance(op_raw, dict) else 0
+        nowa_wersja_op = wersja_old + 1
+        wd = warianty[wybrany]
+        danePelne = {
+            "grafik": wd.get("grafik", {}),
+            "sumyGodzin": wd.get("sumyGodzin", {}),
+            "wolne": wolneEfektywne,
+            "d2": d2Efektywne,
+            "kody": kodyEfektywne,
+            "przypiete": przypieteEfektywne,
+            "ustawienia": ustawienia or {}
+        }
+        lista_zmian = ", ".join(
+            f"{zm.get('pracownik')} d{zm.get('dzien')}:{zm.get('kod')}" for zm in zamiany
+        )
+        opis = "ZAMIANA PRZYJĘTA: {autor}, {lista}, PRZYJĄŁ: {przyjal}".format(
+            autor=kto, lista=lista_zmian, przyjal=przyjal or ""
+        )
+        if zmieniono_system:
+            opis += f" SYSTEM ZMIENIONY: {zatwierdzony} → {wybrany} (RESZTA MIESIĄCA NIE MIEŚCI SIĘ W {zatwierdzony})"
+        przeliczenie["zmienionoSystem"] = bool(zmieniono_system)
+
+        _rtdb_set(f"{sciezka_miesiac}/opublikowany", {
+            **danePelne, "wariant": wybrany, "wersja": nowa_wersja_op, "zatwierdzono": teraz_ts,
+            "przeliczenie": przeliczenie
+        })
+        _rtdb_update(sciezka_miesiac, {
+            "etap": "opublikowany", "wariant": wybrany, "wersja": nowa_wersja_op,
+            "grafik": danePelne["grafik"], "sumyGodzin": danePelne["sumyGodzin"],
+            "zatwierdzono": teraz_ts,
+            "wolne": danePelne["wolne"], "d2": danePelne["d2"], "kody": danePelne["kody"],
+            "przypiete": danePelne["przypiete"], "ustawienia": danePelne["ustawienia"],
+            "zatwierdzenia": {}, "propozycja": None,
+            "przeliczenie": przeliczenie
+        })
+        _rtdb_set(f"{sciezka_miesiac}/ostatniaZmiana", {
+            "kto": kto, "kiedy": teraz_ts, "opis": opis
+        })
+        _rtdb_ref(f"{sciezka_miesiac}/dziennik").push({
+            "kto": kto, "kiedy": teraz_ts, "akcja": "publikacja", "opis": opis
+        })
+        _rtdb_ref(f"{sciezka_miesiac}/archiwum").push({
+            "zapisano": teraz_ts, "kto": kto, "opublikowal": kto,
+            "zatwierdzili": {}, "wariant": wybrany, "wersja": nowa_wersja_op,
+            "grafik": danePelne["grafik"], "sumyGodzin": danePelne["sumyGodzin"],
+            "wolne": danePelne["wolne"], "d2": danePelne["d2"], "kody": danePelne["kody"],
+            "ustawienia": danePelne["ustawienia"], "opis": opis,
+            "przeliczenie": przeliczenie
+        })
     # Wersja = poprzednia + 1, brak = 1
     propozycja_raw = _rtdb_get(f"{sciezka_miesiac}/propozycja") or {}
     wersja_stara = propozycja_raw.get("wersja", 0) if isinstance(propozycja_raw, dict) else 0
@@ -666,7 +756,14 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
         "opis": f"Przeliczono grafik: typ={typ}, wersja={nowa_wersja}"
     })
 
-    return _odpowiedz_sukces(propozycja)
+    odpowiedz = {
+        "ok": True,
+        "dane": propozycja,
+        "wariantPo": wybrany if (auto_publikuj and opublikowany) else None,
+        "zmienionoSystem": bool(zmieniono_system) if (auto_publikuj and opublikowany) else False,
+        "przeliczenie": przeliczenie if (auto_publikuj and opublikowany) else None
+    }
+    return (odpowiedz, 200, {"Access-Control-Allow-Origin": "*", "Content-Type": "application/json"})
 
 def _odpowiedz_sukces(dane):
     return ({"ok": True, "dane": dane}, 200,

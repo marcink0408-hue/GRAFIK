@@ -399,6 +399,22 @@ export async function wycofajProśba(miesiac, prosbaId, idAutora) {
   }
 }
 
+// zapiszWynikZmiany(miesiac, prosbaId, wariantPo, zmienionoSystem) -> Promise<void>
+export async function zapiszWynikZmiany(miesiac, prosbaId, wariantPo, zmienionoSystem) {
+  try {
+    if (_db && _firebaseMod) {
+      const { ref, update } = _firebaseMod;
+      const updates = {};
+      updates[`miesiace/${miesiac}/gielda/${prosbaId}/wariantPo`] = wariantPo;
+      updates[`miesiace/${miesiac}/gielda/${prosbaId}/zmienionoSystem`] = !!zmienionoSystem;
+      await update(ref(_db), updates);
+    }
+    return { ok: true };
+  } catch (err) {
+    throw new Error("Zapis wyniku zmiany nie powiódł się: " + (err && err.message ? err.message : err));
+  }
+}
+
 // oznaczaBlad(miesiac, prosbaId, blad) -> Promise<void>
 export async function oznaczaBlad(miesiac, prosbaId, blad) {
   try {

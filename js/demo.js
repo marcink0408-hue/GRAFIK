@@ -290,6 +290,37 @@ export async function wolajFunkcje(payload) {
     }
   };
 
+  // auto_publikuj: wybór wariantu do publikacji
+  let wybranyWariant = null;
+  let zmienionoSystem = false;
+  if (payload.auto_publikuj) {
+    const zatwierdzony = payload.zamiana && payload.zamiana.wariantZatwierdzony ? payload.zamiana.wariantZatwierdzony : null;
+    const okWarianti = {};
+    for (const w of Object.keys(warianty)) {
+      if (warianty[w].ok) okWarianti[w] = warianty[w];
+    }
+    let minKoszt = Math.min(...Object.values(okWarianti).map(v => v.koszt || 0));
+    if (zatwierdzony && okWarianti[zatwierdzony] && okWarianti[zatwierdzony].koszt <= minKoszt + 60) {
+      wybranyWariant = zatwierdzony;
+    } else {
+      const kandydaci = Object.keys(okWarianti).filter(w => okWarianti[w].koszt === minKoszt);
+      const pref = ["hybryda", "2na2", "1na1"];
+      if (zatwierdzony && kandydaci.includes(zatwierdzony)) wybranyWariant = zatwierdzony;
+      else {
+        for (const w of pref) { if (kandydaci.includes(w)) { wybranyWariant = w; break; } }
+        if (!wybranyWariant) wybranyWariant = kandydaci[0];
+      }
+    }
+    zmienionoSystem = (wybranyWariant !== zatwierdzony);
+  }
+
+  const przeliczenie = {};
+  for (const w of Object.keys(warianty)) {
+    przeliczenie[w] = { ok: !!warianty[w].ok, koszt: warianty[w].koszt || 0 };
+  }
+  przeliczenie.wybrany = wybranyWariant;
+  if (payload.auto_publikuj) przeliczenie.zmienionoSystem = zmienionoSystem;
+
   return {
     wersja: 1,
     typ: payload.typ || "generuj",
@@ -297,6 +328,9 @@ export async function wolajFunkcje(payload) {
     kiedy: Date.now(),
     komunikat: "Przeliczanie zakończone pomyślnie (tryb demo)",
     warianty,
+    wariantPo: wybranyWariant,
+    zmienionoSystem: zmienionoSystem,
+    przeliczenie: przeliczenie,
     wolneEfektywne: {},
     d2Efektywne: {},
     kodyEfektywne: {},

@@ -1,7 +1,7 @@
 // ============================================================================
 // GIEŁDA ZAMIAN — sekcja „POTRZEBNA ZAMIANA” (pkt 12)
 // ============================================================================
-import { PRACOWNICY } from "./config.js";
+import { PRACOWNICY, nazwaWariantu } from "./config.js";
 import { kluczDnia, nazwaMiesiaca, formatDaty, liczbaDni, czyWeekend, czySwieto } from "./util.js";
 import { pobierz } from "./store.js";
 import { toast, potwierdz } from "./modals.js";
@@ -254,6 +254,18 @@ function renderujListeProśb(kontener, prosby, autorId, miesiacTyp, miesiac, kon
       stanPrzyjalHtml = "<span class='karta-przyjal'>PRZYJĄŁ: " + przyjalNazwa + ", " + przyjetoTxt + "</span>";
     }
 
+    let systemHtml = "";
+    if (p.stan === "przyjeta") {
+      const zmieniono = p.zmienionoSystem === true;
+      const wariantPo = p.wariantPo || "";
+      const nazwaW = wariantPo ? nazwaWariantu(wariantPo) : "";
+      if (zmieniono) {
+        systemHtml = "<span class='karta-system-kolejny karta-system-zmieniony'>SYSTEM ZMIENIONY → " + nazwaW + "</span>";
+      } else {
+        systemHtml = "<span class='karta-system-kolejny karta-system-bez'>SYSTEM BEZ ZMIAN: " + nazwaW + "</span>";
+      }
+    }
+
     let bladHtml = "";
     if (p.stan === "przyjeta" && p.blad) {
       bladHtml = "<button class='btn-gielda-mały btn-przelicz-ponownie' data-id='" + p.id + "'>PRZELICZ PONOWNIE</button>";
@@ -324,6 +336,7 @@ function renderujListeProśb(kontener, prosby, autorId, miesiacTyp, miesiac, kon
       "<div class='karta-meta'>" +
       "<span><strong>CZAS:</strong> " + czasHtml + "</span>" +
       "<span>" + stanPrzyjalHtml + "</span>" +
+      "<span>" + systemHtml + "</span>" +
       "</div>";
 
     karta.appendChild(przyciski);
@@ -384,7 +397,23 @@ async function obsługaPrzyjęcia(miesiacTyp, p, przyjalId, kontener, autorId, m
       });
 
       if (odpowiedz.ok) {
-        toast("sukces", "Grafik przeliczony i opublikowany.");
+        const wariantPo = odpowiedz.wariantPo || null;
+        const zmienionoSystem = !!odpowiedz.zmienionoSystem;
+        const przeliczenie = odpowiedz.przeliczenie || null;
+
+        try {
+          await dbMod.zapiszWynikZmiany(miesiac, p.id, wariantPo, zmienionoSystem);
+        } catch (e) {
+          // ignoruj - zapis wyniku nie blokuje UI
+        }
+
+        const nazwaW = wariantPo ? nazwaWariantu(wariantPo) : "";
+        const msgZmieniono = zmienionoSystem
+          ? " SYSTEM ZMIENIONY → " + nazwaW
+          : " SYSTEM BEZ ZMIAN: " + nazwaW;
+        toast("sukces", "Grafik przeliczony i opublikowany (" + nazwaW + ")." + msgZmieniono);
+
+        invalidateProśbyCache(miesiac);
       } else {
         toast("blad", "Błąd przeliczenia: " + (odpowiedz.error || "nieznany"));
         await oznaczBlad(miesiac, p.id, odpowiedz.error || "Błąd przeliczenia");
