@@ -47,3 +47,5 @@ Rozwiązywanie problemów:
 
 7. **Aplikacja będzie dostępna pod**:
    `https://marcink0408-hue.github.io/GRAFIK/`
+
+Archiwum w bazie (/archiwum) jest chronione przed nadpisaniem — wpisy można tylko tworzyć (append-only), nie można ich nadpisać ani usunąć przez klienta.

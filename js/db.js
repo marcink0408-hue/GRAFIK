@@ -95,7 +95,7 @@ export async function zapiszKody(miesiac, idOsoby, kody, swieta) {
   try {
     if (_db && _firebaseMod) {
       const { ref, update } = _firebaseMod;
-      const updates = { [`miesiace/${miesiac}/kody/${idOsoby}`]: kody };
+      const updates = { [`miesiace/${miesiac}/kody/${idOsoby}`]: kody, [`miesiace/${miesiac}/wejscieZmienione`]: Date.now() };
       if (swieta) updates[`miesiace/${miesiac}/ustawienia/swieta`] = swieta;
       await update(ref(_db), updates);
     } else {
@@ -116,7 +116,7 @@ export async function zapiszUstawienia(miesiac, ustawienia) {
   try {
     if (_db && _firebaseMod) {
       const { ref, update } = _firebaseMod;
-      await update(ref(_db, "miesiace/" + miesiac + "/ustawienia"), ustawienia);
+      await update(ref(_db, "miesiace/" + miesiac), { ustawienia, wejscieZmienione: Date.now() });
     } else {
       const dane = _demoOdczytaj(miesiac) || {};
       dane.ustawienia = ustawienia;

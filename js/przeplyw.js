@@ -1,6 +1,7 @@
 ﻿// Przepływ: przeliczenie, akceptacje, publikacja, zmiana w trakcie miesiąca (pkt 7, 8 SPEC)
 
 import { PRACOWNICY, nazwaWariantu, WARIANTY } from "./config.js";
+import { kodyZGrafiku, walidujGrafik } from "./walidacja.js";
 
 const WARIANTY_MAPA = WARIANTY;
 import { liczbaDni, kluczDnia, formatDaty, czasWzgledny } from "./util.js";
@@ -119,6 +120,10 @@ async function _ustawEtap(miesiac, etap) {
 
 export async function oddajGłos(wariant) {
   const s = pobierz();
+  if (s.dane && s.dane.wejscieZmienione && s.dane.propozycja && s.dane.wejscieZmienione > (s.dane.propozycja.kiedy || 0)) {
+    toast("blad", "WPISY ZMIENIONE PO PRZELICZENIU – PRZELICZ PONOWNIE");
+    return false;
+  }
   if (!s.tozsamosc) {
     const { wybierzTozsamosc } = await import("./modals.js");
     wybierzTozsamosc();
@@ -180,6 +185,10 @@ export async function cofnijGłos(wariant) {
 export async function _publikuj(miesiac, wariant, wersja) {
   const s = pobierz();
   const dane = s.dane || {};
+  if (dane.wejscieZmienione && dane.propozycja && dane.wejscieZmienione > (dane.propozycja.kiedy || 0)) {
+    toast("blad", "WPISY ZMIENIONE PO PRZELICZENIU – PRZELICZ PONOWNIE");
+    return;
+  }
   const propozycja = dane.propozycja;
   if (!propozycja || !propozycja.warianty || !propozycja.warianty[wariant]) {
     toast("blad", "Brak danych wariantu do publikacji");
@@ -391,6 +400,30 @@ export function renderujPasekAkceptacji(kontener) {
     seg.textContent = "HYBRYDA SEGMENTY: " + hyb.segmenty.map(s => `DNI ${s.od}–${s.do}: ${s.rytm}`).join(" · ");
     pasek.appendChild(seg);
   }
+
+  const diagnostyka = document.createElement("div");
+  diagnostyka.id = "diagnostyka-warianty";
+  diagnostyka.style.marginTop = "0.5rem";
+  diagnostyka.style.fontSize = "0.7rem";
+  diagnostyka.style.color = "var(--c-neon)";
+  diagnostyka.style.fontFamily = "'Orbitron', system-ui";
+  diagnostyka.style.textTransform = "uppercase";
+  diagnostyka.style.letterSpacing = "0.1em";
+  let mialDiagnostyka = false;
+  ["1na1","2na2","hybryda"].forEach(w => {
+    const wd = proposta && proposta.warianty && proposta.warianty[w];
+    if (wd && wd.ok === false) {
+      const kody = kodyZGrafiku(s.dane, w);
+      const ostr = walidujGrafik(kody, s.dane);
+      if (ostr && ostr.length) {
+        mialDiagnostyka = true;
+        const t = document.createElement("div");
+        t.textContent = nazwaWariantu(w).toUpperCase() + ": " + ostr.map(o => o.tekst).join(" · ");
+        diagnostyka.appendChild(t);
+      }
+    }
+  });
+  if (mialDiagnostyka) pasek.appendChild(diagnostyka);
 
   kontener.appendChild(pasek);
 }

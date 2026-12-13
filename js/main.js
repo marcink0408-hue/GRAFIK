@@ -16,6 +16,52 @@ import * as przeplywMod from "./przeplyw.js";
 import * as widokiDodatkoweMod from "./widoki-dodatkowe.js";
 import * as gieldaMod from "./gielda.js";
 
+// ============================================================================
+// DIAGNOSTYKA BŁĘDÓW URUCHAMIANIA (czerwony pasek u góry + sekcja DIAGNOSTYKA)
+// ============================================================================
+let _diagnostykaLista = [];
+
+function _diagnostykaWpis(krok, msg) {
+  const wpis = { krok, czas: new Date().toISOString(), msg: String(msg) };
+  _diagnostykaLista.push(wpis);
+  const sekcja = document.getElementById("sekcja-diagnostyka");
+  if (sekcja) {
+    const w = document.createElement("div");
+    w.style.padding = "0.4rem 0.6rem";
+    w.style.fontSize = "0.75rem";
+    w.style.fontFamily = "'Orbitron', system-ui";
+    w.style.borderBottom = "1px solid var(--c-srebro6)";
+    w.textContent = "[" + wpis.czas.slice(11, 19) + "] " + krok + ": " + wpis.msg;
+    sekcja.appendChild(w);
+    sekcja.hidden = false;
+  }
+}
+
+function pokazBarebBladu(msg, plik, linia) {
+  const pasek = document.getElementById("pasek-bledu");
+  if (!pasek) return;
+  const tresc = pasek.querySelector("#tresc-bledu") || pasek;
+  tresc.textContent = (plik ? plik + ":" : "") + (linia ? linia + " — " : "") + msg;
+  pasek.hidden = false;
+  const ukryj = pasek.querySelector("#ukryj-blad") || document.createElement("button");
+  if (!pasek.querySelector("#ukryj-blad")) {
+    ukryj.id = "ukryj-blad";
+    ukryj.className = "btn btn-ghost";
+    ukryj.textContent = "UKRYJ";
+    ukryj.addEventListener("click", () => { pasek.hidden = true; });
+    pasek.appendChild(ukryj);
+  }
+  _diagnostykaWpis("BŁĄD URUCHAMIANIA", (plik ? plik + ":" : "") + (linia ? linia + " — " : "") + msg);
+}
+
+window.addEventListener("error", (ev) => {
+  pokazBarebBladu(ev.message || "Błąd skryptu", ev.filename, ev.lineno);
+});
+
+window.addEventListener("unhandledrejection", (ev) => {
+  pokazBarebBladu(ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason), "", "");
+});
+
 const el = {
   pasekInfoSrodkowe: document.getElementById("pasek-info-srodkowe"),
   pasekInfoSrodkoweText: document.getElementById("pasek-info-srodkowe-text"),
@@ -49,6 +95,7 @@ const el = {
   dlgPodglad: document.getElementById("dlg-podglad"),
   dlgTozsamosc: document.getElementById("dlg-tozsamosc")
 };
+
 function renderujPasekInfo() {
   const s = pobierz();
   const osoba = PRACOWNICY.find(p => p.id === s.tozsamosc) || { nazwa: "—" };
@@ -67,19 +114,6 @@ function renderujPasekInfo() {
   el.pasekInfoSrodkoweText.textContent = osoba.nazwa.toUpperCase() + " · " + miesiacNazwa + " " + r + " · " + status;
   const st = document.getElementById("status-tag");
   if (st) st.textContent = "● " + (s.tryb === "demo" ? "DEMO" : status);
-}
-
-function aktualizujDate() {
-  const teraz = new Date();
-  const opcje = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
-  el.pasekInfoData.textContent = teraz.toLocaleDateString("pl-PL", opcje).toUpperCase();
-}
-
-function renderujBanerMiesiaca() {
-  const s = pobierz();
-  const [r, m] = s.miesiac.split("-").map(Number);
-  el.btnNazwaMiesiaca.textContent = nazwaMiesiaca(r, m).toUpperCase() + " " + r;
-}
 
 function renderujEtap() {
   const s = pobierz();
@@ -116,6 +150,21 @@ function renderujTabelaGodzin() {
   PRACOWNICY.forEach(p => {
     const sumy = sumyGodzin(p.id, kody, dane);
     const tr = document.createElement("tr");
+    const kolor = sumy.obiekt1 > sumy.cel1 ? "var(--c-neon)" : (sumy.obiekt1 < sumy.cel1 ? "var(--c-srebro5)" : "var(--c-srebro)");
+    const sStyl = "padding:0.4rem;border-bottom:1px solid var(--c-srebro6);text-align:right;";
+    tr.innerHTML =
+      "<td style=\"padding:0.4rem;border-bottom:1px solid var(--c-srebro6);color:var(--c-srebro);\">" + p.nazwa + "</td>" +
+      "<td style=\"" + sStyl + "color:" + kolor + ";\">" + sumy.obiekt1 + "</td>" +
+      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.obiekt2 + "</td>" +
+      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.urlop + "</td>" +
+      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.chDni + "</td>" +
+      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.razem + "</td>" +
+      "<td style=\"" + sStyl + "color:" + kolor + ";\">" + sumy.cel1 + "</td>" +
+      "<td style=\"" + sStyl + "color:" + kolor + ";\">" + sumy.nadgodziny + "</td>";
+    tbody.appendChild(tr);
+  });
+}
+
 function renderujUstawieniaMiesiaca() {
   const s = pobierz();
   const dane = s.dane || {};
@@ -147,16 +196,6 @@ function renderujUstawieniaMiesiaca() {
 async function zapiszUstawienieMiesiaca(klucz, wartosc) {
   const s = pobierz();
   const ust = { ...(s.dane && s.dane.ustawienia ? s.dane.ustawienia : {}), [klucz]: wartosc };
-  try {
-    const mod = s.tryb === "demo" ? await import("./demo.js") : await import("./db.js");
-    await mod.zapiszUstawienia(s.miesiac, ust);
-    ustaw({ dane: { ...s.dane, ustawienia: ust } });
-    renderujUstawieniaMiesiaca();
-    renderujTabelaGodzin();
-  } catch (e) {
-    toast("blad", "Błąd zapisu ustawień: " + (e && e.message ? e.message : e));
-  }
-}
 
 function zmienMiesiac(nowyMiesiac) {
   if (aktywnyUnsubMiesiac) {
@@ -189,6 +228,7 @@ function zmienMiesiac(nowyMiesiac) {
     console.error(err);
   }
 }
+
 function otworzListeMiesiecy() {
   const s = pobierz();
   const dlg = document.createElement("div");
@@ -238,6 +278,16 @@ function otworzListeMiesiecy() {
     }
     btn.addEventListener("click", () => {
       zmienMiesiac(ym);
+      dlg.remove();
+    });
+    lista.appendChild(btn);
+  }
+  dlg.appendChild(lista);
+
+  const btnZamknij = document.createElement("button");
+  btnZamknij.className = "btn btn-glowny";
+  btnZamknij.textContent = "ZAMKNIJ";
+
 function otworzListeOsob() {
   const dlg = document.createElement("div");
   dlg.style.position = "fixed";
@@ -303,6 +353,31 @@ function otworzListeOsob() {
     nazwa.textContent = p.nazwa;
     btn.appendChild(nazwa);
     btn.addEventListener("click", () => {
+      ustaw({ tozsamosc: p.id });
+      zapiszTozsamosc(p.id);
+      renderujAvatar();
+      renderujPasekInfo();
+      renderujWidok();
+      dlg.remove();
+    });
+    lista.appendChild(btn);
+  });
+  dlg.appendChild(lista);
+
+  const btnZamknij = document.createElement("button");
+  btnZamknij.className = "btn btn-glowny";
+  btnZamknij.textContent = "ZAMKNIJ";
+  btnZamknij.addEventListener("click", () => dlg.remove());
+  dlg.appendChild(btnZamknij);
+
+  document.body.appendChild(dlg);
+  setTimeout(() => {
+    document.addEventListener("click", function zamknij(ev) {
+      if (!dlg.contains(ev.target)) { dlg.remove(); document.removeEventListener("click", zamknij); }
+    }, 100);
+  });
+}
+
 function inicjalizujBaner() {
   renderujBanerMiesiaca();
 
@@ -315,17 +390,6 @@ function inicjalizujBaner() {
   el.btnMiesiacPrawo.addEventListener("click", () => {
     const s = pobierz();
     const nowy = przesunMiesiac(s.miesiac, 1);
-    zmienMiesiac(nowy);
-  });
-
-  el.btnNazwaMiesiaca.addEventListener("click", () => {
-    otworzListeMiesiecy();
-  });
-
-  el.btnTozsamosc.addEventListener("click", () => {
-    otworzListeOsob();
-  });
-}
 
 function inicjalizujNawigacja() {
   el.btnGrafiki.addEventListener("click", () => {
@@ -351,7 +415,6 @@ function inicjalizujNawigacja() {
     if (el.blokGodziny) el.blokGodziny.hidden = true;
 
     renderujPasekInfo();
-
     widokiDodatkoweMod.renderArchiwum(el.kalendarzContainer, pobierz().dane || {});
   });
 
@@ -361,16 +424,6 @@ function inicjalizujNawigacja() {
     el.btnGrafiki.classList.remove("aktywny");
     el.btnArchiwum.classList.remove("aktywny");
 
-    document.getElementById("kalendarz-container")?.classList.add("hidden");
-    document.getElementById("okno-dzien")?.close();
-
-    if (el.sekcjaZamiana) el.sekcjaZamiana.hidden = false;
-    if (el.blokGodziny) el.blokGodziny.hidden = true;
-
-    renderujPasekInfo();
-    gieldaMod.renderujGielda(el.sekcjaZamiana, "aktualny");
-  });
-}
 
 function inicjalizujPrzyciskiGlowne() {
   el.btnZapiszWlasne.addEventListener("click", async () => {
@@ -405,7 +458,6 @@ function inicjalizujPrzyciskiGlowne() {
     el.stopka.style.color = "var(--c-srebro5)";
   });
 
-  // Ustawienia miesiąca
   if (el.ustWymiarH) el.ustWymiarH.addEventListener("change", () => zapiszUstawienieMiesiaca("wymiarH", Number(el.ustWymiarH.value)));
   if (el.ustWymiarLaczonyH) el.ustWymiarLaczonyH.addEventListener("change", () => zapiszUstawienieMiesiaca("wymiarLaczonyH", Number(el.ustWymiarLaczonyH.value)));
   if (el.ustSwietaPl) el.ustSwietaPl.addEventListener("click", async () => {
@@ -414,49 +466,6 @@ function inicjalizujPrzyciskiGlowne() {
     await zapiszUstawienieMiesiaca("swieta", swieta_pl(r, mm));
     toast("ok", "Święta PL wstawione dla " + nazwaMiesiaca(r, mm));
   });
-
-async function init() {
-  try {
-    uruchomTlo();
-
-    const s = pobierz();
-    biezacyMiesiac = s.miesiac;
-
-    aktualizujDate();
-    setInterval(aktualizujDate, 60000);
-
-    renderujBanerMiesiaca();
-    renderujEtap();
-    renderujWidok();
-    renderujTabelaGodzin();
-
-    inicjalizujBaner();
-    inicjalizujNawigacja();
-    inicjalizujPrzyciskiGlowne();
-    gieldaMod.inicjalizujObsługęGiełdy();
-    inicjalizujTozsamosc();
-
-    widokiDodatkoweMod.inicjalizujDrukowanie();
-
-    try {
-      const wynik = await _aktywnyModul().inicjuj();
-      ustaw({ tryb: wynik.tryb, polaczono: wynik.polaczono });
-
-      await zmienMiesiac(biezacyMiesiac);
-      inicjujKalendarz();
-    } catch (err) {
-      toast("blad", "Błąd inicjalizacji danych: " + (err && err.message ? err.message : err));
-      console.error(err);
-      renderujWidok();
-    }
-
-  } catch (err) {
-    console.error("Błąd krytyczny init():", err);
-    toast("blad", "Błąd uruchomienia aplikacji: " + (err && err.message ? err.message : err));
-  }
-}
-
-document.addEventListener("DOMContentLoaded", init);
 
   el.btnDrukuj.addEventListener("click", () => {
     const s = pobierz();
@@ -517,16 +526,76 @@ document.addEventListener("DOMContentLoaded", init);
       }
     });
     toast("info", "RÓŻNICE: " + nazwaA + " vs " + nazwaB + " — " + roznice + " z " + total + " komórek różni się");
-  });
 
-  if (el.blokGodzinyStrzalka && el.blokGodzinyZawartosc) {
-    el.blokGodzinyStrzalka.addEventListener("click", () => {
-      blokGodzinyOtwarty = !blokGodzinyOtwarty;
-      el.blokGodzinyZawartosc.hidden = !blokGodzinyOtwarty;
-      el.blokGodzinyStrzalka.textContent = blokGodzinyOtwarty ? "▲" : "▼";
-    });
+function _stopkaTryb() {
+  const s = pobierz();
+  const stopka = document.getElementById("stopka");
+  if (!stopka) return;
+  if (s.tryb === "demo") {
+    stopka.textContent = "TRYB DEMO · BRAK AKTYWNEGO LICZENIA";
+  } else {
+    stopka.textContent = "BAZA DANYCH: POŁĄCZONO · BRAK AKTYWNEGO LICZENIA";
+  }
+  stopka.style.color = "var(--c-srebro5)";
+}
+
+function _aktualizujBanerZmienione() {
+  const s = pobierz();
+  const baner = document.getElementById("baner-zmienione");
+  const tekst = document.getElementById("baner-zmienione-tekst");
+  if (!baner || !tekst) return;
+  const zm = s.dane && s.dane.wejscieZmienione ? s.dane.wejscieZmienione : 0;
+  const kiedy = s.dane && s.dane.propozycja && s.dane.propozycja.kiedy ? s.dane.propozycja.kiedy : 0;
+  if (zm > kiedy && kiedy > 0) {
+    baner.hidden = false;
+    tekst.textContent = "WPISY ZMIENIONE PO PRZELICZENIU – PRZELICZ PONOWNIE";
+  } else {
+    baner.hidden = true;
   }
 }
+
+async function init() {
+  async function _krok(nazwa, fn) {
+    try { await fn(); } catch (err) {
+      const msg = err && err.message ? err.message : String(err);
+      _diagnostykaWpis(nazwa, msg);
+      toast("blad", nazwa + ": " + msg);
+    }
+  }
+
+  // 1. tożsamość
+  await _krok("TOŻSAMOŚĆ", async () => { inicjalizujTozsamosc(); });
+
+  // 2. tło
+  await _krok("TŁO", async () => { uruchomTlo(); });
+
+  // 3. data i baner miesiąca
+  await _krok("BANER MIESIĄCA", async () => {
+    aktualizujDate();
+    setInterval(aktualizujDate, 60000);
+    renderujBanerMiesiaca();
+  });
+
+  // 4. baza (demo / firebase)
+  await _krok("BAZA", async () => {
+    const wynik = await _aktywnyModul().inicjuj();
+    ustaw({ tryb: wynik.tryb, polaczono: wynik.polaczono });
+    _stopkaTryb();
+  });
+
+  // 5. miesiąc + nawigacja
+  await _krok("MIESIĄC I NAWIGACJA", async () => {
+    const s = pobierz();
+    biezacyMiesiac = s.miesiac;
+    renderujEtap();
+    renderujWidok();
+    renderujTabelaGodzin();
+    inicjalizujBaner();
+    inicjalizujNawigacja();
+    inicjalizujPrzyciskiGlowne();
+    gieldaMod.inicjalizujObsługęGiełdy();
+    widokiDodatkoweMod.inicjalizujDrukowanie();
+  });
 
 function inicjalizujTozsamosc() {
   const s = pobierz();
@@ -538,30 +607,6 @@ function inicjalizujTozsamosc() {
   }
   renderujAvatar();
   renderujPasekInfo();
-}
-      ustaw({ tozsamosc: p.id });
-      zapiszTozsamosc(p.id);
-      renderujAvatar();
-      renderujPasekInfo();
-      renderujWidok();
-      dlg.remove();
-    });
-    lista.appendChild(btn);
-  });
-  dlg.appendChild(lista);
-
-  const btnZamknij = document.createElement("button");
-  btnZamknij.className = "btn btn-glowny";
-  btnZamknij.textContent = "ZAMKNIJ";
-  btnZamknij.addEventListener("click", () => dlg.remove());
-  dlg.appendChild(btnZamknij);
-
-  document.body.appendChild(dlg);
-  setTimeout(() => {
-    document.addEventListener("click", function zamknij(ev) {
-      if (!dlg.contains(ev.target)) { dlg.remove(); document.removeEventListener("click", zamknij); }
-    });
-  }, 100);
 }
 
 function renderujAvatar() {
@@ -575,39 +620,6 @@ function renderujAvatar() {
     el.nazwaTozsamosc.textContent = "—";
   }
 }
-      dlg.remove();
-    });
-    lista.appendChild(btn);
-  }
-  dlg.appendChild(lista);
-
-  const btnZamknij = document.createElement("button");
-  btnZamknij.className = "btn btn-glowny";
-  btnZamknij.textContent = "ZAMKNIJ";
-  btnZamknij.addEventListener("click", () => dlg.remove());
-  dlg.appendChild(btnZamknij);
-
-  document.body.appendChild(dlg);
-  setTimeout(() => {
-    document.addEventListener("click", function zamknij(ev) {
-      if (!dlg.contains(ev.target)) { dlg.remove(); document.removeEventListener("click", zamknij); }
-    });
-  }, 100);
-}
-    const kolor = sumy.obiekt1 > sumy.cel1 ? "var(--c-neon)" : (sumy.obiekt1 < sumy.cel1 ? "var(--c-srebro5)" : "var(--c-srebro)");
-    const sStyl = "padding:0.4rem;border-bottom:1px solid var(--c-srebro6);text-align:right;";
-    tr.innerHTML =
-      "<td style=\"padding:0.4rem;border-bottom:1px solid var(--c-srebro6);color:var(--c-srebro);\">" + p.nazwa + "</td>" +
-      "<td style=\"" + sStyl + "color:" + kolor + ";\">" + sumy.obiekt1 + "</td>" +
-      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.obiekt2 + "</td>" +
-      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.urlop + "</td>" +
-      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.chDni + "</td>" +
-      "<td style=\"" + sStyl + "color:var(--c-srebro);\">" + sumy.razem + "</td>" +
-      "<td style=\"" + sStyl + "color:" + kolor + ";\">" + sumy.cel1 + "</td>" +
-      "<td style=\"" + sStyl + "color:" + kolor + ";\">" + sumy.nadgodziny + "</td>";
-    tbody.appendChild(tr);
-  });
-}
 
 let aktywnyUnsubMiesiac = null;
 let biezacyMiesiac = "";
@@ -617,4 +629,86 @@ let widokArchiwumAktywny = false;
 function _aktywnyModul() {
   const s = pobierz();
   return s.tryb === "demo" ? demoMod : dbMod;
+}
+
+document.addEventListener("DOMContentLoaded", init);
+
+
+  // 6. subskrypcja miesiąca + render kalendarza (kalendarz zawsze się rysuje)
+  await _krok("SUBSKRYPCJA I KALENDARZ", async () => {
+    await zmienMiesiac(biezacyMiesiac);
+    inicjujKalendarz();
+    renderujKalendarz();
+    _aktualizujBanerZmienione();
+  });
+}
+
+  });
+
+  if (el.blokGodzinyStrzalka && el.blokGodzinyZawartosc) {
+    el.blokGodzinyStrzalka.addEventListener("click", () => {
+      blokGodzinyOtwarty = !blokGodzinyOtwarty;
+      el.blokGodzinyZawartosc.hidden = !blokGodzinyOtwarty;
+      el.blokGodzinyStrzalka.textContent = blokGodzinyOtwarty ? "▲" : "▼";
+    });
+  }
+}
+
+    document.getElementById("kalendarz-container")?.classList.add("hidden");
+    document.getElementById("okno-dzien")?.close();
+
+    if (el.sekcjaZamiana) el.sekcjaZamiana.hidden = false;
+    if (el.blokGodziny) el.blokGodziny.hidden = true;
+
+    renderujPasekInfo();
+    gieldaMod.renderujGielda(el.sekcjaZamiana, "aktualny");
+  });
+}
+
+    zmienMiesiac(nowy);
+  });
+
+  el.btnNazwaMiesiaca.addEventListener("click", () => {
+    otworzListeMiesiecy();
+  });
+
+  el.btnTozsamosc.addEventListener("click", () => {
+    otworzListeOsob();
+  });
+}
+
+  btnZamknij.addEventListener("click", () => dlg.remove());
+  dlg.appendChild(btnZamknij);
+
+  document.body.appendChild(dlg);
+  setTimeout(() => {
+    document.addEventListener("click", function zamknij(ev) {
+      if (!dlg.contains(ev.target)) { dlg.remove(); document.removeEventListener("click", zamknij); }
+    }, 100);
+  });
+}
+
+  try {
+    const mod = s.tryb === "demo" ? await import("./demo.js") : await import("./db.js");
+    await mod.zapiszUstawienia(s.miesiac, ust);
+    ustaw({ dane: { ...s.dane, ustawienia: ust } });
+    renderujUstawieniaMiesiaca();
+    renderujTabelaGodzin();
+  } catch (e) {
+    toast("blad", "Błąd zapisu ustawień: " + (e && e.message ? e.message : e));
+  }
+}
+
+}
+
+function aktualizujDate() {
+  const teraz = new Date();
+  const opcje = { weekday: "long", year: "numeric", month: "long", day: "numeric" };
+  el.pasekInfoData.textContent = teraz.toLocaleDateString("pl-PL", opcje).toUpperCase();
+}
+
+function renderujBanerMiesiaca() {
+  const s = pobierz();
+  const [r, m] = s.miesiac.split("-").map(Number);
+  el.btnNazwaMiesiaca.textContent = nazwaMiesiaca(r, m).toUpperCase() + " " + r;
 }

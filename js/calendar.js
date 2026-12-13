@@ -421,3 +421,5 @@ function pobierzProsby(d) {
   return [];
 }
 
+export { renderuj as renderKalendarz };
+

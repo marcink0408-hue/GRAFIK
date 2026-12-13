@@ -92,6 +92,7 @@ export async function zapiszKody(miesiac, idOsoby, kody, swieta) {
     const dane = _odczytaj(miesiac) || {};
     dane.kody = dane.kody || {};
     dane.kody[idOsoby] = kody;
+    dane.wejscieZmienione = Date.now();
     if (swieta) { dane.ustawienia = dane.ustawienia || {}; dane.ustawienia.swieta = swieta; }
     _zapisz(miesiac, dane);
     return { ok: true };
@@ -105,6 +106,7 @@ export async function zapiszUstawienia(miesiac, ustawienia) {
   try {
     const dane = _odczytaj(miesiac) || {};
     dane.ustawienia = ustawienia;
+    dane.wejscieZmienione = Date.now();
     _zapisz(miesiac, dane);
     return { ok: true };
   } catch (err) {

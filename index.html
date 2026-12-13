@@ -23,6 +23,17 @@
       <div class="pasek-info-prawa" id="pasek-info-data">—</div>
       <div class="kropki" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
+    <!-- Pasek błędów diagnostyki (czerwony, ukryty domyślnie) -->
+    <div id="pasek-bledu" hidden style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.5rem 1rem;background:var(--c-czerwien);color:var(--c-srebro);border:1px solid var(--c-neon);box-shadow:var(--cien-neon-mocny);font-family:'Orbitron',system-ui;font-weight:900;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;z-index:200;position:relative;">
+      <span id="tresc-bledu"></span>
+      <button id="ukryj-blad" class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.6rem;">UKRYJ</button>
+    </div>
+
+    <!-- Sekcja diagnostyki błędów (ukryta domyślnie) -->
+    <div id="sekcja-diagnostyka" hidden style="padding:0.4rem 1rem;border-bottom:1px solid var(--c-srebro6);background:var(--c-panele);font-family:'Orbitron',system-ui;font-weight:900;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--c-srebro5);display:flex;align-items:center;gap:0.5rem;">
+      <div style="color:var(--c-neon);">DIAGNOSTYKA</div>
+    </div>
+
 
     <!-- ===== BANER ===== -->
     <header id="baner">
@@ -105,6 +116,11 @@
             <div class="baner-czesc srebrny">GRAFIK ZMIAN · 7 KOLUMN PN–ND</div>
           </div>
           <div class="okno-zawartosc" style="padding:0.75rem;">
+            <!-- BANER ZMIENIONE (wejscieZmienione > propozycja.kiedy) -->
+            <div id="baner-zmienione" hidden style="margin-bottom:0.5rem;padding:0.5rem;background:var(--c-czerwien);color:var(--c-srebro);border:1px solid var(--c-neon);box-shadow:var(--cien-neon-mocny);font-family:'Orbitron',system-ui;font-weight:900;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;display:flex;align-items:center;gap:0.5rem;">
+              <div style="color:var(--c-neon);">⚠</div>
+              <div id="baner-zmienione-tekst"></div>
+            </div>
             <!-- KALENDARZ GŁÓWNY (SPEC pkt 3) -->
             <section id="kalendarz-container" class="okno" style="display:none;">
             <div class="kalendarz-pasek" style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.5rem 0.75rem; border-bottom:1px solid var(--c-srebro6);">

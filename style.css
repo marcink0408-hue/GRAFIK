@@ -1,4 +1,4 @@
-﻿
+
 
 /* ==========================================================================
    GRAFIK ZMIAN — Red Plasma theme (wyłącznie paleta z pkt 5 SPEC)
@@ -169,9 +169,7 @@ p, span, div, input, button, label, td, th {
   box-shadow: var(--cien-neon);
 }
 .okno-tytul {
-  position: relative;
-  display: flex;
-  align-items: center;
+  position: relative;\n  display: flex !important;\n  align-items: center;
   padding: 0.75rem 1rem;
   clip-path: polygon(
     var(--fazka-mala) 0%, 100% 0%, 100% calc(100% - var(--fazka-mala)),
@@ -333,9 +331,7 @@ p, span, div, input, button, label, td, th {
   font-size: 1.1rem;
   color: var(--c-srebro);
 }
-.stepper {
-  display: flex;
-  align-items: center;
+.stepper {\n  display: flex !important;\n  align-items: center;
   gap: 0.4rem;
   margin: 0.75rem 0;
   flex-wrap: wrap;
@@ -398,7 +394,10 @@ p, span, div, input, button, label, td, th {
 }
 
 /* Dialog */
-dialog {
+dialog:not([open]) {
+  display: none !important;
+}
+dialog[open] {
   position: fixed;
   inset: 0;
   z-index: 2000;
@@ -406,7 +405,7 @@ dialog {
   backdrop-filter: blur(6px);
   border: none;
   padding: 0;
-  display: flex;
+  display: flex !important;
   align-items: center;
   justify-content: center;
   animation: dialogFade 0.3s ease;
@@ -503,9 +502,7 @@ dialog::backdrop {
 }
 
 /* Pasek informacyjny: ścięty, ramka neonowa, ornament */
-#pasek-info {
-  display: flex;
-  align-items: center;
+#pasek-info {\n  display: flex !important;\n  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   padding: 0.4rem 1rem;
@@ -551,9 +548,7 @@ dialog::backdrop {
 #baner .baner-czesc.czerwony {
   margin-right: auto;
 }
-#baner .baner-czesc.srebrny {
-  display: flex;
-  align-items: center;
+#baner .baner-czesc.srebrny {\n  display: flex !important;\n  align-items: center;
   gap: 0.75rem;
   margin-top: auto;
 }
@@ -620,9 +615,7 @@ dialog::backdrop {
 /* ==========================================================================
    Kalendarz główny
    ========================================================================== */
-.kalendarz-pasek {
-  display: flex;
-  align-items: center;
+.kalendarz-pasek {\n  display: flex !important;\n  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
@@ -681,9 +674,7 @@ dialog::backdrop {
   text-align: center;
   opacity: 0.9;
 }
-.pilulka-kod {
-  display: flex;
-  align-items: center;
+.pilulka-kod {\n  display: flex !important;\n  align-items: center;
   justify-content: center;
   min-width: 22px;
   height: 14px;
