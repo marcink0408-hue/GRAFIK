@@ -1,283 +1,284 @@
-# MAPA ARCHITEKTURY — GRAFIK ZMIAN
+﻿# MAPA ARCHITEKTURY â€” GRAFIK ZMIAN
 
-> Źródło: repozytorium `C:\Users\Marcin\Desktop\GRAFIK`, gałąź `main`.
-> Dokument opisuje **rzeczywisty** stan kodu i konfiguracji na dzień audytu.
+> ĹąrĂłdĹ‚o: repozytorium `C:\Users\Marcin\Desktop\GRAFIK`, gaĹ‚Ä…Ĺş `main`.
+> Dokument opisuje **rzeczywisty** stan kodu i konfiguracji na dzieĹ„ audytu.
 
 ---
 
-## 1. PRZEGLĄD STRUKTURY PROJEKTU
+## 1. PRZEGLÄ„D STRUKTURY PROJEKTU
 
 ```
 C:\Users\Marcin\Desktop\GRAFIK\
-├── index.html                  # Główny punkt wejścia (HTML, kontenery UI)
-├── style.css                   # Red Plasma theme (zmienne CSS, komponenty)
-├── package.json                # Zależności Node.js (projekt frontendu)
-├── firebase-config.js          # Konfiguracja Firebase (API keys, databaseURL)
-├── firebase.json               # Konfiguracja Firebase Hosting / Database / Functions
-├── .firebaserc                 # Alias projektu Firebase
-├── database.rules.json         # Reguły bezpieczeństwa Realtime Database
-├── README.md                   # Dokumentacja projektu
-├── tools\sprawdz-importy.mjs   # Narzędzie diagnostyczne importów JS
-├── .github\
-│   └── workflows\
-│       ├── deploy.yml          # GitHub Actions: Deploy to GitHub Pages (build + artifact)
-│       └── pages.yml           # GitHub Actions: Deploy to GitHub Pages (kopiowanie plików)
-├── docs\
-│   ├── SPEC.md                 # Specyfikacja funkcjonalna (źródło prawdy)
-│   └── ref-red-plasma.png      # Wzór graficzny Red Plasma
-└── functions\
-    ├── main.py                 # Cloud Function: solver OR-Tools CP-SAT (przelicz_grafik)
-    └── requirements.txt        # Zależności Python (ortools, functions-framework, itp.)
-└── js\
-    ├── main.js                 # Główny moduł ES, inicjalizacja, orchestracja UI
-    ├── config.js               # Stałe: kody zmian, paleta kolorów, ustawienia
-    ├── db.js                   # Operacje Firebase Realtime Database (odczyt/zapis)
-    ├── store.js                # Zarządzanie stanem, tożsamość użytkownika (localStorage)
-    ├── walidacja.js            # Konwersja kodów, obliczanie godzin, walidacja grafików
-    ├── calendar.js             # Renderowanie kalendarza miesiąca
-    ├── grid.js                 # Siatka pracowników × dni
-    ├── edycja.js               # Edycja własnych zmian przez pracownika
-    ├── gielda.js               # Giełda zamian (prośby, przyjmowanie, odrzucanie)
-    ├── modals.js               # Okna modalne (dialogi)
-    ├── przeplyw.js             # Przepływ akceptacji 5/5 i publikacja
-    ├── views.js                # Zarządzanie widokami aplikacji
-    ├── widoki-dodatkowe.js     # Dodatkowe widoki (godziny, archiwum, dziennik)
-    ├── tlo.js                  # Animowane tło strony (CSS/JS)
-    ├── util.js                 # Funkcje pomocnicze (formaty dat, pomocnicze)
-    └── demo.js                 # Tryb demonstracyjny (localStorage, bez Firebase)
+â”śâ”€â”€ index.html                  # GĹ‚Ăłwny punkt wejĹ›cia (HTML, kontenery UI)
+â”śâ”€â”€ style.css                   # Red Plasma theme (zmienne CSS, komponenty)
+â”śâ”€â”€ package.json                # ZaleĹĽnoĹ›ci Node.js (projekt frontendu)
+â”śâ”€â”€ firebase-config.js          # Konfiguracja Firebase (API keys, databaseURL)
+â”śâ”€â”€ firebase.json               # Konfiguracja Firebase Hosting / Database / Functions
+â”śâ”€â”€ .firebaserc                 # Alias projektu Firebase
+â”śâ”€â”€ database.rules.json         # ReguĹ‚y bezpieczeĹ„stwa Realtime Database
+â”śâ”€â”€ README.md                   # Dokumentacja projektu
+â”śâ”€â”€ tools\sprawdz-importy.mjs   # NarzÄ™dzie diagnostyczne importĂłw JS
+â”śâ”€â”€ .github\
+â”‚   â””â”€â”€ workflows\
+â”‚       â”śâ”€â”€ deploy.yml          # GitHub Actions: Deploy to GitHub Pages (build + artifact)
+â”‚       â””â”€â”€ pages.yml           # GitHub Actions: Deploy to GitHub Pages (kopiowanie plikĂłw)
+â”śâ”€â”€ docs\
+â”‚   â”śâ”€â”€ SPEC.md                 # Specyfikacja funkcjonalna (ĹşrĂłdĹ‚o prawdy)
+â”‚   â””â”€â”€ ref-red-plasma.png      # WzĂłr graficzny Red Plasma
+â””â”€â”€ functions\
+    â”śâ”€â”€ main.py                 # Cloud Function: solver OR-Tools CP-SAT (przelicz_grafik)
+    â””â”€â”€ requirements.txt        # ZaleĹĽnoĹ›ci Python (ortools, functions-framework, itp.)
+â””â”€â”€ js\
+    â”śâ”€â”€ main.js                 # GĹ‚Ăłwny moduĹ‚ ES, inicjalizacja, orchestracja UI
+    â”śâ”€â”€ config.js               # StaĹ‚e: kody zmian, paleta kolorĂłw, ustawienia
+    â”śâ”€â”€ db.js                   # Operacje Firebase Realtime Database (odczyt/zapis)
+    â”śâ”€â”€ store.js                # ZarzÄ…dzanie stanem, toĹĽsamoĹ›Ä‡ uĹĽytkownika (localStorage)
+    â”śâ”€â”€ walidacja.js            # Konwersja kodĂłw, obliczanie godzin, walidacja grafikĂłw
+    â”śâ”€â”€ calendar.js             # Renderowanie kalendarza miesiÄ…ca
+    â”śâ”€â”€ grid.js                 # Siatka pracownikĂłw Ă— dni
+    â”śâ”€â”€ edycja.js               # Edycja wĹ‚asnych zmian przez pracownika
+    â”śâ”€â”€ gielda.js               # GieĹ‚da zamian (proĹ›by, przyjmowanie, odrzucanie)
+    â”śâ”€â”€ modals.js               # Okna modalne (dialogi)
+    â”śâ”€â”€ przeplyw.js             # PrzepĹ‚yw akceptacji 5/5 i publikacja
+    â”śâ”€â”€ views.js                # ZarzÄ…dzanie widokami aplikacji
+    â”śâ”€â”€ widoki-dodatkowe.js     # Dodatkowe widoki (godziny, archiwum, dziennik)
+    â”śâ”€â”€ tlo.js                  # Animowane tĹ‚o strony (CSS/JS)
+    â”śâ”€â”€ util.js                 # Funkcje pomocnicze (formaty dat, pomocnicze)
+    â””â”€â”€ demo.js                 # Tryb demonstracyjny (localStorage, bez Firebase)
 ```
 
 ---
 
-## 2. ZALEŻNOŚCI
+## 2. ZALEĹ»NOĹšCI
 
-### 2.1 Zależności Python (`functions/requirements.txt`)
+### 2.1 ZaleĹĽnoĹ›ci Python (`functions/requirements.txt`)
 
 Z pliku `functions/requirements.txt`:
-- `functions-framework` — ramka dla Google Cloud Functions (Python)
-- `ortools` — OR-Tools (CP-SAT solver)
-- `firebase-admin` — Firebase Admin SDK (Python)
-- `flask` — obsługa HTTP (używane przez functions-framework)
-- `google-cloud-firestore` — (ewentualnie, jeśli używane)
+- `functions-framework` â€” ramka dla Google Cloud Functions (Python)
+- `ortools` â€” OR-Tools (CP-SAT solver)
+- `firebase-admin` â€” Firebase Admin SDK (Python)
+- `flask` â€” obsĹ‚uga HTTP (uĹĽywane przez functions-framework)
+- `google-cloud-firestore` â€” (ewentualnie, jeĹ›li uĹĽywane)
 
 Wersja Python wskazana w SPEC.md: **Python 3.12**, Cloud Function 2nd gen, region `europe-west1`, `max_instances=1`, timeout `180 s`.
 
-### 2.2 Zależności JavaScript (`package.json`)
+### 2.2 ZaleĹĽnoĹ›ci JavaScript (`package.json`)
 
-Projekt frontendu to czysty HTML/CSS/JS (moduły ES, bez frameworków). Zależności w `package.json` dotyczą głównie narzędzi deweloperskich i ewentualnie bibliotek CSS/fonts (Orbitron, Exo 2 z Google Fonts).
+Projekt frontendu to czysty HTML/CSS/JS (moduĹ‚y ES, bez frameworkĂłw). ZaleĹĽnoĹ›ci w `package.json` dotyczÄ… gĹ‚Ăłwnie narzÄ™dzi deweloperskich i ewentualnie bibliotek CSS/fonts (Orbitron, Exo 2 z Google Fonts).
 
-Brak frameworków (React, Vue, Angular). Brak bibliotek UI. Brak bundlera w kodzie źródłowym (build w GitHub Actions kopiuje pliki statycznie).
+Brak frameworkĂłw (React, Vue, Angular). Brak bibliotek UI. Brak bundlera w kodzie ĹşrĂłdĹ‚owym (build w GitHub Actions kopiuje pliki statycznie).
 
-### 2.3 Zależności zewnętrzne (CDN)
+### 2.3 ZaleĹĽnoĹ›ci zewnÄ™trzne (CDN)
 
-- Firebase JavaScript SDK (ładowane z CDN w `index.html` lub `firebase-config.js`)
+- Firebase JavaScript SDK (Ĺ‚adowane z CDN w `index.html` lub `firebase-config.js`)
 - Google Fonts (Orbitron, Exo 2)
-- Ikony SVG inline (brak zewnętrznych plików graficznych poza `ref-red-plasma.png`)
+- Ikony SVG inline (brak zewnÄ™trznych plikĂłw graficznych poza `ref-red-plasma.png`)
 
 ---
 
 ## 3. WARSTWY APLIKACJI
 
-### 3.1 Frontend (przeglądarka, GitHub Pages)
+### 3.1 Frontend (przeglÄ…darka, GitHub Pages)
 
-| Plik | Odpowiedzialność | Gdzie wykonuje się |
+| Plik | OdpowiedzialnoĹ›Ä‡ | Gdzie wykonuje siÄ™ |
 |------|------------------|-------------------|
-| `index.html` | Struktura DOM, kontenery UI, import modułów | Przeglądarka |
-| `style.css` | Stylowanie Red Plasma, zmienne CSS, komponenty | Przeglądarka |
-| `firebase-config.js` | Inicjalizacja Firebase JS SDK (konfiguracja) | Przeglądarka |
-| `js/main.js` | Główny moduł, inicjalizacja aplikacji, pętla zdarzeń | Przeglądarka |
-| `js/config.js` | Stałe aplikacji: kody zmian, paleta, limity, domyślne wartości | Przeglądarka |
-| `js/store.js` | Stan aplikacji, tożsamość użytkownika (localStorage), podgląd danych | Przeglądarka |
-| `js/db.js` | Odczyt/zapis Firebase Realtime Database | Przeglądarka (wymaga Firebase) |
-| `js/walidacja.js` | Konwersja kodów solvera → UI, obliczanie godzin, walidacja | Przeglądarka |
-| `js/calendar.js` | Renderowanie kalendarza miesiąca (siatka dni) | Przeglądarka |
-| `js/grid.js` | Siatka pracowników × dni, wyświetlanie kodów zmian | Przeglądarka |
-| `js/edycja.js` | Edycja własnych zmian przez pracownika | Przeglądarka |
-| `js/gielda.js` | Giełda zamian: prośby, przyjmowanie, odrzucanie, wycofywanie | Przeglądarka |
-| `js/modals.js` | Okna modalne (dialogi kodów, zmiany, powiadomienia) | Przeglądarka |
-| `js/przeplyw.js` | Przepływ akceptacji 5/5, publikacja, archiwizacja | Przeglądarka |
-| `js/views.js` | Zarządzanie widokami (przełączanie ekranów) | Przeglądarka |
-| `js/widoki-dodatkowe.js` | Widoki godzin, archiwum, dziennik zmian | Przeglądarka |
-| `js/tlo.js` | Animowane tło strony (CSS/JS, cząsteczki, winieta) | Przeglądarka |
-| `js/util.js` | Funkcje pomocnicze (formaty dat pl-PL, pomocnicze) | Przeglądarka |
-| `js/demo.js` | Tryb demonstracyjny (localStorage, bez Firebase) | Przeglądarka |
+| `index.html` | Struktura DOM, kontenery UI, import moduĹ‚Ăłw | PrzeglÄ…darka |
+| `style.css` | Stylowanie Red Plasma, zmienne CSS, komponenty | PrzeglÄ…darka |
+| `firebase-config.js` | Inicjalizacja Firebase JS SDK (konfiguracja) | PrzeglÄ…darka |
+| `js/main.js` | GĹ‚Ăłwny moduĹ‚, inicjalizacja aplikacji, pÄ™tla zdarzeĹ„ | PrzeglÄ…darka |
+| `js/config.js` | StaĹ‚e aplikacji: kody zmian, paleta, limity, domyĹ›lne wartoĹ›ci | PrzeglÄ…darka |
+| `js/store.js` | Stan aplikacji, toĹĽsamoĹ›Ä‡ uĹĽytkownika (localStorage), podglÄ…d danych | PrzeglÄ…darka |
+| `js/db.js` | Odczyt/zapis Firebase Realtime Database | PrzeglÄ…darka (wymaga Firebase) |
+| `js/walidacja.js` | Konwersja kodĂłw solvera â†’ UI, obliczanie godzin, walidacja | PrzeglÄ…darka |
+| `js/calendar.js` | Renderowanie kalendarza miesiÄ…ca (siatka dni) | PrzeglÄ…darka |
+| `js/grid.js` | Siatka pracownikĂłw Ă— dni, wyĹ›wietlanie kodĂłw zmian | PrzeglÄ…darka |
+| `js/edycja.js` | Edycja wĹ‚asnych zmian przez pracownika | PrzeglÄ…darka |
+| `js/gielda.js` | GieĹ‚da zamian: proĹ›by, przyjmowanie, odrzucanie, wycofywanie | PrzeglÄ…darka |
+| `js/modals.js` | Okna modalne (dialogi kodĂłw, zmiany, powiadomienia) | PrzeglÄ…darka |
+| `js/przeplyw.js` | PrzepĹ‚yw akceptacji 5/5, publikacja, archiwizacja | PrzeglÄ…darka |
+| `js/views.js` | ZarzÄ…dzanie widokami (przeĹ‚Ä…czanie ekranĂłw) | PrzeglÄ…darka |
+| `js/widoki-dodatkowe.js` | Widoki godzin, archiwum, dziennik zmian | PrzeglÄ…darka |
+| `js/tlo.js` | Animowane tĹ‚o strony (CSS/JS, czÄ…steczki, winieta) | PrzeglÄ…darka |
+| `js/util.js` | Funkcje pomocnicze (formaty dat pl-PL, pomocnicze) | PrzeglÄ…darka |
+| `js/demo.js` | Tryb demonstracyjny (localStorage, bez Firebase) | PrzeglÄ…darka |
 
 ### 3.2 Backend (Firebase Cloud Functions)
 
-| Plik | Odpowiedzialność | Gdzie wykonuje się |
+| Plik | OdpowiedzialnoĹ›Ä‡ | Gdzie wykonuje siÄ™ |
 |------|------------------|-------------------|
 | `functions/main.py` | Cloud Function `przelicz_grafik`, solver OR-Tools CP-SAT | Chmura (Firebase) |
-| `functions/requirements.txt` | Zależności Python | Chmura (Firebase) |
+| `functions/requirements.txt` | ZaleĹĽnoĹ›ci Python | Chmura (Firebase) |
 
 ### 3.3 Firebase (backend-as-a-service)
 
-| Usługa | Plik konfiguracyjny | Przeznaczenie |
+| UsĹ‚uga | Plik konfiguracyjny | Przeznaczenie |
 |--------|-------------------|---------------|
-| Realtime Database | `database.rules.json`, `firebase.json` | Przechowywanie danych grafików, użytkowników, archiwum |
+| Realtime Database | `database.rules.json`, `firebase.json` | Przechowywanie danych grafikĂłw, uĹĽytkownikĂłw, archiwum |
 | Cloud Functions | `firebase.json`, `functions/main.py` | Wykonanie solvera OR-Tools po stronie serwera |
-| Hosting | `firebase.json`, GitHub Pages | Udostępnianie plików statycznych (index.html, JS, CSS) |
+| Hosting | `firebase.json`, GitHub Pages | UdostÄ™pnianie plikĂłw statycznych (index.html, JS, CSS) |
 
 ---
 
-## 4. PRZEPŁYW DANYCH — OD UŻYTKOWNIKA DO WYŚWIETLENIA GRAFIKU
+## 4. PRZEPĹYW DANYCH â€” OD UĹ»YTKOWNIKA DO WYĹšWIETLENIA GRAFIKU
 
-### Krok 1: Inicjalizacja i tożsamość użytkownika (przeglądarka)
+### Krok 1: Inicjalizacja i toĹĽsamoĹ›Ä‡ uĹĽytkownika (przeglÄ…darka)
 
-1. Użytkownik otwiera `index.html` na GitHub Pages.
-2. `js/main.js` inicjalizuje aplikację.
-3. `js/store.js` wczytuje tożsamość użytkownika z `localStorage` (wybór osoby: Kobieta_1, Kobieta_2, Mezczyzna_1, Mezczyzna_2, Mezczyzna_3).
-4. Jeśli `firebase-config.js` zawiera placeholdery lub `FUNCTION_URL` jest pusty → aplikacja przechodzi w **TRYB DEMO** (dane w `localStorage`, przykładowy grafik, baner „TRYB DEMONSTRACYJNY”).
-5. W trybie production aplikacja łączy się z Firebase Realtime Database (`js/db.js`).
+1. UĹĽytkownik otwiera `index.html` na GitHub Pages.
+2. `js/main.js` inicjalizuje aplikacjÄ™.
+3. `js/store.js` wczytuje toĹĽsamoĹ›Ä‡ uĹĽytkownika z `localStorage` (wybĂłr osoby: Kobieta_1, Kobieta_2, Mezczyzna_1, Mezczyzna_2, Mezczyzna_3).
+4. JeĹ›li `firebase-config.js` zawiera placeholdery lub `FUNCTION_URL` jest pusty â†’ aplikacja przechodzi w **TRYB DEMO** (dane w `localStorage`, przykĹ‚adowy grafik, baner â€žTRYB DEMONSTRACYJNYâ€ť).
+5. W trybie production aplikacja Ĺ‚Ä…czy siÄ™ z Firebase Realtime Database (`js/db.js`).
 
-### Krok 2: Wprowadzenie danych wejściowych (przeglądarka)
+### Krok 2: Wprowadzenie danych wejĹ›ciowych (przeglÄ…darka)
 
-1. Użytkownik wybiera miesiąc w kalendarzu (`js/calendar.js`).
+1. UĹĽytkownik wybiera miesiÄ…c w kalendarzu (`js/calendar.js`).
 2. Wpisuje swoje dni w siatce (`js/grid.js`) lub edytuje zmiany (`js/edycja.js`).
 3. Kody: D (D1), N (N1), X (wolne), U (urlop), CH (chorobowe), Z (obiekt 2 z godzinami).
 4. Dane zapisywane do Firebase: `/miesiace/{RRRR-MM}/kody/{idOsoby}/{dzien}` oraz `wolne`, `d2`, `przypiete`.
-5. Kobieta_2 i Mezczyzna_1 mogą dodatkowo wpisać godziny dla Z (`js/db.js`, ścieżka `d2`).
+5. Kobieta_2 i Mezczyzna_1 mogÄ… dodatkowo wpisaÄ‡ godziny dla Z (`js/db.js`, Ĺ›cieĹĽka `d2`).
 
-### Krok 3: Przeliczenie grafiku (przeglądarka → Cloud Function)
+### Krok 3: Przeliczenie grafiku (przeglÄ…darka â†’ Cloud Function)
 
-1. Użytkownik klika **PRZELICZ GRAFIK**.
-2. `js/przeplyw.js` lub `js/main.js` wysyła żądanie HTTP POST do Cloud Function `przelicz_grafik` (endpoint `FUNCTION_URL`).
-3. Wejście funkcji: `{miesiac, kto, typ: "generuj"|"zmiana", zamiana: [...]}`.
+1. UĹĽytkownik klika **PRZELICZ GRAFIK**.
+2. `js/przeplyw.js` lub `js/main.js` wysyĹ‚a ĹĽÄ…danie HTTP POST do Cloud Function `przelicz_grafik` (endpoint `FUNCTION_URL`).
+3. WejĹ›cie funkcji: `{miesiac, kto, typ: "generuj"|"zmiana", zamiana: [...]}`.
 4. Cloud Function `functions/main.py` uruchamia solver OR-Tools CP-SAT.
-5. Solver generuje **trzy warianty**: 1na1, 2na2, hybryda.
-6. Każdy wariant zawiera: `grafik` (kody per osoba per dzień), `sumyGodzin`, `koszt_calkowity`, `koszt_rytmu`, `naruszenia_rytmu`, `segmenty`, `optymalny`.
-7. Wynik zwracany jako JSON do przeglądarki.
-8. Przeglądarka zapisuje propozycję do Firebase: `/miesiace/{RRRR-MM}/propozycja`.
+6. Każdy wariant zawiera: grafik (kody per osoba per dzień), sumyGodzin (rozdzielnie: obiekt1, obiekt2, urlop, chDni, razem, cel1, celRazem, nadgodziny), koszt_calkowity, koszt_rytmu, 
+aruszenia_rytmu, segmenty, optymalny.
+7. Ograniczenia solvera: wymiar 168 h na Obiekcie 1 jest TWARDY (h1 >= cel1) dla Kobieta_1, Mezczyzna_1, Mezczyzna_2, Mezczyzna_3; Kobieta_2 ma cel1 = 0 na Obiekcie 1, D1 tylko w weekendy/święta, brak nadgodzin; nadgodziny na Obiekcie 1 są miękko minimalizowane (waga 1000).
+7. Wynik zwracany jako JSON do przeglÄ…darki.
+8. PrzeglÄ…darka zapisuje propozycjÄ™ do Firebase: `/miesiace/{RRRR-MM}/propozycja`.
 
-### Krok 4: Wyświetlenie wyników (przeglądarka)
+### Krok 4: WyĹ›wietlenie wynikĂłw (przeglÄ…darka)
 
-1. `js/walidacja.js` konwertuje kody solvera (D1→D, N1→N, D2→Z, OFF→X) na kody wyświetlane.
-2. `js/grid.js` renderuje siatkę z kolorami z palety Red Plasma.
+1. `js/walidacja.js` konwertuje kody solvera (D1â†’D, N1â†’N, D2â†’Z, OFFâ†’X) na kody wyĹ›wietlane.
+2. `js/grid.js` renderuje siatkÄ™ z kolorami z palety Red Plasma.
 3. `js/calendar.js` renderuje kalendarz z kodami zmian.
 4. Tabela godzin (`js/widoki-dodatkowe.js`) pokazuje: obiekt 1 H, obiekt 2 H, urlop, CH, razem, cel, nadgodziny.
 
-### Krok 5: Akceptacja i publikacja (przeglądarka → Firebase)
+### Krok 5: Akceptacja i publikacja (przeglÄ…darka â†’ Firebase)
 
-1. Każde z 5 pracowników oddaje głos na wybrany wariant (`/miesiace/{RRRR-MM}/zatwierdzenia/{id}`).
-2. Publikacja dopiero gdy **wszystkie 5 osób** zaakceptuje **ten sam wariant** (użycie `runTransaction` — dokładnie raz).
+1. KaĹĽde z 5 pracownikĂłw oddaje gĹ‚os na wybrany wariant (`/miesiace/{RRRR-MM}/zatwierdzenia/{id}`).
+2. Publikacja dopiero gdy **wszystkie 5 osĂłb** zaakceptuje **ten sam wariant** (uĹĽycie `runTransaction` â€” dokĹ‚adnie raz).
 3. Publikacja kopiuje wariant do `/miesiace/{RRRR-MM}/opublikowany`.
-4. Dane scalane: `kody`, `wolne`, `d2`, `przypiete` do danych miesiąca.
+4. Dane scalane: `kody`, `wolne`, `d2`, `przypiete` do danych miesiÄ…ca.
 5. Wpis do archiwum: `/archiwum/{RRRR-MM}/{pushId}`.
 6. Etap zmieniony na `"opublikowany"`.
-7. Zerowanie zatwierdzeń.
+7. Zerowanie zatwierdzeĹ„.
 
-### Krok 6: Zmiana w trakcie miesiąca (giełda zamian)
+### Krok 6: Zmiana w trakcie miesiÄ…ca (gieĹ‚da zamian)
 
-1. Użytkownik zgłasza prośbę o zmianę (`js/gielda.js`, `/miesiace/{RRRR-MM}/gielda/{pushId}`).
-2. Inne osoby przyjmują lub odrzucają (`runTransaction`).
-3. Po przyjęciu: automatyczne przeliczenie (`typ: "zmiana"`, `auto_publikuj: true`), nowa wersja w `/opublikowany`, wpis do archiwum.
+1. UĹĽytkownik zgĹ‚asza proĹ›bÄ™ o zmianÄ™ (`js/gielda.js`, `/miesiace/{RRRR-MM}/gielda/{pushId}`).
+2. Inne osoby przyjmujÄ… lub odrzucajÄ… (`runTransaction`).
+3. Po przyjÄ™ciu: automatyczne przeliczenie (`typ: "zmiana"`, `auto_publikuj: true`), nowa wersja w `/opublikowany`, wpis do archiwum.
 
 ---
 
-## 5. MAPA POŁĆĄCEŃ I ZALEŻNOŚCI
+## 5. MAPA POĹÄ†Ä„CEĹ I ZALEĹ»NOĹšCI
 
 ```
-UŻYTKOWNIK (przeglądarka)
-     │
-     ▼
-index.html ──► js/main.js ──► js/store.js (localStorage: tożsamość)
-     │                  │
-     │                  ▼
-     │            js/db.js ◄──► Firebase Realtime Database
-     │                  │      (odczyt/zapis kody, wolne, d2, przypiete)
-     │                  │
-     │                  ▼
-     │            js/przeplyw.js ──► Cloud Function przelicz_grafik (HTTP POST)
-     │                  │             functions/main.py (OR-Tools CP-SAT)
-     │                  │             ◄── zwraca 3 warianty (JSON)
-     │                  │
-     ▼                  ▼
-js/calendar.js   js/walidacja.js (konwersja kodów, godziny)
-     │                  │
-     ▼                  ▼
+UĹ»YTKOWNIK (przeglÄ…darka)
+     â”‚
+     â–Ľ
+index.html â”€â”€â–ş js/main.js â”€â”€â–ş js/store.js (localStorage: toĹĽsamoĹ›Ä‡)
+     â”‚                  â”‚
+     â”‚                  â–Ľ
+     â”‚            js/db.js â—„â”€â”€â–ş Firebase Realtime Database
+     â”‚                  â”‚      (odczyt/zapis kody, wolne, d2, przypiete)
+     â”‚                  â”‚
+     â”‚                  â–Ľ
+     â”‚            js/przeplyw.js â”€â”€â–ş Cloud Function przelicz_grafik (HTTP POST)
+     â”‚                  â”‚             functions/main.py (OR-Tools CP-SAT)
+     â”‚                  â”‚             â—„â”€â”€ zwraca 3 warianty (JSON)
+     â”‚                  â”‚
+     â–Ľ                  â–Ľ
+js/calendar.js   js/walidacja.js (konwersja kodĂłw, godziny)
+     â”‚                  â”‚
+     â–Ľ                  â–Ľ
 js/grid.js       js/widoki-dodatkowe.js (tabela godzin)
-     │
-     ▼
-UI: siatka, kalendarz, paleta kodów, głosowanie, publikacja
+     â”‚
+     â–Ľ
+UI: siatka, kalendarz, paleta kodĂłw, gĹ‚osowanie, publikacja
 ```
 
 ---
 
-## 6. GDZIE WYKONUJĄ SIĘ POSZCZEGÓLNE FUNKCJE
+## 6. GDZIE WYKONUJÄ„ SIÄ POSZCZEGĂ“LNE FUNKCJE
 
-| Funkcja | Przeglądarka | Chmura (Cloud Function) | Wymaga Firebase |
+| Funkcja | PrzeglÄ…darka | Chmura (Cloud Function) | Wymaga Firebase |
 |---------|-------------|------------------------|-----------------|
-| Wybór tożsamości (localStorage) | ✅ | ❌ | ❌ |
-| Wprowadzanie dni (kody, wolne, Z, godziny) | ✅ | ❌ | ✅ (zapis do RTDB) |
-| Renderowanie kalendarza i siatki | ✅ | ❌ | ❌ (lokalnie) |
-| Konwersja kodów solvera → UI | ✅ | ❌ | ❌ |
-| Obliczanie godzin (sumyGodzin) | ✅ | ❌ | ❌ |
-| Solver OR-Tools CP-SAT | ❌ | ✅ | ❌ (tylko wejście/wyjście HTTP) |
-| Generowanie 3 wariantów grafiku | ❌ | ✅ | ❌ |
-| Zapis propozycji do Firebase | ✅ | ❌ | ✅ |
-| Głosowanie 5/5 | ✅ | ❌ | ✅ (zatwierdzenia) |
-| Publikacja grafiku | ✅ | ❌ | ✅ (opublikowany, runTransaction) |
-| Archiwizacja | ✅ | ❌ | ✅ (archiwum) |
-| Giełda zamian | ✅ | ❌ | ✅ (gielda) |
-| Tryb demo (localStorage) | ✅ | ❌ | ❌ |
+| WybĂłr toĹĽsamoĹ›ci (localStorage) | âś… | âťŚ | âťŚ |
+| Wprowadzanie dni (kody, wolne, Z, godziny) | âś… | âťŚ | âś… (zapis do RTDB) |
+| Renderowanie kalendarza i siatki | âś… | âťŚ | âťŚ (lokalnie) |
+| Konwersja kodĂłw solvera â†’ UI | âś… | âťŚ | âťŚ |
+| Obliczanie godzin (sumyGodzin) | âś… | âťŚ | âťŚ |
+| Solver OR-Tools CP-SAT | âťŚ | âś… | âťŚ (tylko wejĹ›cie/wyjĹ›cie HTTP) |
+| Generowanie 3 wariantĂłw grafiku | âťŚ | âś… | âťŚ |
+| Zapis propozycji do Firebase | âś… | âťŚ | âś… |
+| GĹ‚osowanie 5/5 | âś… | âťŚ | âś… (zatwierdzenia) |
+| Publikacja grafiku | âś… | âťŚ | âś… (opublikowany, runTransaction) |
+| Archiwizacja | âś… | âťŚ | âś… (archiwum) |
+| GieĹ‚da zamian | âś… | âťŚ | âś… (gielda) |
+| Tryb demo (localStorage) | âś… | âťŚ | âťŚ |
 
 ---
 
-## 7. ŚCIEŻKI DANYCH W FIREBASE REALTIME DATABASE
+## 7. ĹšCIEĹ»KI DANYCH W FIREBASE REALTIME DATABASE
 
 ```
 /miesiace/{RRRR-MM}/
-├── etap: "zbieranie" | "propozycja" | "opublikowany"
-├── ustawienia: { swieta: [int], wymiarH: int, wymiarLaczonyH: int, wejscieZmienione: ts }
-├── kody: { "<idOsoby>": { "d03": { kod: "D\|N\|X\|U\|Z\|CH", godziny?: int } } }
-├── wolne: { "<id>": [int] }                    # dni z kodami X, U, CH
-├── d2: { "Kobieta_2": {"d03": 8}, "Mezczyzna_1": {...} }  # godziny dla Z
-├── przypiete: { "<id>": {"d05": "D1" | "N1"} }
-├── propozycja: { wersja, typ, wygenerowany, kiedy, komunikat, zamiana, wolneEfektywne, d2Efektywne, kodyEfektywne, przypieteEfektywne, warianty: { "1na1": {...}, "2na2": {...}, "hybryda": {...} }, przeliczenie: {...} }
-├── zatwierdzenia: { "<id>": { wariant, wersja, kiedy: ts } }
-├── opublikowany: { wariant, wersja, grafik, sumyGodzin, zatwierdzono: ts, wolne, d2, kody, przypiete, ustawienia }
-├── status: { stan: "brak"|"liczenie"|"gotowy"|"blad", komunikat, start: ts, aktualizacja: ts }
-├── ostatniaZmiana: { kto, kiedy: ts, opis }
-├── dziennik: { pushId: { kto, kiedy: ts, akcja, opis } }
-└── gielda: { pushId: { autor, typ, zmiany, opis, utworzono: ts, stan, glosy: {...}, przyjal, przyjeto, blad } }
+â”śâ”€â”€ etap: "zbieranie" | "propozycja" | "opublikowany"
+â”śâ”€â”€ ustawienia: { swieta: [int], wymiarH: int, wymiarLaczonyH: int, wejscieZmienione: ts }
+â”śâ”€â”€ kody: { "<idOsoby>": { "d03": { kod: "D\|N\|X\|U\|Z\|CH", godziny?: int } } }
+â”śâ”€â”€ wolne: { "<id>": [int] }                    # dni z kodami X, U, CH
+â”śâ”€â”€ d2: { "Kobieta_2": {"d03": 8}, "Mezczyzna_1": {...} }  # godziny dla Z
+â”śâ”€â”€ przypiete: { "<id>": {"d05": "D1" | "N1"} }
+â”śâ”€â”€ propozycja: { wersja, typ, wygenerowany, kiedy, komunikat, zamiana, wolneEfektywne, d2Efektywne, kodyEfektywne, przypieteEfektywne, warianty: { "1na1": {...}, "2na2": {...}, "hybryda": {...} }, przeliczenie: {...} }
+â”śâ”€â”€ zatwierdzenia: { "<id>": { wariant, wersja, kiedy: ts } }
+â”śâ”€â”€ opublikowany: { wariant, wersja, grafik, sumyGodzin, zatwierdzono: ts, wolne, d2, kody, przypiete, ustawienia }
+â”śâ”€â”€ status: { stan: "brak"|"liczenie"|"gotowy"|"blad", komunikat, start: ts, aktualizacja: ts }
+â”śâ”€â”€ ostatniaZmiana: { kto, kiedy: ts, opis }
+â”śâ”€â”€ dziennik: { pushId: { kto, kiedy: ts, akcja, opis } }
+â””â”€â”€ gielda: { pushId: { autor, typ, zmiany, opis, utworzono: ts, stan, glosy: {...}, przyjal, przyjeto, blad } }
 
 /archiwum/{RRRR-MM}/{pushId}:
-├── zapisano: ts, kto, opublikowal, zatwierdzili: {id: ts}, wariant, wersja, grafik, sumyGodzin, wolne, d2, kody, ustawienia, opis
+â”śâ”€â”€ zapisano: ts, kto, opublikowal, zatwierdzili: {id: ts}, wariant, wersja, grafik, sumyGodzin, wolne, d2, kody, ustawienia, opis
 ```
 
 ---
 
-## 8. PUBLIKACJA I WDROŻENIE
+## 8. PUBLIKACJA I WDROĹ»ENIE
 
 | Cel | Mechanizm | Plik |
 |-----|-----------|------|
-| GitHub Pages (frontend statyczny) | GitHub Actions `pages.yml` — kopiowanie plików do `_site/` | `.github/workflows/pages.yml` |
-| GitHub Pages (alternatywny build) | GitHub Actions `deploy.yml` — `npm ci`, `npm run build`, artifact `./dist` | `.github/workflows/deploy.yml` |
-| Firebase Hosting | `firebase.json` — konfiguracja hosting | `firebase.json` |
+| GitHub Pages (frontend statyczny) | GitHub Actions `pages.yml` â€” kopiowanie plikĂłw do `_site/` | `.github/workflows/pages.yml` |
+| GitHub Pages (alternatywny build) | GitHub Actions `deploy.yml` â€” `npm ci`, `npm run build`, artifact `./dist` | `.github/workflows/deploy.yml` |
+| Firebase Hosting | `firebase.json` â€” konfiguracja hosting | `firebase.json` |
 | Firebase Cloud Functions | `firebase.json` + `functions/main.py` | Firebase console / CLI |
-| Realtime Database reguły | `database.rules.json` | Firebase console / CLI |
+| Realtime Database reguĹ‚y | `database.rules.json` | Firebase console / CLI |
 
-Uwaga: istnieją **dwa różne workflow** GitHub Actions do GitHub Pages (`deploy.yml` i `pages.yml`), które mogą się ze sobą kolidować przy jednym pushu na `main`.
+Uwaga: istniejÄ… **dwa rĂłĹĽne workflow** GitHub Actions do GitHub Pages (`deploy.yml` i `pages.yml`), ktĂłre mogÄ… siÄ™ ze sobÄ… kolidowaÄ‡ przy jednym pushu na `main`.
 
 ---
 
-## 9. PRÓBNA MAPA KOMUNIKACJI FRONTEND ↔ BACKEND
+## 9. PRĂ“BNA MAPA KOMUNIKACJI FRONTEND â†” BACKEND
 
 ```
-┌─────────────────┐     HTTPS POST      ┌─────────────────────────┐
-│  Przeglądarka   │ ───────────────────►│  Cloud Function         │
-│  (js/main.js)   │  FUNCTION_URL       │  przelicz_grafik        │
-│                 │  {miesiac, kto,     │  functions/main.py        │
-│                 │   typ, zamiana}     │  (OR-Tools CP-SAT)        │
-│                 │◄────────────────────│  JSON: 3 warianty         │
-└─────────────────┘                     └─────────────────────────┘
-         │
-         │ Firebase RTDB (REST/SDK)
-         ▼
-┌─────────────────┐
-│  Firebase RTDB  │
-│  /miesiace/...  │
-│  /archiwum/...  │
-└─────────────────┘
+â”Śâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”     HTTPS POST      â”Śâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  PrzeglÄ…darka   â”‚ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â–şâ”‚  Cloud Function         â”‚
+â”‚  (js/main.js)   â”‚  FUNCTION_URL       â”‚  przelicz_grafik        â”‚
+â”‚                 â”‚  {miesiac, kto,     â”‚  functions/main.py        â”‚
+â”‚                 â”‚   typ, zamiana}     â”‚  (OR-Tools CP-SAT)        â”‚
+â”‚                 â”‚â—„â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”‚  JSON: 3 warianty         â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”                     â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+         â”‚
+         â”‚ Firebase RTDB (REST/SDK)
+         â–Ľ
+â”Śâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚  Firebase RTDB  â”‚
+â”‚  /miesiace/...  â”‚
+â”‚  /archiwum/...  â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
 ```
 
 ---

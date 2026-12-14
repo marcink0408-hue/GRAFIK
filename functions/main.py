@@ -65,6 +65,12 @@ WARIANT_PREFERENCJA = ["hybryda", "2na2", "1na1"]
 # Stała kolejność wariantów przy przeliczaniu endpoincie
 WARIANTY = ["1na1", "2na2", "hybryda"]
 
+# Pracownicy z głównym etatem na Obiekcie 1 (wymiar 168 h, dopuszczalne nadgodziny na tym obiekcie)
+PRACOWNICY_OBJ1 = ["Kobieta_1", "Mezczyzna_1", "Mezczyzna_2", "Mezczyzna_3"]
+
+# Waga miękkiej kary za nadgodziny na Obiekcie 1 (wysoka, by nadgodziny były ostatecznością)
+WAGA_NADGODZIN = 1000
+
 # ---------------------------------------------------------------
 # Funkcje pomocnicze - normalizacja danych z bazy
 # ---------------------------------------------------------------
@@ -384,17 +390,31 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     kary_wspolne = []
     kary_rytmu = []
     cele1 = {}
+    nadgodziny_vars = {}
     for p in PRACOWNICY:
         h_d2 = sum(d2.get(p, {}).values()) if p in LACZENI else 0
         cel1 = max(0, wymiar_laczony_h - h_d2) if p == "Kobieta_2" else wymiar_h
         cel1 = max(0, cel1 - (kor_h or {}).get(p, 0))
         cele1[p] = cel1
         h1 = sum((g[(p, d, "D1")] + g[(p, d, "N1")]) * 12 for d in dni)
-        plus = model.NewIntVar(0, 400, f"plus_{p}")
-        minus = model.NewIntVar(0, 400, f"minus_{p}")
-        model.Add(h1 - cel1 == plus - minus)
-        kary_wspolne.append(plus * 100)
-        kary_wspolne.append(minus * 100)
+
+        if p in PRACOWNICY_OBJ1:
+            # Twardy wymiar etatowy na Obiekcie 1: h1 >= cel1 (nadgodziny to dopisek ponad cel)
+            model.Add(h1 >= cel1)
+            # Zmienna nadgodzin: nadgodziny >= h1 - cel1, nadgodziny >= 0
+            nadgodziny = model.NewIntVar(0, 400, f"nadgodziny_{p}")
+            model.Add(nadgodziny >= h1 - cel1)
+            nadgodziny_vars[p] = nadgodziny
+            # Miękka kara za nadgodziny (wysoka waga)
+            kary_wspolne.append(nadgodziny * WAGA_NADGODZIN)
+        else:
+            # Anna: brak celu godzinowego na Obiekcie 1, brak nadgodzin na tym obiekcie
+            nadgodziny_vars[p] = None
+            plus = model.NewIntVar(0, 400, f"plus_{p}")
+            minus = model.NewIntVar(0, 400, f"minus_{p}")
+            model.Add(h1 - cel1 == plus - minus)
+            kary_wspolne.append(plus * 100)
+            kary_wspolne.append(minus * 100)
         # max_dev >= plus, max_dev >= minus, kara 30 * max_dev (wspólna)
         max_dev = model.NewIntVar(0, 400, f"max_dev_{p}")
         model.Add(max_dev >= plus)
@@ -501,6 +521,7 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
         urlop = int((urlop_map or {}).get(p, 0))
         chdni = int((chdni_map or {}).get(p, 0))
         razem = o1 + o2 + urlop
+        nadgodziny_p = max(0, o1 - cele1[p]) if p in PRACOWNICY_OBJ1 else 0
         sumy[p] = {
             "obiekt1": o1,
             "obiekt2": o2,
@@ -509,17 +530,22 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             "razem": razem,
             "cel1": cele1[p],
             "celRazem": cele1[p] + o2 + urlop,
-            "nadgodziny": max(0, o1 - cele1[p])
+            "nadgodziny": nadgodziny_p
         }
 
     koszt_wspolny = 0
     for p in PRACOWNICY:
         cel1 = cele1[p]
         o1 = sumy[p]["obiekt1"]
-        plus = max(0, o1 - cel1)
-        minus = max(0, cel1 - o1)
-        max_dev = max(plus, minus)
-        koszt_wspolny += (plus + minus) * 100 + max_dev * 30
+        if p in PRACOWNICY_OBJ1:
+            # Nadgodziny na Obiekcie 1: miękka kara z wysoką wagą
+            koszt_wspolny += sumy[p]["nadgodziny"] * WAGA_NADGODZIN
+        else:
+            # Anna: kara za odchylenie od cel1 (cel1 = 0 -> kara za każdą godzinę na Obiekcie 1)
+            plus = max(0, o1 - cel1)
+            minus = max(0, cel1 - o1)
+            max_dev = max(plus, minus)
+            koszt_wspolny += (plus + minus) * 100 + max_dev * 30
         if bazowy:
             for d in dni:
                 baz_kod = bazowy[p].get(klucz_dnia(d))
