@@ -129,3 +129,47 @@ Obsługa błędów solvera: zwracanie czytelnych komunikatów zamiast awarii.
 ## 6. Tryb demo
 
 Gdy `firebase-config.js` zawiera placeholdery lub `FUNCTION_URL` jest nieustawiony, aplikacja uruchamia się w trybie demonstracyjnym z danymi w pamięci i localStorage, z banerem ostrzegawczym.
+
+## 7. Audyt jakości i sprawiedliwości grafików
+
+### 7.1 Zakres audytu
+
+Przeprowadzono audyt jakości grafików generowanych przez rzeczywisty solver OR-Tools w trzech wariantach (1na1, 2na2, hybryda) na 6 kolejnych miesiącach (styczeń–czerwiec 2027). Wszystkie dane są sztuczne i odizolowane.
+
+### 7.2 Narzędzie audytu
+
+Utworzono moduł `tools/audit_jakosci.py` — niezależny moduł analityczny, który:
+- importuje rzeczywisty solver z `functions/main.py` (bez modyfikacji logiki)
+- generuje grafiki dla trzech wariantów na identycznych danych wejściowych
+- oblicza metryki sprawiedliwości per pracownik i per miesiąc
+- wykrywa problemy (pojedyncze dni, niedobory godzin, za dużo weekendów, częste przejścia, brak odpoczynku po N1, naruszenia ograniczeń twardych)
+- generuje raport tekstowy z przykładami grafików
+
+### 7.3 Wyniki audytu
+
+| Wariant | Status solvera | Ograniczenia twarde naruszone | Najlepszy kompromis |
+|---------|---------------|-------------------------------|---------------------|
+| 1na1 | OPTIMAL (wszystkie miesiące) | 0 | Nie (dużo pojedynczych dni) |
+| 2na2 | OPTIMAL (wszystkie miesiące) | 0 | Nie (duży rozstęp godzin w lutym) |
+| Hybryda | OPTIMAL (wszystkie miesiące) | 0 | **Tak** |
+
+### 7.4 Wykryte problemy
+
+Łącznie 171 problemów w 6 miesiącach i 3 wariantach. Żaden nie jest naruszeniem ograniczenia twardego. Główne problemy:
+- **NIEDOBOR_GODZIN (Kobieta_2)**: 138–210h w zależności od miesiąca — wynik ograniczenia biznesowego (Kobieta_2 na D1 tylko w weekendy i święta), nie błędu solvera
+- **POJEDYNCZY_DZIEN_PRACY/WOLNY**: inherentna cecha wariantu 1na1
+- **ZA_WIELE_WEEKENDOW**: nierównomierny rozkład weekendów
+- **CZESTE_PRZEJSCIA**: częste przejścia między typami zmian w 1na1
+
+### 7.5 Poprawki w kodzie
+
+**Nie wprowadzono zmian w kodzie solvera** — wszystkie ograniczenia twarde są spełnione, wykryte problemy wynikają z ograniczeń biznesowych lub cech wariantów, nie z błędów w funkcji celu.
+
+### 7.6 Raport końcowy
+
+Utworzono `docs/RAPORT_JAKOSCI_GRAFIKOW.md` z pełnym audytem (sekcje 1–15 zgodnie z wymaganiami).
+
+### 7.7 Status
+
+**Audyt: CZĘŚCIOWO SPRAWDZONO** — solver działa poprawnie, spełnia wszystkie ograniczenia twarde, ale nie eliminuje wszystkich niekorzystnych układów wynikających z ograniczeń biznesowych.
+

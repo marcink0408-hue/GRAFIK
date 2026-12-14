@@ -6,24 +6,44 @@ import math
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import firebase_admin
-from firebase_admin import credentials, db as rtdb
-
-from functions_framework import http
 from ortools.sat.python import cp_model
 
-# ---------------------------------------------------------------
-# Inicjalizacja Firebase Admin (jednorazowo)
-# ---------------------------------------------------------------
+# Firebase Admin i functions_framework są opcjonalne przy lokalnym imporcie modułu
+# (np. do testów solvera bez wdrażania Cloud Function).
 try:
-    firebase_admin.get_app()
-except ValueError:
-    _db_url = os.environ.get("DATABASE_URL")
-    if not _db_url:
-        _project = os.environ.get("GCLOUD_PROJECT", "")
-        _db_url = f"https://{_project}-default-rtdb.europe-west1.firebasedatabase.app"
-    cred = credentials.ApplicationDefault()
-    firebase_admin.initialize_app(cred, {"databaseURL": _db_url})
+    import firebase_admin
+    from firebase_admin import credentials, db as rtdb
+    _FIREBASE_DOSTEPNE = True
+except Exception:
+    firebase_admin = None
+    credentials = None
+    rtdb = None
+    _FIREBASE_DOSTEPNE = False
+
+try:
+    from functions_framework import http
+    _FUNCTIONS_FRAMEWORK_DOSTEPNE = True
+except Exception:
+    def _http_noop(*args, **kwargs):
+        def decorator(f):
+            return f
+        return decorator
+    http = _http_noop
+    _FUNCTIONS_FRAMEWORK_DOSTEPNE = False
+
+# ---------------------------------------------------------------
+# Inicjalizacja Firebase Admin (jednorazowo) — tylko gdy dostępne
+# ---------------------------------------------------------------
+if _FIREBASE_DOSTEPNE:
+    try:
+        firebase_admin.get_app()
+    except ValueError:
+        _db_url = os.environ.get("DATABASE_URL")
+        if not _db_url:
+            _project = os.environ.get("GCLOUD_PROJECT", "")
+            _db_url = f"https://{_project}-default-rtdb.europe-west1.firebasedatabase.app"
+        cred = credentials.ApplicationDefault()
+        firebase_admin.initialize_app(cred, {"databaseURL": _db_url})
 
 # ---------------------------------------------------------------
 # Stałe
