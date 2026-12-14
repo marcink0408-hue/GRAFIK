@@ -352,7 +352,10 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             m[d] = model.NewBoolVar(f"m_{d}")
         for d in range(1, n):
             z_d[d] = model.NewBoolVar(f"z_d_{d}")
-            model.Add(z_d[d] == (m[d] != m[d + 1]))
+            neq = model.NewBoolVar(f"neq_{d}")
+            model.Add(m[d] != m[d + 1]).OnlyEnforceIf(neq)
+            model.Add(m[d] == m[d + 1]).OnlyEnforceIf(neq.Not())
+            model.Add(z_d[d] == neq)
         model.Add(sum(z_d[d] for d in range(1, n)) <= 2)
         kary_przelaczen = [z_d[d] * 20 for d in range(1, n)]
     else:
@@ -397,14 +400,24 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             for d in range(1, n):
                 # para dni pracy karana 15 tylko gdy m[d]==0 (rytm 1/1 tego dnia)
                 para = koniunkcja(model, pg[d], pg[d + 1], f"para_h_{p}_{d}")
-                kary_rytmu.append(para * 15 * m[d].Not())
+                cond_para = model.NewBoolVar(f"cond_para_{p}_{d}")
+                model.AddBoolAnd([para, m[d].Not()]).OnlyEnforceIf(cond_para)
+                model.AddBoolOr([para.Not(), m[d]]).OnlyEnforceIf(cond_para.Not())
+                kary_rytmu.append(cond_para * 15)
             for d in range(1, n - 1):
                 # trójka dni pracy karana 25 gdy m[d+1]==1 (rytm 2/2 tego dnia)
                 t3 = koniunkcja(model, koniunkcja(model, pg[d], pg[d + 1], f"t3a_h_{p}_{d}"), pg[d + 2], f"t3b_h_{p}_{d}")
-                kary_rytmu.append(t3 * 25 * m[d + 1])
-                # pojedynczy dzień pracy karany 10 gdy m[d]==1
+                cond_t3 = model.NewBoolVar(f"cond_t3_{p}_{d}")
+                model.AddBoolAnd([t3, m[d + 1]]).OnlyEnforceIf(cond_t3)
+                model.AddBoolOr([t3.Not(), m[d + 1].Not()]).OnlyEnforceIf(cond_t3.Not())
+                kary_rytmu.append(cond_t3 * 25)
+            for d in range(2, n):
+                # pojedynczy dzień pracy karany 10 gdy m[d]==1 (d od 2, bo pg[d-1])
                 poj = koniunkcja(model, koniunkcja(model, pg[d - 1].Not(), pg[d], f"poja_h_{p}_{d}"), pg[d + 1].Not(), f"pojb_h_{p}_{d}")
-                kary_rytmu.append(poj * 10 * m[d])
+                cond_poj = model.NewBoolVar(f"cond_poj_{p}_{d}")
+                model.AddBoolAnd([poj, m[d]]).OnlyEnforceIf(cond_poj)
+                model.AddBoolOr([poj.Not(), m[d].Not()]).OnlyEnforceIf(cond_poj.Not())
+                kary_rytmu.append(cond_poj * 10)
         else:
             raise ValueError(f"Nieznany tryb grafiku: {tryb}")
         # Serie bez dnia wolnego (miękko): okno 7 dni, jeśli pracuje we wszystkich -> kara 150
@@ -416,7 +429,16 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             kary_rytmu.append(pracuje_wszystkie * 150)
         if bazowy:
             for d in dni:
-                kary_wspolne.append(40 * (1 - g[(p, d, bazowy[p][klucz_dnia(d)])]))
+                baz_kod = bazowy[p].get(klucz_dnia(d))
+                if baz_kod:
+                    kary_wspolne.append(40 * (1 - g[(p, d, baz_kod)]))
+            # Twarda reguła: dni zamrożone (<= zamrozone_do) muszą zgadzać się z bazowym
+            if zamrozone_do > 0:
+                for d in dni:
+                    if d <= zamrozone_do:
+                        baz_kod = bazowy[p].get(klucz_dnia(d))
+                        if baz_kod:
+                            model.Add(g[(p, d, baz_kod)] == 1)
         for d in chce_pracowac.get(p, []):
             if 1 <= d <= n:
                 kary_wspolne.append(60 * (1 - pg[d]))
@@ -480,7 +502,8 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
         koszt_wspolny += (plus + minus) * 100 + max_dev * 30
         if bazowy:
             for d in dni:
-                if grafik[p][klucz_dnia(d)] != bazowy[p][klucz_dnia(d)]:
+                baz_kod = bazowy[p].get(klucz_dnia(d))
+                if baz_kod and grafik[p][klucz_dnia(d)] != baz_kod:
                     koszt_wspolny += 40
         for d in chce_pracowac.get(p, []):
             if 1 <= d <= n and pg_val[(p, d)] == 0:
@@ -500,7 +523,7 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             for d in range(1, n - 1):
                 if d > zamrozone_do and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 1 and pg_val[(p, d + 2)] == 1:
                     naruszenia_rytmu += 1
-            for d in range(2, n + 1):
+            for d in range(2, n):
                 if d > zamrozone_do and pg_val[(p, d - 1)] == 0 and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 0:
                     naruszenia_rytmu += 1
         elif tryb == "hybryda":
@@ -510,7 +533,7 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             for d in range(1, n - 1):
                 if d + 1 > zamrozone_do and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 1 and pg_val[(p, d + 2)] == 1 and m_val[d + 1] == 1:
                     naruszenia_rytmu += 1
-            for d in range(2, n + 1):
+            for d in range(2, n):
                 if d > zamrozone_do and pg_val[(p, d - 1)] == 0 and pg_val[(p, d)] == 1 and pg_val[(p, d + 1)] == 0 and m_val[d] == 1:
                     naruszenia_rytmu += 1
 

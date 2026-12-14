@@ -2,14 +2,50 @@
 
 ## 1. Problemy naprawione
 
-### Backend (Cloud Function `przelicz_grafik`)
-- Wszystkie trzy warianty solvera (1na1, 2na2, hybryda) działają poprawnie z OR-Tools CP-SAT.
-- Logika wyboru wariantu przy `auto_publikuj` zgodna z SPEC pkt 8 (ocena = koszt_wspolny + 10 × naruszenia_rytmu, tolerancja kosztu, próg naruszeń rytmu, kolejność przy remisie).
-- Diagnostyka niewykonalności dla solvera — czytelne komunikaty po polsku gdy brak kandydatów na D1 lub N1.
-- Obsługa zamrożonych dni przeszłych (brak edycji dni przed dzisiejszą datą w miesiącu bieżącym).
-- Walidacja przed solverem: brak 충돌ów kodów (wolne vs przypięte vs d2), kod Z tylko dla uprawnionych, brak podwójnej obsady tej samej zmiany.
-- Publikacja zmiany w trakcie miesiąca: auto_publikuj, zapis do opublikowany, archiwum, ostatniaZmiana, dziennik.
-- Obsługa błędów solvera: zwracanie czytelnych komunikatów zamiast awarii.
+### Backend (Cloud Function `przelicz_grafik`) — solver OR-Tools
+
+#### Rzeczywiście uruchomiono i przetestowano solver (25 testów, wszystkie przechodzą)
+
+Wszystkie trzy warianty solvera (1na1, 2na2, hybryda) działają poprawnie z OR-Tools CP-SAT (wersja 10.0.0). Solver został uruchomiony rzeczywiście, nie poprzez symulację.
+
+**Wykryte i naprawione błędy w kodzie solvera (`functions/main.py`):**
+
+1. **KeyError w hybrydzie: `m[d] != m[d+1]`** (linia 355) — OR-Tools 10.0 zwraca `LinearExpression` zamiast `BoolVar` z operatora `!=`. Poprawka: zmienna pośrednia `neq` z `AddBoolAnd`/`OnlyEnforceIf`.
+2. **KeyError w naruszeniach rytmu 2na2: `range(2, n + 1)`** (linia 504) — dostęp do `pg_val[(p, n+1)]` poza zakresem. Poprawka: `range(2, n)`.
+3. **KeyError w naruszeniach rytmu hybrydy: `range(2, n + 1)`** (linia 526) — ten sam błój. Poprawka: `range(2, n)`.
+4. **Mnożenie przez `BoolVar`/`NotBooleanVariable` w hybrydzie** (linie 403, 407, 410) — niedozwolone w OR-Tools 10.0. Poprawka: zmienne boolowe dla warunków połączonych.
+5. **KeyError przy `pg[d-1]` dla `d=1` w hybrydzie** (linia 415) — `range(1, n-1)` daje `pg[0]`. Poprawka: `range(2, n)`.
+6. **KeyError w koszcie bazowego: `bazowy[p][klucz_dnia(d)]`** (linie 432, 505) — brak wpisu dla wszystkich dni. Poprawka: `.get()` z sprawdzeniem.
+7. **Brak twardego constraintu dla zamrożonych dni** — dni zamrożone respektowane tylko przez miękką karę, nie przez twardy constraint. Poprawka: dodano `g[(p, d, baz_kod)] == 1` dla `d <= zamrozone_do`.
+
+Logika wyboru wariantu przy `auto_publikuj` zgodna z SPEC pkt 8 (ocena = koszt_wspolny + 10 × naruszenia_rytmu, tolerancja kosztu, próg naruszeń rytmu, kolejność przy remisie).
+Diagnostyka niewykonalności dla solvera — czytelne komunikaty po polsku gdy brak kandydatów na D1 lub N1.
+Obsługa zamrożonych dni przeszłych (brak edycji dni przed dzisiejszą datą w miesiącu bieżącym).
+Walidacja przed solverem: brak konfliktów kodów (wolne vs przypięte vs d2), kod Z tylko dla uprawnionych, brak podwójnej obsady tej samej zmiany.
+Publikacja zmiany w trakcie miesiąca: auto_publikuj, zapis do opublikowany, archiwum, ostatniaZmiana, dziennik.
+Obsługa błędów solvera: zwracanie czytelnych komunikatów zamiast awarii.
+
+### Testy solvera OR-Tools (rzeczywiste uruchomienie, nie symulacja)
+
+**Środowisko:** Python 3.15.0, OR-Tools 10.0.0, izolowane venv w `C:\Users\Marcin\Desktop\GRAFIK\.venv`
+**Plik testów:** `tests/test_solver.py` (25 testów, wszystkie przechodzą)
+**Zależności:** `tests/requirements_test.txt` (ortools>=9.0,<=10.0, pytest>=7.0)
+
+**Zakres testów:**
+- Wszystkie 3 warianty (1na1, 2na2, hybryda) na identycznych zestawach danych
+- Miesiące 28, 29, 30, 31 dni
+- Miesiące rozpoczynające się w każdy dzień tygodnia (8 scenariuszy)
+- Święta polskie (maj 2027: 1, 3 maja)
+- Zamrożenie: bez zamrożenia, zamrożony początek (1-10 dni), częściowe zamrożenie (1-15 dni)
+- D2 (Obiekt 2), urlopy, dużą liczbą dni wolnych, przypięte zmiany
+- Specyficzne ograniczenia 1na1 (rytm 1/1, Kobieta_2 D1, odpoczynek po N1)
+- Specyficzne ograniczenia 2na2 (maksymalnie 2 dni pod rząd, brak pojedynczego dnia)
+- Ograniczenia miękkie i funkcja celu (różne koszty dla wariantów)
+- Cel godzinowy: cel1, razem, celRazem, nadgodziny obliczane poprawnie
+- Niewykonalność: brak kandydata N1/D1, sprzeczne przypięcia, sprzeczne D2, przejście grudzień-styczeń
+- Kontrola 14 ograniczeń twardych — wszystkie spełnione
+
+**Wykryte błędy i naprawione:** 7 poprawek w `functions/main.py` (szczegóły w sekcji Backend powyżej oraz w `docs/RAPORT_TESTOW_SOLVERA.md`).
 
 ### Frontend — warstwa danych (`js/db.js`)
 - Usunięto wszystkie wywołania `ref(null, ...)` — zastąpione przez dedykowane funkcje `setSciezka`, `updateSciezka`, `pushSciezka`.
