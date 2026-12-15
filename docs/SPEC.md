@@ -24,6 +24,28 @@ Serie bez dnia wolnego (miękko, kody D, N, Z): dla każdego okna 7 kolejnych dn
 Wpisy osób: X, U, CH = dzień niedostępny (twarde wolne); D/N = przypięta zmiana na obiekcie 1 (twarde); Z = dzień obiektu 2 z godzinami (twarde); Z8H/Z9H (lub wartość 1–12) zapisują godziny 8/9 (lub wpisane) w kody i d2; solver traktuje Z jak dotychczas (twarde, ręczne).
 sumyGodzin rozszerzone o pola: urlop (8·nU), chDni (nCH); razem = obiekt1 + obiekt2 + urlop; cel1 (po korektach); celRazem = cel1 + obiekt2 + urlop; nadgodziny jak wyżej. Tabela GODZINY: kolumny OBIEKT 1 H, OBIEKT 2 H, URLOP (8H/DZIEŃ), CH (DNI, 0H), RAZEM, CEL, NADGODZ.; kolory wyłącznie z palety (równo = srebrny, niedobór = przygaszony szary, nadgodziny = jaskrawoczerwony). To samo przelicz po stronie klienta w js/walidacja.js (sumyGodzin) i w js/demo.js.
 przelicz_grafik rozszerzony o: zamiany (lista {pracownik, dzien, kod, godziny?} stosowana do kodyEfektywne; pochodne wolneEfektywne (X, U, CH), d2Efektywne (Z), przypieteEfektywne (D, N) przeliczane z nich; dzienZ/dzienNa zostają jako zgodność wsteczna), auto_publikuj (gdy true: po udanym obliczeniu wariantu równego opublikowany.wariant zapis wynik wprost do opublikowany z wersja = poprzednia + 1, scal dane efektywne do danych miesiąca, dopisz wpis do archiwum z polami kto, przyjal, opisem „ZAMIANA PRZYJĘTA: {autor}, {lista zmian}, PRZYJĄŁ: {przyjal}”, ustaw etap="opublikowany", status.stan="gotowy", wyczyść zatwierdzenia, dopisz dziennik i ostatniaZmiana) oraz przyjal.
+
+3.4 Indywidualne ograniczenia odpoczynku po zmianie N1 (twarde, bezwzględnie egzekwowane)
+
+Niezależnie od wybranego wariantu grafiku (1na1, 2na2 lub hybrydowy) obowiązują poniższe stałe, twarde ograniczenia solvera CP-SAT. Nie są to preferencje, sugestie ani kary w funkcji celu — nie mogą być wyłączone przez wybór wariantu grafiku i są egzekwowane bezwarunkowo.
+
+a) Koziol Marcin (Mezczyzna_2): jeśli pracuje na zmianie N1 w dniu d, to w dniu d+1:
+   - nie może otrzymać zmiany D1 na Obiekcie 1;
+   - nie może otrzymać zmiany D1 na Obiekcie 2 (kod D2/Z).
+   Zakaz dotyczy obu obiektów i jest egzekwowany niezależnie od tego, na którym obiekcie zrealizowana jest zmiana N1.
+   Zależność logiczna: N1[d] ⇒ nie D1[d+1] oraz N1[d] ⇒ nie D2[d+1].
+
+b) Greda Mirosław (Mezczyzna_3): jeśli pracuje na zmianie N1 w dniu d, to w dniu d+1 nie może otrzymać zmiany D1 na Obiekcie 1.
+   Zależność logiczna: N1[d] ⇒ nie D1[d+1].
+
+c) Kowalewski Marcin (Mezczyzna_1): jeśli pracuje na zmianie N1 w dniu d, to:
+   - w dniu d+1 nie może otrzymać zmiany D1 na Obiekcie 1;
+   - w dniu d+2 (dwa dni po N1) również nie może otrzymać zmiany D1 na Obiekcie 1.
+   Oba zakazy obowiązują jednocześnie.
+   Zależność logiczna: N1[d] ⇒ nie D1[d+1] oraz N1[d] ⇒ nie D1[d+2].
+
+Granica miesiąca: jeśli zakaz wynikający z N1 obejmuje dzień w kolejnym miesiącu, ograniczenie jest egzekwowane na podstawie opublikowanego grafiku poprzedniego miesiąca (/miesiace/{poprzedni RRRR-MM}/opublikowany.grafik). Ograniczenie nie wygasa przy zmianie miesiąca. Brak danych poprzedniego miesiąca oznacza pominięcie ograniczenia na granicy — nie wymyśla się przydziałów. Zachowuje się istniejący mechanizm obsługi grafiku bazowego i zamrożonych dni.
+
 4. Kody (jedna stała KODY w js/config.js)
 
 D dzień obiekt 1 (6–18); N noc obiekt 1 (18–6); X wolne; U urlop; Z obiekt 2 (z godzinami); CH chorobowe.

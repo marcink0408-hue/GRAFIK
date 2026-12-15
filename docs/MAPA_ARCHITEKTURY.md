@@ -109,6 +109,27 @@ Brak frameworkĂłw (React, Vue, Angular). Brak bibliotek UI. Brak bundlera w ko
 | `functions/main.py` | Cloud Function `przelicz_grafik`, solver OR-Tools CP-SAT | Chmura (Firebase) |
 | `functions/requirements.txt` | ZaleĹĽnoĹ›ci Python | Chmura (Firebase) |
 
+### 3.2.1 TWARDE ograniczenia odpoczynku po zmianie N1 w solverze
+
+W `functions/main.py` wprowadzono stałe, bezwzględnie egzekwowane ograniczenia odpoczynku po zmianie nocnej N1 (zgodnie z docs/SPEC.md pkt 3.4). Są to twarde constrainty CP-SAT, nie kary w funkcji celu, i obowiązują niezależnie od wariantu grafiku (1na1/2na2/hybryda) — nie mogą być wyłączone.
+
+Stałe identyfikujące pracowników (zgodnie z docs/SPEC.md pkt 2):
+- `PRACOWNIK_KOZIOL = "Mezczyzna_2"` (KOZIOŁ MARCIN)
+- `PRACOWNIK_GREDA = "Mezczyzna_3"` (GRĘDA MIROSŁAW)
+- `PRACOWNIK_KOWALEWSKI = "Mezczyzna_1"` (KOWALEWSKI MARCIN)
+
+Implementowane zależności logiczne (dla każdego dnia `d` w miesiącu, z poprawnymi granicami miesiąca):
+- Koziol (Mezczyzna_2): `N1[d] ⇒ nie D1[d+1]` (Obiekt 1) oraz `N1[d] ⇒ nie D2[d+1]` (Obiekt 2) — zakaz na oba obiekty, egzekwowany niezależnie od obiektu, na którym zrealizowana jest zmiana N1.
+- Greda (Mezczyzna_3): `N1[d] ⇒ nie D1[d+1]` (Obiekt 1).
+- Kowalewski (Mezczyzna_1): `N1[d] ⇒ nie D1[d+1]` (Obiekt 1) oraz `N1[d] ⇒ nie D1[d+2]` (Obiekt 1, dwa dni po N1) — oba zakazy obowiązują jednocześnie.
+
+Granica miesiąca:
+Ograniczenia nie wygasają przy zmianie miesiąca. Na podstawie danych z opublikowanego grafiku poprzedniego miesiąca (`miesiac_poprzedni_grafik`):
+- Jeśli Koziol lub Kowalewski miał N1 w ostatnim dniu poprzedniego miesiąca, to w dniu 2 bieżącego miesiąca nie może mieć D1 (Koziol dodatkowo nie może mieć D2).
+- Jeśli Kowalewski miał N1 w przedostatnim dniu poprzedniego miesiąca, to w dniu 1 bieżącego miesiąca nie może mieć D1.
+Brak danych poprzedniego miesiąca oznacza pominięcie ograniczenia na granicy — nie wymyśla się przydziałów. Zachowuje się istniejący mechanizm obsługi grafiku bazowego i zamrożonych dni.
+
+
 ### 3.3 Firebase (backend-as-a-service)
 
 | UsĹ‚uga | Plik konfiguracyjny | Przeznaczenie |

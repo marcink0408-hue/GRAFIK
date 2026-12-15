@@ -18,6 +18,12 @@ Wszystkie trzy warianty solvera (1na1, 2na2, hybryda) działają poprawnie z OR-
 6. **KeyError w koszcie bazowego: `bazowy[p][klucz_dnia(d)]`** (linie 432, 505) — brak wpisu dla wszystkich dni. Poprawka: `.get()` z sprawdzeniem.
 7. **Brak twardego constraintu dla zamrożonych dni** — dni zamrożone respektowane tylko przez miękką karę, nie przez twardy constraint. Poprawka: dodano `g[(p, d, baz_kod)] == 1` dla `d <= zamrozone_do`.
 
+8. **Wprowadzenie stałych ograniczeń odpoczynku po zmianie N1** — dodano twarde constrainty CP-SAT w `functions/main.py`, egzekwowane bez względu na wariant grafiku (1na1/2na2/hybryda), niebędące karą w funkcji celu:
+   - Koziol Marcin (Mezczyzna_2): N1[d] ⇒ nie D1[d+1] oraz N1[d] ⇒ nie D2[d+1] (oba obiekty, egzekwowane niezależnie od obiektu N1);
+   - Greda Mirosław (Mezczyzna_3): N1[d] ⇒ nie D1[d+1];
+   - Kowalewski Marcin (Mezczyzna_1): N1[d] ⇒ nie D1[d+1] oraz N1[d] ⇒ nie D1[d+2] (oba zakazy obowiązują jednocześnie).
+   Reguły egzekwowane są również na granicy miesiąca na podstawie danych z opublikowanego grafiku poprzedniego miesiąca; brak danych = pominięcie ograniczenia na granicy, nie wymyślanie przydziałów.
+
 Logika wyboru wariantu przy `auto_publikuj` zgodna z SPEC pkt 8 (ocena = koszt_wspolny + 10 × naruszenia_rytmu, tolerancja kosztu, próg naruszeń rytmu, kolejność przy remisie).
 Diagnostyka niewykonalności dla solvera — czytelne komunikaty po polsku gdy brak kandydatów na D1 lub N1.
 Obsługa zamrożonych dni przeszłych (brak edycji dni przed dzisiejszą datą w miesiącu bieżącym).

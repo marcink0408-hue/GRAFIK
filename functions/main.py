@@ -72,6 +72,17 @@ PRACOWNICY_OBJ1 = ["Kobieta_1", "Mezczyzna_1", "Mezczyzna_2", "Mezczyzna_3"]
 WAGA_NADGODZIN = 1000
 
 # ---------------------------------------------------------------
+# Stałe ograniczenia odpoczynku po zmianie N1 (twarde, bezwzględnie egzekwowane)
+# ID pracowników zgodnie z docs/SPEC.md pkt 2:
+#   Mezczyzna_1 = KOWALEWSKI MARCIN, Mezczyzna_2 = KOZIOŁ MARCIN, Mezczyzna_3 = GRĘDA MIROSŁAW
+# Reguły obowiązują niezależnie od wariantu grafiku (1na1/2na2/hybryda) i nie są
+# karą w funkcji celu — są twardymi constraintami CP-SAT, niepodlegającymi wyłączeniu.
+# ---------------------------------------------------------------
+PRACOWNIK_KOZIOL = "Mezczyzna_2"      # KOZIOŁ MARCIN
+PRACOWNIK_GREDA = "Mezczyzna_3"       # GRĘDA MIROSŁAW
+PRACOWNIK_KOWALEWSKI = "Mezczyzna_1"  # KOWALEWSKI MARCIN
+
+# ---------------------------------------------------------------
 # Funkcje pomocnicze - normalizacja danych z bazy
 # ---------------------------------------------------------------
 def klucz_dnia(d):
@@ -355,6 +366,22 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     for p in PRACOWNICY:
         for d in range(1, n):
             model.Add(g[(p, d, "N1")] + g[(p, d + 1, "D1")] + g[(p, d + 1, "D2")] <= 1)
+    # -----------------------------------------------------------
+    # TWARDE ograniczenia odpoczynku po zmianie N1 (docs/SPEC.md, Reguły biznesowe)
+    # Egzekwowane bez względu na wariant grafiku (1na1/2na2/hybryda); nie są karą w funkcji celu.
+    # -----------------------------------------------------------
+    # Koziol (Mezczyzna_2): N1[d] => nie D1 (Obiekt 1) i nie D1 na Obiekcie 2 (D2) w dniu d+1
+    for d in range(1, n):
+        model.Add(g[(PRACOWNIK_KOZIOL, d, "N1")] + g[(PRACOWNIK_KOZIOL, d + 1, "D1")] <= 1)
+        model.Add(g[(PRACOWNIK_KOZIOL, d, "N1")] + g[(PRACOWNIK_KOZIOL, d + 1, "D2")] <= 1)
+    # Greda (Mezczyzna_3): N1[d] => nie D1 (Obiekt 1) w dniu d+1
+    for d in range(1, n):
+        model.Add(g[(PRACOWNIK_GREDA, d, "N1")] + g[(PRACOWNIK_GREDA, d + 1, "D1")] <= 1)
+    # Kowalewski (Mezczyzna_1): N1[d] => nie D1 (Obiekt 1) w dniach d+1 oraz d+2 (oba zakazy jednocześnie)
+    for d in range(1, n):
+        model.Add(g[(PRACOWNIK_KOWALEWSKI, d, "N1")] + g[(PRACOWNIK_KOWALEWSKI, d + 1, "D1")] <= 1)
+    for d in range(1, n - 1):
+        model.Add(g[(PRACOWNIK_KOWALEWSKI, d, "N1")] + g[(PRACOWNIK_KOWALEWSKI, d + 2, "D1")] <= 1)
     # Granica miesięcy: osoby z N1 w ostatnim dniu poprzedniego miesiąca nie mogą mieć D1/D2 dnia 1
     if miesiac_poprzedni_grafik:
         ostatni_dzien_poprz = None
@@ -370,6 +397,31 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
                 if kod_ostatni == "N1":
                     model.Add(g[(p, 1, "D1")] == 0)
                     model.Add(g[(p, 1, "D2")] == 0)
+            # Rozszerzenie granicy miesięcy na indywidualne ograniczenia odpoczynku po N1.
+            # Ograniczenie nie wygasa przy zmianie miesiąca: dane z poprzedniego miesiąca
+            # (miesiac_poprzedni_grafik) egzekwują zakazy na pierwszych dniach bieżącego miesiąca.
+            # Brak danych poprzedniego miesiąca = brak ograniczenia na granicy, nie wymyśla się przydziałów.
+            if ostatni_dzien_poprz and n >= 2:
+                kod_ostatni_map = {
+                    p: miesiac_poprzedni_grafik.get(p, {}).get(klucz_dnia(ostatni_dzien_poprz))
+                    for p in PRACOWNICY
+                }
+                for p in PRACOWNICY:
+                    if kod_ostatni_map[p] == "N1":
+                        # Koziol (Mezczyzna_2): dzień po N1 (d+1 = dzień 2) — brak D1 Obiektu 1 i brak D1 Obiektu 2 (D2)
+                        if p == PRACOWNIK_KOZIOL:
+                            model.Add(g[(p, 2, "D1")] == 0)
+                            model.Add(g[(p, 2, "D2")] == 0)
+                        # Kowalewski (Mezczyzna_1): dwa dni po N1 (d+2 = dzień 2) — brak D1 Obiektu 1
+                        if p == PRACOWNIK_KOWALEWSKI:
+                            model.Add(g[(p, 2, "D1")] == 0)
+            # Kowalewski (Mezczyzna_1): N1 w przedostatnim dniu poprzedniego miesiąca ⇒
+            # dwa dni po N1 przypadają na dzień 1 bieżącego miesiąca
+            if ostatni_dzien_poprz >= 2:
+                kod_przedostatni = miesiac_poprzedni_grafik.get(PRACOWNIK_KOWALEWSKI, {}).get(
+                    klucz_dnia(ostatni_dzien_poprz - 1))
+                if kod_przedostatni == "N1":
+                    model.Add(g[(PRACOWNIK_KOWALEWSKI, 1, "D1")] == 0)
     # m[d] — tryb dnia dla hybrydy (wspólne dla wszystkich osób): 0 = 1/1, 1 = 2/2
     m = {}
     z_d = {}
