@@ -379,7 +379,12 @@ def test_cel_godzinowy_obliczany_poprawnie():
         urlop = s["urlop"]
         assert s["razem"] == o1 + o2 + urlop, f"{p}: razem {s['razem']} != {o1}+{o2}+{urlop}"
         assert s["celRazem"] == s["cel1"] + o2 + urlop, f"{p}: celRazem {s['celRazem']} != {s['cel1']}+{o2}+{urlop}"
-        assert s["nadgodziny"] == max(0, o1 - s["cel1"]), f"{p}: nadgodziny {s['nadgodziny']} != max(0, {o1}-{s['cel1']})"
+        if p == "Kobieta_2":
+            # DZWIŃCZYK ANNA: cel1 = 0 (brak obowiązku na Obiekcie 1), nadgodziny zawsze 0 (SPEC pkt 3)
+            assert s["cel1"] == 0, f"{p}: cel1 {s['cel1']} != 0"
+            assert s["nadgodziny"] == 0, f"{p}: nadgodziny {s['nadgodziny']} != 0"
+        else:
+            assert s["nadgodziny"] == max(0, o1 - s["cel1"]), f"{p}: nadgodziny {s['nadgodziny']} != max(0, {o1}-{s['cel1']})"
 
 def test_porownaj_warianty_take_dane():
     """Ten sam zestaw danych dla trzech wariantów — porównanie wyników."""

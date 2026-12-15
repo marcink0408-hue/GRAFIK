@@ -347,4 +347,18 @@ Uwaga: istniejÄ… **dwa rĂłĹĽne workflow** GitHub Actions do GitHub Pages 
 
 ---
 
+### 3.2.3 Wspólny model rozliczania godzin (backend ↔ frontend)
+
+Godziny są liczane w jednym, wspólnym modelu — nie ma drugiego, równoległego systemu naliczania:
+
+- Backend (Cloud Function, `functions/main.py`, `zbuduj_i_rozwiaz`): zwraca `sumyGodzin` z polami `obiekt1` (12 h × D1/N1), `obiekt2` (godziny z danych wejściowych d2/kod Z), `urlop` (8 h × U), `chDni` (dni CH, 0 h), `razem = obiekt1 + obiekt2 + urlop`, `cel1` (cel Obiektu 1 po korektach za urlop/CH), `celRazem = cel1 + obiekt2 + urlop`, `nadgodziny`.
+- Frontend (`js/walidacja.js`, `sumyGodzin`, oraz `js/demo.js`): identyczne pola i identyczne zasady; tabela w `index.html` (blok-godziny / tabela-godziny) oraz siatka (`js/grid.js`) wyświetlają te same sumy.
+
+Zasady modelu (SPEC.md pkt 3 i 3.5):
+- Godziny Obiektu 1 i Obiektu 2 liczone osobno; godziny z jednego obiektu nie zastępują wymiaru drugiego obiektu.
+- Obowiązek 168 h na Obiekcie 1 (twardo `h1 >= cel1`) dotyczy Cyron, Gredy, Kowalewskiego i Koziola; ci czterej pracownicy mogą mieć nadgodziny na Obiekcie 1 (`max(0, obiekt1 − cel1)`), minimalizowane miękko (waga `WAGA_NADGODZIN = 1000`). Mają całkowity zakaz pracy na Obiekcie 2.
+- Anna (Kobieta_2): cel1 = 0, obowiązek 168 h na Obiekcie 2 (twardo `h2 >= 168`), Obiekt 1 tylko soboty/niedziele/święta, twardy limit łączny `obiekt1 + obiekt2 <= 210`, nigdy nadgodzin na Obiekcie 1 (`nadgodziny = 0`).
+- Koziol (Mezczyzna_2): 210 h to wymiar podstawowy, NIE limit twardy — nadgodziny na Obiekcie 1 mogą zwiększyć łączny czas pracy powyżej 210 h, a solver ich nie blokuje (ograniczenie `obiekt1 + obiekt2 <= 210` nie jest dla niego stosowane).
+- Zakaz jednoczesnej pracy na obu obiektach, zasady D1/N1/D2, urlopy, dni wolne, przypięte zmiany, zamrożenie przeszłych dni, warianty grafiku oraz reguły kobiet i zmian nocnych pozostają bez zmian.
+
 KONIEC MAPY ARCHITEKTURY

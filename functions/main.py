@@ -82,9 +82,13 @@ PRACOWNICY_OBJ1_TYLKO = ["Kobieta_1", "Mezczyzna_1", "Mezczyzna_3"]
 # Obiekt 2: mogą pracować na Obiekcie 2 (Anna, Koziol)
 PRACOWNICY_OBJ2 = ["Kobieta_2", "Mezczyzna_2"]
 
-# Wymiar godzinowy etatu (Obiekt 1)
+# Wymiar godzinowy etatu na Obiekcie 1 (Cyron, Greda, Kowalewski, Koziol)
 WYMIAR_OBJ1 = 168
-# Łączny wymiar etatu (Anna, Koziol)
+# Łączny wymiar etatu podstawowego 210 h dotyczy tylko Anny i Koziola.
+# Dla Anny (Kobieta_2) to TWARDY limit łączny h1 + h2 <= 210 (SPEC pkt 3.5 e).
+# Dla Koziola (Mezczyzna_2) to wymiar podstawowy, NIE limit twardy — dopuszczalne
+# nadgodziny na Obiekcie 1 mogą zwiększyć łączny czas pracy powyżej 210 h, a solver
+# ich nie blokuje (minimalizuje je tylko miękko w funkcji celu).
 WYMIAR_LACZONY = 210
 
 # Waga miękkiej kary za nadgodziny na Obiekcie 1 (wysoka, by nadgodziny były ostatecznością)

@@ -94,12 +94,21 @@ export function sumyGodzin(osobaId, kody, dane) {
   const urlop = 8 * nU;
   const chDni = nCH;
 
-  let cel1 = osobaId === "Kobieta_2" ? Math.max(0, wymiarLaczonyH - obiekt2) : wymiarH;
-  cel1 = Math.max(0, cel1 - 8 * (nU + nCH));
+  // Cel godzinowy na Obiekcie 1 po korektach (urlop/CH).
+  // Kobieta_2 (DZWIŃCZYK ANNA) nie ma obowiązku godzinowego na Obiekcie 1 — cel1 = 0 (SPEC pkt 3.5 e).
+  // Dla pozostałych pracowników Obiektu 1: cel1 = max(0, wymiarH − 8·(nU + nCH)).
+  let cel1;
+  if (osobaId === "Kobieta_2") {
+    cel1 = 0;
+  } else {
+    cel1 = Math.max(0, wymiarH - 8 * (nU + nCH));
+  }
 
   const razem = obiekt1 + obiekt2 + urlop;
   const celRazem = cel1 + obiekt2 + urlop;
-  const nadgodziny = Math.max(0, obiekt1 - cel1);
+  // Nadgodziny tylko dla pracowników Obiektu 1; dla Kobiety_2 zawsze 0 (SPEC pkt 3).
+  const nadgodziny =
+    osobaId === "Kobieta_2" ? 0 : Math.max(0, obiekt1 - cel1);
 
   return { obiekt1, obiekt2, urlop, chDni, razem, cel1, celRazem, nadgodziny };
 }

@@ -196,9 +196,9 @@ test("sumyGodzin: razem = obiekt1+obiekt2+urlop", () => {
   const s = sumyGodzin("Kobieta_1", kodyTestowe, daneMiesiac);
   eq(s.razem, s.obiekt1 + s.obiekt2 + s.urlop);
 });
-test("sumyGodzin: cel1 dla Kobieta_2 = laczony - obiekt2 - urlop", () => {
+test("sumyGodzin: cel1 dla Kobieta_2 = 0 (brak obowiązku na Obiekcie 1)", () => {
   const s = sumyGodzin("Kobieta_2", kodyTestowe, daneMiesiac);
-  eq(s.cel1, 210 - 8 - 8);
+  eq(s.cel1, 0);
 });
 test("sumyGodzin: nadgodziny = max(0, obiekt1 - cel1)", () => {
   const s = sumyGodzin("Kobieta_1", kodyTestowe, daneMiesiac);

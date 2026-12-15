@@ -199,7 +199,10 @@ export async function wolajFunkcje(payload) {
 
   PRACOWNICY.forEach(p => {
     grafik[p.id] = {};
-    sumy[p.id] = { obiekt1: 0, obiekt2: 0, urlop: 0, chDni: 0, razem: 0, cel1: 168, celRazem: 168, nadgodziny: 0 };
+    // Jednolity model rozliczania (SPEC pkt 3.5): Kobieta_2 (Anna) ma cel1 = 0,
+    // brak obowiązku godzinowego na Obiekcie 1 i nigdy nie ma nadgodzin.
+    const cel1Start = p.id === "Kobieta_2" ? 0 : 168;
+    sumy[p.id] = { obiekt1: 0, obiekt2: 0, urlop: 0, chDni: 0, razem: 0, cel1: cel1Start, celRazem: cel1Start, nadgodziny: 0 };
   });
 
   const moiN = ["Mezczyzna_1", "Mezczyzna_2", "Mezczyzna_3"];
@@ -232,7 +235,9 @@ export async function wolajFunkcje(payload) {
     sumy[p.id].chDni = 0;
     sumy[p.id].razem = sumy[p.id].obiekt1 + sumy[p.id].obiekt2 + sumy[p.id].urlop;
     sumy[p.id].celRazem = sumy[p.id].cel1 + sumy[p.id].obiekt2 + sumy[p.id].urlop;
-    sumy[p.id].nadgodziny = Math.max(0, sumy[p.id].obiekt1 - sumy[p.id].cel1);
+    // Nadgodziny tylko dla pracowników Obiektu 1; dla Kobiety_2 zawsze 0.
+    sumy[p.id].nadgodziny =
+      p.id === "Kobieta_2" ? 0 : Math.max(0, sumy[p.id].obiekt1 - sumy[p.id].cel1);
   });
 
   // Hybryda: deterministyczna mieszanka - pierwsza połowa miesiąca w stylu 1/1, druga w stylu 2/2

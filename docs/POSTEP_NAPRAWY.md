@@ -190,3 +190,37 @@ Utworzono `docs/RAPORT_JAKOSCI_GRAFIKOW.md` z pełnym audytem (sekcje 1–15 zgo
 
 **Audyt: CZĘŚCIOWO SPRAWDZONO** — solver działa poprawnie, spełnia wszystkie ograniczenia twarde, ale nie eliminuje wszystkich niekorzystnych układów wynikających z ograniczeń biznesowych.
 
+## 8. Uporządkowanie reguł wymiaru godzinowego pracowników (Obiekty 1 i 2)
+
+### 8.1 Zakres prac
+
+Przeprowadzono przegląd i uporządkowanie reguł wymiaru godzinowego we wszystkich zależnych elementach aplikacji (solver, walidacja frontendowa, tryb demo, testy, dokumentacja) zgodnie z obowiązującymi ustaleniami dla pracowników i obu obiektów. Zastosowano jeden spójny model rozliczania godzin — nie stworzono drugiego, równoległego systemu naliczania.
+
+### 8.2 Obowiązujące wymiary (bez zmian w zasadach)
+
+| Pracownik | Obiekt 1 | Obiekt 2 | Łączny wymiar podstawowy |
+|---|---:|---:|---:|
+| Cyron Halina | 168 h | Niedozwolony | 168 h |
+| Greda Mirosław | 168 h | Niedozwolony | 168 h |
+| Kowalewski Marcin | 168 h | Niedozwolony | 168 h |
+| Dzwinczyk Anna | Dodatkowo, tylko weekendy i święta | 168 h | 210 h |
+| Koziol Marcin | 168 h | Dodatkowo, każdego dnia | 210 h |
+
+### 8.3 Co zostało dostosowane
+
+- **`functions/main.py`** — potwierdzono i skomentowano obowiązujące reguły solvera: `h1 >= cel1` (168 h) twardo dla czterech pracowników Obiektu 1, brak pracy na Obiekcie 2 dla Cyron/Gredy/Kowalewskiego, dopuszczalne i minimalizowane nadgodziny na Obiekcie 1; dla Anny `h2 >= 168`, `obiekt1 + obiekt2 <= 210` (twardo), Obiekt 1 tylko weekendy/święty, brak nadgodzin, `cel1 = 0`; dla Koziola brak sztywnego limitu 210 h — nadgodziny na Obiekcie 1 dozwolone powyżej 210 h łącznie, minimalizowane jako preferencja miękka, nie kosztem wymaganej obsady Obiektu 1.
+- **`js/walidacja.js` (`sumyGodzin`)** — frontend zgodny z backendem/SPEC: dla Kobiety_2 `cel1 = 0` i `nadgodziny = 0`; dla pozostałych `cel1 = max(0, wymiarH − 8·(nU + nCH))`, `nadgodziny = max(0, obiekt1 − cel1)`; `razem = obiekt1 + obiekt2 + urlop`, `celRazem = cel1 + obiekt2 + urlop` bez podwójnego naliczania.
+- **`js/demo.js`** — inicjalizacja sum zgodna z jednostajnym modelem (`cel1 = 0` dla Kobiety_2, `nadgodziny = 0` dla Kobiety_2).
+- **`tests/test_solver.py`** — asercje godzinowe uwzględniają, że dla Kobiety_2 `cel1 = 0` i `nadgodziny = 0`.
+- **`tools/test_js.mjs`** — test `cel1` dla Kobiety_2 oczekuje wartości 0.
+- **`docs/SPEC.md`**, **`docs/MAPA_ARCHITEKTURY.md`** — zaktualizowane o jednoznaczny opis indywidualnych wymiarów, dopuszczalnych nadgodzin i sposobu rozliczania godzin obu obiektów.
+
+### 8.4 Co nie zostało zmienione (ochrona pozostałych reguł)
+
+- Ograniczenia odpoczynku po N1 dla Koziola, Gredy i Kowalewskiego (twarde constrainty CP-SAT, także na granicy miesiąca).
+- Przypisanie pracowników do obiektów (LACZENI, PRACOWNICY_OBJ1, PRACOWNICY_OBJ1_TYLKO).
+- Zasady D1, N1 i D2 oraz zakaz jednoczesnej pracy na obu obiektach.
+- Urlopy i dni wolne, przypięte zmiany, zamrożenie przeszłych dni, warianty układania grafiku (1na1/2na2/hybryda).
+- Reguły dotyczące kobiet i zmian nocnych.
+- Brak logowania, Firebase Authentication, PIN-ów, ról użytkowników, nowego projektu Firebase ani zmian hostingu/bazy danych.
+
