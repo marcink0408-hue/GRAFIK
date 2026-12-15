@@ -484,9 +484,10 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
             nadgodziny_vars[p] = nadgodziny
             kary_wspolne.append(nadgodziny * WAGA_NADGODZIN)
         elif p == PRACOWNIK_KOZIOL:
-            # Koziol: Obiekt 1 (168h) + Obiekt 2 (dodatkowy), łącznie <= 210h
+            # Koziol: Obiekt 1 (168h minimum) + Obiekt 2 (dodatkowy, każdego dnia).
+            # Wymiar 210h to wymiar podstawowy, nie sztywny limit — nadgodziny na Obiekcie 1
+            # mogą zwiększyć łączny czas pracy powyżej 210h.
             model.Add(h1 >= cel1)
-            model.Add(h1 + h2 <= WYMIAR_LACZONY)
             nadgodziny = model.NewIntVar(0, 400, f"nadgodziny_{p}")
             model.Add(nadgodziny >= h1 - cel1)
             nadgodziny_vars[p] = nadgodziny

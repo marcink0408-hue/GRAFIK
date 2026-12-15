@@ -158,7 +158,7 @@ Implementowane constrainty CP-SAT (dla każdego pracownika `p`):
 
 2. Koziol (`PRACOWNIK_KOZIOL`):
    - `h1 >= 168` (twardo) — godziny Obiektu 1
-   - `h1 + h2 <= 210` (twardo) — łączny wymiar etatu
+   - Brak sztywnego limitu łącznego — wymiar 210h to wymiar podstawowy, nie maksimum; nadgodziny na Obiekcie 1 mogą zwiększyć łączny czas pracy powyżej 210h
    - Nadgodziny na Obiekcie 1: `nadgodziny >= h1 - 168`, minimalizowane w funkcji celu
 
 3. Anna (`PRACOWNIK_ANNA`):

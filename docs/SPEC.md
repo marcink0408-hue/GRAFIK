@@ -51,10 +51,10 @@ Granica miesiąca: jeśli zakaz wynikający z N1 obejmuje dzień w kolejnym mies
 a) Cyron Halina (Kobieta_1): Obiekt 1 — obowiązkowe 168 godzin; Obiekt 2 — całkowity zakaz pracy; nadgodziny na Obiekcie 1 dopuszczalne, minimalizowane.
 b) Greda Mirosław (Mezczyzna_3): Obiekt 1 — obowiązkowe 168 godzin; Obiekt 2 — całkowity zakaz pracy; nadgodziny na Obiekcie 1 dopuszczalne, minimalizowane.
 c) Kowalewski Marcin (Mezczyzna_1): Obiekt 1 — obowiązkowe 168 godzin; Obiekt 2 — całkowity zakaz pracy; nadgodziny na Obiekcie 1 dopuszczalne, minimalizowane.
-d) Koziol Marcin (Mezczyzna_2): Obiekt 1 — obowiązkowe 168 godzin; Obiekt 2 — praca dodatkowa możliwa każdego dnia; łączny wymiar etatu 210 godzin (168h Obiekt 1 + dodatkowe na Obiekcie 2); nadgodziny na Obiekcie 1 dopuszczalne, minimalizowane.
+d) Koziol Marcin (Mezczyzna_2): Obiekt 1 — obowiązkowe minimum 168 godzin; Obiekt 2 — praca dodatkowa możliwa każdego dnia; wymiar podstawowy 210 godzin (168h Obiekt 1 + dodatkowe na Obiekcie 2) — nie jest to sztywny limit; nadgodziny na Obiekcie 1 dopuszczalne, minimalizowane, mogą zwiększyć łączny czas pracy powyżej 210h.
 e) Dzwinczyk Anna (Kobieta_2): Obiekt 2 — obowiązkowe 168 godzin; Obiekt 1 — praca dodatkowa wyłącznie w soboty, niedziele i święta, bez nadgodzin; łączny wymiar etatu 210 godzin (168h Obiekt 2 + do 42h dodatkowych na Obiekcie 1); zakaz pracy na Obiekcie 1 w dni robocze.
 
-Łączny wymiar etatu 210 godzin dotyczy wyłącznie Anny i Koziola. Nie oznacza to 210 godzin na każdym obiekcie. Godziny dodatkowe na jednym obiekcie nie zastępują podstawowego wymiaru na drugim. Nadgodziny są rozliczane osobno od podstawowego wymiaru etatu.
+Łączny wymiar etatu 210 godzin dotyczy wyłącznie Anny i Koziola. Nie oznacza to 210 godzin na każdym obiekcie. Dla Anny 210h to limit łączny (h1 + h2 <= 210); dla Koziola 210h to wymiar podstawowy, nie limit — nadgodziny na Obiekcie 1 mogą zwiększyć jego łączny czas pracy powyżej 210h. Godziny dodatkowe na jednym obiekcie nie zastępują podstawowego wymiaru na drugim. Nadgodziny są rozliczane osobno od podstawowego wymiaru etatu.
 
 Zakaz jednoczesnej pracy na obu obiektach: żaden pracownik nie może być przydzielony do pracy na Obiekcie 1 i Obiekcie 2 w tym samym czasie (dla zmian dziennych wynika to z faktu, że jedna osoba może przyjąć tylko jedną zmianę w danym dniu; dla różnych przedziałów czasowych sprawdza się nakładanie się godzin).
 

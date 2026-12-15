@@ -28,7 +28,7 @@ Wszystkie trzy warianty solvera (1na1, 2na2, hybryda) działają poprawnie z OR-
    - Cyron Halina (Kobieta_1): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — całkowity zakaz pracy, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
    - Greda Mirosław (Mezczyzna_3): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — całkowity zakaz pracy, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
    - Kowalewski Marcin (Mezczyzna_1): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — całkowity zakaz pracy, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
-   - Koziol Marcin (Mezczyzna_2): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — praca dodatkowa możliwa każdego dnia, łączny wymiar etatu 210 h, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
+   - Koziol Marcin (Mezczyzna_2): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — praca dodatkowa możliwa każdego dnia; wymiar podstawowy 210 h nie jest sztywnym limitem — nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane, mogą zwiększyć łączny czas pracy powyżej 210 h.
    - Dzwinczyk Anna (Kobieta_2): Obiekt 2 — obowiązkowe 168 h, Obiekt 1 — praca dodatkowa tylko w soboty/niedziele/święta, bez nadgodzin na Obiekcie 1, łączny wymiar etatu 210 h.
    - LACZENI zmienione na ["Kobieta_2", "Mezczyzna_2"] (tylko Anna i Koziol mogą pracować na Obiekcie 2).
    - Zakaz jednoczesnej pracy na obu obiektach — jedna zmiana na osobę na dzień.
