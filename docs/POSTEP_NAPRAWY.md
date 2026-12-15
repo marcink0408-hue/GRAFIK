@@ -24,6 +24,17 @@ Wszystkie trzy warianty solvera (1na1, 2na2, hybryda) działają poprawnie z OR-
    - Kowalewski Marcin (Mezczyzna_1): N1[d] ⇒ nie D1[d+1] oraz N1[d] ⇒ nie D1[d+2] (oba zakazy obowiązują jednocześnie).
    Reguły egzekwowane są również na granicy miesiąca na podstawie danych z opublikowanego grafiku poprzedniego miesiąca; brak danych = pominięcie ograniczenia na granicy, nie wymyślanie przydziałów.
 
+9. **Wprowadzenie stałych zasad przypisania pracowników do obiektów i wymiarów godzinowych** — dodano twarde constrainty CP-SAT w `functions/main.py`, egzekwowane bez względu na wariant grafiku:
+   - Cyron Halina (Kobieta_1): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — całkowity zakaz pracy, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
+   - Greda Mirosław (Mezczyzna_3): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — całkowity zakaz pracy, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
+   - Kowalewski Marcin (Mezczyzna_1): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — całkowity zakaz pracy, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
+   - Koziol Marcin (Mezczyzna_2): Obiekt 1 — obowiązkowe 168 h, Obiekt 2 — praca dodatkowa możliwa każdego dnia, łączny wymiar etatu 210 h, nadgodziny na Obiekcie 1 dopuszczalne i minimalizowane.
+   - Dzwinczyk Anna (Kobieta_2): Obiekt 2 — obowiązkowe 168 h, Obiekt 1 — praca dodatkowa tylko w soboty/niedziele/święta, bez nadgodzin na Obiekcie 1, łączny wymiar etatu 210 h.
+   - LACZENI zmienione na ["Kobieta_2", "Mezczyzna_2"] (tylko Anna i Koziol mogą pracować na Obiekcie 2).
+   - Zakaz jednoczesnej pracy na obu obiektach — jedna zmiana na osobę na dzień.
+   - Wymiar 168 h na Obiekcie 1 jest twardym ograniczeniem solvera (h1 >= cel1), nie miękką karą.
+   - Jeżeli pozostałe ograniczenia uniemożliwiają osiągnięcie wymaganego wymiaru, solver zwraca status braku rozwiązania.
+
 Logika wyboru wariantu przy `auto_publikuj` zgodna z SPEC pkt 8 (ocena = koszt_wspolny + 10 × naruszenia_rytmu, tolerancja kosztu, próg naruszeń rytmu, kolejność przy remisie).
 Diagnostyka niewykonalności dla solvera — czytelne komunikaty po polsku gdy brak kandydatów na D1 lub N1.
 Obsługa zamrożonych dni przeszłych (brak edycji dni przed dzisiejszą datą w miesiącu bieżącym).

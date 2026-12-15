@@ -129,6 +129,49 @@ Ograniczenia nie wygasają przy zmianie miesiąca. Na podstawie danych z opublik
 - Jeśli Kowalewski miał N1 w przedostatnim dniu poprzedniego miesiąca, to w dniu 1 bieżącego miesiąca nie może mieć D1.
 Brak danych poprzedniego miesiąca oznacza pominięcie ograniczenia na granicy — nie wymyśla się przydziałów. Zachowuje się istniejący mechanizm obsługi grafiku bazowego i zamrożonych dni.
 
+### 3.2.2 Twarde ograniczenia godzinowe i przypisanie pracowników do obiektów w solverze
+
+W `functions/main.py` wprowadzono stałe, bezwzględnie egzekwowane ograniczenia godzinowe i przypisania pracowników do obiektów (zgodnie z docs/SPEC.md pkt 3.5). Są to twarde constrainty CP-SAT, nie kary w funkcji celu.
+
+Stałe identyfikujące pracowników:
+- `PRACOWNIK_CYRON = "Kobieta_1"` (CYROŃ HALINA)
+- `PRACOWNIK_ANNA = "Kobieta_2"` (DZWIŃCZYK ANNA)
+- `PRACOWNIK_KOWALEWSKI = "Mezczyzna_1"` (KOWALEWSKI MARCIN)
+- `PRACOWNIK_KOZIOL = "Mezczyzna_2"` (KOZIOŁ MARCIN)
+- `PRACOWNIK_GREDA = "Mezczyzna_3"` (GRĘDA MIROSŁAW)
+
+Grupy pracowników:
+- `PRACOWNICY_OBJ1_TYLKO = ["Kobieta_1", "Mezczyzna_1", "Mezczyzna_3"]` — Cyron, Kowalewski, Greda: TYLKO Obiekt 1, wymiar 168 h, całkowity zakaz pracy na Obiekcie 2 (nie należą do `LACZENI`).
+- `PRACOWNICY_OBJ1 = ["Kobieta_1", "Mezczyzna_1", "Mezczyzna_2", "Mezczyzna_3"]` — wszyscy z Obiektem 1 (w tym Koziol).
+- `PRACOWNICY_OBJ2 = ["Kobieta_2", "Mezczyzna_2"]` — Anna i Koziol: mogą pracować na Obiekcie 2 (`LACZENI = ["Kobieta_2", "Mezczyzna_2"]`).
+
+Wymiar godzinowy:
+- `WYMIAR_OBJ1 = 168` — obowiązkowy wymiar na Obiekcie 1 dla Cyron, Gredy, Kowalewskiego i Koziola.
+- `WYMIAR_LACZONY = 210` — łączny wymiar etatu dla Anny i Koziola.
+
+Implementowane constrainty CP-SAT (dla każdego pracownika `p`):
+
+1. Cyron, Kowalewski, Greda (`PRACOWNICY_OBJ1_TYLKO`):
+   - `h1 >= 168` (twardo) — godziny Obiektu 1
+   - `h2 = 0` (zakaz Obiektu 2 — nie są w `LACZENI`)
+   - Nadgodziny na Obiekcie 1: `nadgodziny >= h1 - 168`, minimalizowane w funkcji celu (waga `WAGA_NADGODZIN = 1000`)
+
+2. Koziol (`PRACOWNIK_KOZIOL`):
+   - `h1 >= 168` (twardo) — godziny Obiektu 1
+   - `h1 + h2 <= 210` (twardo) — łączny wymiar etatu
+   - Nadgodziny na Obiekcie 1: `nadgodziny >= h1 - 168`, minimalizowane w funkcji celu
+
+3. Anna (`PRACOWNIK_ANNA`):
+   - `h2 >= 168` (twardo) — godziny Obiektu 2 (wymiar etatowy)
+   - `h1 + h2 <= 210` (twardo) — łączny wymiar etatu
+   - `h1 > 0` tylko w soboty, niedziele i święta (twardo — istniejące ograniczenie D1 tylko weekendy/święta)
+   - Brak nadgodzin na Obiekcie 1 (`nadgodziny = 0`)
+   - Miękka kara za pracę na Obiekcie 1 (minimalizuje dodatkowe godziny)
+
+Zakaz jednoczesnej pracy na obu obiektach: zapewniony przez ograniczenie `sum(g[(p, d, z)] for z in ZMIANY) == 1` — jedna osoba może przyjąć tylko jedną zmianę w danym dniu.
+
+Granica miesiąca: ograniczenia godzinowe nie wygasają przy zmianie miesiąca. Brak danych poprzedniego miesiąca oznacza pominięcie ograniczenia na granicy — nie wymyśla się przydziałów.
+
 
 ### 3.3 Firebase (backend-as-a-service)
 

@@ -50,7 +50,7 @@ if _FIREBASE_DOSTEPNE:
 # ---------------------------------------------------------------
 PRACOWNICY = ["Kobieta_1", "Kobieta_2", "Mezczyzna_1", "Mezczyzna_2", "Mezczyzna_3"]
 KOBIETY = ["Kobieta_1", "Kobieta_2"]
-LACZENI = ["Kobieta_2", "Mezczyzna_1"]
+LACZENI = ["Kobieta_2", "Mezczyzna_2"]
 ZMIANY = ["OFF", "D1", "N1", "D2"]
 
 # Tolerancja kosztu dla wyboru wariantu przy zmianie w trakcie miesiąca (auto_publikuj)
@@ -65,8 +65,27 @@ WARIANT_PREFERENCJA = ["hybryda", "2na2", "1na1"]
 # Stała kolejność wariantów przy przeliczaniu endpoincie
 WARIANTY = ["1na1", "2na2", "hybryda"]
 
-# Pracownicy z głównym etatem na Obiekcie 1 (wymiar 168 h, dopuszczalne nadgodziny na tym obiekcie)
+# ---------------------------------------------------------------
+# Identyfikatory pracowników (mapowanie na rzeczywiste osoby)
+# ---------------------------------------------------------------
+PRACOWNIK_CYRON = "Kobieta_1"      # CYROŃ HALINA
+PRACOWNIK_ANNA = "Kobieta_2"       # DZWIŃCZYK ANNA
+PRACOWNIK_KOWALEWSKI = "Mezczyzna_1"  # KOWALEWSKI MARCIN
+PRACOWNIK_KOZIOL = "Mezczyzna_2"      # KOZIOŁ MARCIN
+PRACOWNIK_GREDA = "Mezczyzna_3"       # GRĘDA MIROSŁAW
+
+# Grupy pracowników według przypisania do obiektów
+# Obiekt 1: wymiar 168 h, dopuszczalne nadgodziny (Cyron, Kowalewski, Greda, Koziol)
 PRACOWNICY_OBJ1 = ["Kobieta_1", "Mezczyzna_1", "Mezczyzna_2", "Mezczyzna_3"]
+# Obiekt 1: TYLKO Obiekt 1, całkowity zakaz pracy na Obiekcie 2 (Cyron, Kowalewski, Greda)
+PRACOWNICY_OBJ1_TYLKO = ["Kobieta_1", "Mezczyzna_1", "Mezczyzna_3"]
+# Obiekt 2: mogą pracować na Obiekcie 2 (Anna, Koziol)
+PRACOWNICY_OBJ2 = ["Kobieta_2", "Mezczyzna_2"]
+
+# Wymiar godzinowy etatu (Obiekt 1)
+WYMIAR_OBJ1 = 168
+# Łączny wymiar etatu (Anna, Koziol)
+WYMIAR_LACZONY = 210
 
 # Waga miękkiej kary za nadgodziny na Obiekcie 1 (wysoka, by nadgodziny były ostatecznością)
 WAGA_NADGODZIN = 1000
@@ -78,9 +97,6 @@ WAGA_NADGODZIN = 1000
 # Reguły obowiązują niezależnie od wariantu grafiku (1na1/2na2/hybryda) i nie są
 # karą w funkcji celu — są twardymi constraintami CP-SAT, niepodlegającymi wyłączeniu.
 # ---------------------------------------------------------------
-PRACOWNIK_KOZIOL = "Mezczyzna_2"      # KOZIOŁ MARCIN
-PRACOWNIK_GREDA = "Mezczyzna_3"       # GRĘDA MIROSŁAW
-PRACOWNIK_KOWALEWSKI = "Mezczyzna_1"  # KOWALEWSKI MARCIN
 
 # ---------------------------------------------------------------
 # Funkcje pomocnicze - normalizacja danych z bazy
@@ -445,28 +461,48 @@ def zbuduj_i_rozwiaz(rok, miesiac, tryb, swieta, wolne, d2, przypiete=None,
     nadgodziny_vars = {}
     for p in PRACOWNICY:
         h_d2 = sum(d2.get(p, {}).values()) if p in LACZENI else 0
-        cel1 = max(0, wymiar_laczony_h - h_d2) if p == "Kobieta_2" else wymiar_h
-        cel1 = max(0, cel1 - (kor_h or {}).get(p, 0))
-        cele1[p] = cel1
         h1 = sum((g[(p, d, "D1")] + g[(p, d, "N1")]) * 12 for d in dni)
+        h2 = h_d2  # godziny Obiektu 2 (sztywne wejście z d2)
 
-        if p in PRACOWNICY_OBJ1:
-            # Twardy wymiar etatowy na Obiekcie 1: h1 >= cel1 (nadgodziny to dopisek ponad cel)
+        # Cel godzinowy na Obiekcie 1 po korektach (urlop/CH)
+        if p == PRACOWNIK_ANNA:
+            cel1 = 0  # Anna: brak obowiązku godzinowego na Obiekcie 1
+        else:
+            cel1 = max(0, wymiar_h - (kor_h or {}).get(p, 0))
+        cele1[p] = cel1
+
+        # Zmienne plus/minus do obliczania odchyleń (używane dalej w max_dev)
+        plus = model.NewIntVar(0, 400, f"plus_{p}")
+        minus = model.NewIntVar(0, 400, f"minus_{p}")
+        model.Add(h1 - cel1 == plus - minus)
+
+        if p in PRACOWNICY_OBJ1_TYLKO:
+            # Cyron, Kowalewski, Greda: TYLKO Obiekt 1, wymiar 168h, zakaz Obiektu 2
             model.Add(h1 >= cel1)
-            # Zmienna nadgodzin: nadgodziny >= h1 - cel1, nadgodziny >= 0
             nadgodziny = model.NewIntVar(0, 400, f"nadgodziny_{p}")
             model.Add(nadgodziny >= h1 - cel1)
             nadgodziny_vars[p] = nadgodziny
-            # Miękka kara za nadgodziny (wysoka waga)
             kary_wspolne.append(nadgodziny * WAGA_NADGODZIN)
-        else:
-            # Anna: brak celu godzinowego na Obiekcie 1, brak nadgodzin na tym obiekcie
+        elif p == PRACOWNIK_KOZIOL:
+            # Koziol: Obiekt 1 (168h) + Obiekt 2 (dodatkowy), łącznie <= 210h
+            model.Add(h1 >= cel1)
+            model.Add(h1 + h2 <= WYMIAR_LACZONY)
+            nadgodziny = model.NewIntVar(0, 400, f"nadgodziny_{p}")
+            model.Add(nadgodziny >= h1 - cel1)
+            nadgodziny_vars[p] = nadgodziny
+            kary_wspolne.append(nadgodziny * WAGA_NADGODZIN)
+        elif p == PRACOWNIK_ANNA:
+            # Anna: Obiekt 2 (168h wymagane), Obiekt 1 tylko dodatkowo (weekendy/święta),
+            # łącznie <= 210h, brak nadgodzin na Obiekcie 1
+            model.Add(h2 >= WYMIAR_OBJ1)
+            model.Add(h1 + h2 <= WYMIAR_LACZONY)
             nadgodziny_vars[p] = None
-            plus = model.NewIntVar(0, 400, f"plus_{p}")
-            minus = model.NewIntVar(0, 400, f"minus_{p}")
-            model.Add(h1 - cel1 == plus - minus)
+            # Miękka kara za pracę na Obiekcie 1 (minimalizuje, ale nie zabrania poza weekendami — to jest już twardo)
             kary_wspolne.append(plus * 100)
             kary_wspolne.append(minus * 100)
+        else:
+            nadgodziny_vars[p] = None
+
         # max_dev >= plus, max_dev >= minus, kara 30 * max_dev (wspólna)
         max_dev = model.NewIntVar(0, 400, f"max_dev_{p}")
         model.Add(max_dev >= plus)
@@ -884,7 +920,7 @@ def _wykonaj_przeliczanie(rok, mm, miesiac, kto, typ, zamiana):
     # D2 tylko dla Kobieta_2 i Mezczyzna_1
     for pid in d2Efektywne:
         if pid not in LACZENI:
-            bledy.append(f"Kod Z może być tylko dla Kobieta_2 i Mezczyzna_1, a nie dla {pid}.")
+            bledy.append(f"Kod Z może być tylko dla Kobieta_2 i Mezczyzna_2, a nie dla {pid}.")
 
     # N1 przypięte kobietom - niedozwolone
     for pid, mapa in przypieteEfektywne.items():
