@@ -1,4 +1,4 @@
-﻿// Przepływ: przeliczenie, akceptacje, publikacja, zmiana w trakcie miesiąca (pkt 7, 8 SPEC)
+// Przepływ: przeliczenie, akceptacje, publikacja, zmiana w trakcie miesiąca (pkt 7, 8 SPEC)
 
 import { PRACOWNICY, nazwaWariantu, WARIANTY } from "./config.js";
 import { kodyZGrafiku, walidujGrafik } from "./walidacja.js";

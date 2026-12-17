@@ -1,9 +1,9 @@
 // Magazyn stanu aplikacji z subskrypcją (pkt 9 SPEC: małe moduły ES)
-import { nastepnyMiesiac } from "./util.js";
+import { nastepnyMiesiac, przesunMiesiac } from "./util.js";
 
 const stan = {
   tozsamosc: null,        // id osoby z localStorage
-  miesiac: nastepnyMiesiac(), // RRRR-MM, domyślnie następny miesiąc
+  miesiac: null,          // RRRR-MM, wczytywane z localStorage lub bieżący miesiąc
   dane: null,             // węzeł /miesiace/{miesiac} znormalizowany
   widok: "siatka",        // siatka|moje-dni|zmiana|archiwum|dziennik|status
   tryb: "demo",           // firebase|demo
@@ -11,6 +11,35 @@ const stan = {
   ostatniBlad: null,
   trybEdycji: false
 };
+
+function _miesiacBieżący() {
+  const teraz = new Date();
+  return teraz.getFullYear() + "-" + String(teraz.getMonth() + 1).padStart(2, "0");
+}
+
+export function wczytajMiesiac() {
+  try { return localStorage.getItem("grafik_miesiac"); } catch (e) { return null; }
+}
+
+export function zapiszMiesiac(miesiac) {
+  try { localStorage.setItem("grafik_miesiac", miesiac); } catch (e) { /* localStorage niedostępny */ }
+}
+
+// Wczytuje spójny stan początkowy z localStorage (miesiąc i tożsamość).
+// Przy pustym localStorage ustawia bezpieczne domyślne wartości.
+export function inicjalizujStan() {
+  const zapisanyMiesiac = wczytajMiesiac();
+  if (zapisanyMiesiac) {
+    stan.miesiac = zapisanyMiesiac;
+  } else {
+    stan.miesiac = _miesiacBieżący();
+    zapiszMiesiac(stan.miesiac);
+  }
+  const zapisaneTozsamosc = wczytajTozsamosc();
+  if (zapisaneTozsamosc) {
+    stan.tozsamosc = zapisaneTozsamosc;
+  }
+}
 
 const subskrybenci = [];
 

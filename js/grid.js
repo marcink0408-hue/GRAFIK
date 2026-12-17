@@ -7,9 +7,9 @@ export function renderSiatka(kontener, opcje = {}) {
   if (!kontener) return;
   const { kody = {}, dane = {}, wersja = null } = opcje;
 
-  const [rok, mm] = (dane._miesiac ? dane._miesiac.split("-") : [new Date().getFullYear(), new Date().getMonth() + 1]).map(Number);
+  const [rok, mm] = (dane && dane._miesiac ? dane._miesiac.split("-") : [new Date().getFullYear(), new Date().getMonth() + 1]).map(Number);
   const dni = liczbaDni(rok, mm);
-  const swieta = dane.ustawienia && dane.ustawienia.swieta ? dane.ustawienia.swieta : [];
+  const swieta = (dane && dane.ustawienia && dane.ustawienia.swieta) ? dane.ustawienia.swieta : [];
   const dzisiaj = new Date();
   const dzisiajD = dzisiaj.getFullYear() === rok && dzisiaj.getMonth() + 1 === mm ? dzisiaj.getDate() : null;
 

@@ -1,7 +1,7 @@
-﻿// GĹĂ“WNY MODUĹ APLIKACJI GRAFIK ZMIAN
+﻿// GŁÓWNY MODUŁ APLIKACJI GRAFIK ZMIAN
 import { uruchomTlo } from "./tlo.js";
 import { PRACOWNICY } from "./config.js";
-import { pobierz, ustaw, zapiszTozsamosc, wczytajTozsamosc } from "./store.js";
+import { pobierz, ustaw, zapiszTozsamosc, wczytajTozsamosc, inicjalizujStan } from "./store.js";
 import { toast, potwierdz, wybierzTozsamosc, zrobPrzyciskLadowanie } from "./modals.js";
 import * as dbMod from "./db.js";
 import * as demoMod from "./demo.js";
@@ -69,7 +69,7 @@ function renderujBanerMiesiaca() {
 }
 function renderujPasekInfo() {
   const s = pobierz();
-  const osoba = PRACOWNICY.find(p => p.id === s.tozsamosc) || { nazwa: "â€”" };
+  const osoba = PRACOWNICY.find(p => p.id === s.tozsamosc) || { nazwa: "—" };
   const [r, m] = s.miesiac.split("-").map(Number);
   const miesiacNazwa = nazwaMiesiaca(r, m).toUpperCase();
   let status = "ZBIERANIE";
@@ -80,9 +80,9 @@ function renderujPasekInfo() {
     else if (s.dane.etap === "propozycja") status = "PROPOZYCJA";
     else if (s.dane.etap === "zbieranie") status = "ZBIERANIE";
   }
-  el.pasekInfoSrodkoweText.textContent = osoba.nazwa.toUpperCase() + " Â· " + miesiacNazwa + " Â· " + status;
+  el.pasekInfoSrodkoweText.textContent = osoba.nazwa.toUpperCase() + " · " + miesiacNazwa + " · " + status;
   const st = document.getElementById("status-tag");
-  if (st) st.textContent = "â—Ź " + (s.tryb === "demo" ? "DEMO" : status);
+  if (st) st.textContent = "● " + (s.tryb === "demo" ? "DEMO" : status);
 }
 function renderujEtap() {
   const s = pobierz();
@@ -139,7 +139,7 @@ function renderujUstawieniaMiesiaca() {
       const chip = document.createElement("span");
       chip.className = "chip";
       chip.style.color = "var(--c-srebro5)";
-      chip.textContent = "Swieta PL (domyslne): " + domyslne.join(", ");
+      chip.textContent = "Święta PL (domyślne): " + domyslne.join(", ");
       el.ustawieniaSwietaChipy.appendChild(chip);
     } else {
       swieta.forEach(d => {
@@ -411,7 +411,7 @@ function inicjalizujPrzyciskiGlowne() {
   el.btnPrzelicz.addEventListener("click", async () => {
     const s = pobierz();
     if (s.dane && s.dane.status && s.dane.status.stan === "liczenie") {
-      toast("blad", "TRWA LICZENIE (3 WARIANTY), SPROBUJ ZA CHWILE");
+      toast("blad", "TRWA LICZENIE (3 WARIANTY), SPRÓBUJ ZA CHWILĘ");
       return;
     }
     el.stopka.textContent = "TRWA LICZENIE (3 WARIANTY)";
@@ -445,7 +445,7 @@ function inicjalizujPrzyciskiGlowne() {
       const teraz = new Date();
       dataEl.textContent = teraz.toLocaleDateString("pl-PL") + " " + teraz.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
     }
-    toast("info", "Wydrukujesz grafik â€” w oknie drukowania wybierz Zapisz jako PDF");
+    toast("info", "Wydrukujesz grafik — w oknie drukowania wybierz Zapisz jako PDF");
     window.print();
   });
   el.zakladkiWarianty.querySelectorAll(".zakladka-wariant").forEach(btn => {
@@ -463,7 +463,7 @@ function inicjalizujPrzyciskiGlowne() {
   el.btnPokazRoznice.addEventListener("click", () => {
     const s = pobierz();
     if (!s.dane || !s.dane.propozycja || !s.dane.propozycja.warianty) {
-      toast("info", "Brak aktywnej propozycji do porownania");
+      toast("info", "Brak aktywnej propozycji do porównania");
       return;
     }
     const wariantyKlucze = Object.keys(s.dane.propozycja.warianty);
@@ -484,7 +484,7 @@ function inicjalizujPrzyciskiGlowne() {
         if (a !== b) roznice++;
       }
     });
-    toast("info", "ROZNICE: " + nazwaA + " vs " + nazwaB + " " + roznice + " z " + total + " komorek roznic sie");
+    toast("info", "RÓŻNICE: " + nazwaA + " vs " + nazwaB + " " + roznice + " z " + total + " komórek różni się");
   });
 }
 function _stopkaTryb() {
@@ -544,6 +544,7 @@ export async function inicjalizujAplikacja() {
       toast("blad", nazwa + ": " + msg);
     }
   }
+  await _krok("STAN", async () => { inicjalizujStan(); });
   await _krok("TOZSAMOSC", async () => { inicjalizujTozsamosc(); });
   await _krok("TLO", async () => { uruchomTlo(); });
   await _krok("BANER MIESIACA", async () => {
@@ -559,19 +560,33 @@ export async function inicjalizujAplikacja() {
   await _krok("MIESIAC I NAWIGACJA", async () => {
     const s = pobierz();
     biezacyMiesiac = s.miesiac;
+    // Wczytaj dane miesiąca przez subskrypcję przed pierwszym renderowaniem
+    aktywnyUnsubMiesiac = _aktywnyModul().subskrybujMiesiac(s.miesiac, (dane) => {
+      if (dane) dane._miesiac = s.miesiac;
+      ustaw({ dane });
+      renderujEtap();
+      renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
+      renderujTabelaGodzin();
+      inicjujKalendarz();
+      renderujKalendarz();
+    });
+    renderujBanerMiesiaca();
     renderujEtap();
     renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
     renderujTabelaGodzin();
+    inicjujKalendarz();
+    renderujKalendarz();
+    const kalEl = document.getElementById("kalendarz-container");
+    if (kalEl) kalEl.style.display = "block";
     inicjalizujBaner();
     inicjalizujNawigacja();
     inicjalizujPrzyciskiGlowne();
-    gieldaMod.inicjalizujObsluguGieldy();
+    gieldaMod.inicjalizujObsługęGiełdy();
     widokiDodatkoweMod.inicjalizujDrukowanie();
+    _aktualizujBanerZmienione();
   });
   await _krok("SUBSKRYPCJA I KALENDARZ", async () => {
-    await zmienMiesiac(biezacyMiesiac);
     inicjujKalendarz();
-    renderujKalendarz();
     _aktualizujBanerZmienione();
   });
 }
