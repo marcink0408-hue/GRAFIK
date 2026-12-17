@@ -112,7 +112,7 @@ export function init() {
   el.btnDrukuj.addEventListener("click", () => { window.print(); });
 
   const klucz = getKlucz();
-  el.txtKlucz.textContent = klucz;
+  if (el.txtKlucz) el.txtKlucz.textContent = klucz;
 
   render();
 }
