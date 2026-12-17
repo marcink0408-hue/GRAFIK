@@ -6,7 +6,7 @@ import { PRACOWNICY, KODY, jestSwieto, nazwaSwieta, jestSobota, jestNiedziela,
   dniWMiesiacu, formatDateYMD, getKod, dozwoloneKodyDlaOsoby } from "./config.js";
 import { firebaseConfigIsReady } from "./firebase-config.js";
 import {
-  getMiesiac, getDaneMiesiaca, getKlucz
+  getMiesiac, getDaneMiesiaca, getKlucz, getArchive
 } from "./store.js";
 
 const el = {
@@ -86,7 +86,22 @@ export function init() {
     btn.addEventListener("click", (e) => {
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
       e.target.classList.add("active");
-      render();
+      const sekcja = e.target.dataset.sekcja;
+      const grafikiEl = document.querySelector(".kalendarz-wrapper");
+      const godzinyEl = document.querySelector(".godziny-wrapper");
+      const ostrzezeniaEl = document.querySelector(".ostrzezenia-wrapper");
+      const akcjaEl = document.querySelector(".akcja-wrapper");
+      const drukujEl = document.querySelector(".drukuj-wrapper");
+      const archiwumEl = document.getElementById("sekcja-archiwum");
+      if (sekcja === "archiwum") {
+        [grafikiEl, godzinyEl, ostrzezeniaEl, akcjaEl, drukujEl].forEach(el => { if (el) el.style.display = "none"; });
+        archiwumEl.style.display = "block";
+        renderArchiwum();
+      } else {
+        [grafikiEl, godzinyEl, ostrzezeniaEl, akcjaEl, drukujEl].forEach(el => { if (el) el.style.display = ""; });
+        archiwumEl.style.display = "none";
+        render();
+      }
     });
   });
 
@@ -106,7 +121,7 @@ export function init() {
   render();
 }
 
-export function render() {
+export function render(wyniki) {
   const mc = getMiesiac();
   if (!mc) return;
   aktualnyMiesiac = mc;
@@ -117,24 +132,32 @@ export function render() {
   el.txtMiesiac.textContent = nazwa.charAt(0).toUpperCase() + nazwa.slice(1);
 
   const dane = getDaneMiesiaca(mc);
-  renderKalendarz(mc, dane.manual, dane.object2);
-  renderGodzinyIalerty(ostatnieWyniki);
+  const w = wyniki || ostatnieWyniki;
+  const wynik = w && w[aktualnyWariant] ? w[aktualnyWariant] : null;
+  renderKalendarz(mc, dane.manual, dane.object2, wynik);
+  renderGodzinyIalerty(w);
 
   const klucz = getKlucz();
   el.txtKlucz.textContent = klucz;
   try {
     const gotowe = typeof firebaseConfigIsReady !== "undefined" && firebaseConfigIsReady();
-    el.txtBaza.textContent = "Baza: " + (gotowe ? "Firebase" : "lokalnie");
+    const tekstBaza = "Baza: " + (gotowe ? "Firebase" : "lokalnie");
+    el.txtBaza.textContent = tekstBaza;
+    if (el.statusBaza) el.statusBaza.textContent = tekstBaza;
   } catch (e) {
-    el.txtBaza.textContent = "Baza: lokalnie";
+    const tekstBaza = "Baza: lokalnie";
+    el.txtBaza.textContent = tekstBaza;
+    if (el.statusBaza) el.statusBaza.textContent = tekstBaza;
   }
 }
 
-function renderKalendarz(mc, manual, object2) {
+function renderKalendarz(mc, manual, object2, wynik) {
   const [rok, mcNum] = mc.split("-").map(Number);
   const dni = [];
   const n = dniWMiesiacu(rok, mcNum - 1);
   for (let d = 1; d <= n; d++) dni.push(new Date(rok, mcNum - 1, d));
+
+  const przyp = wynik && wynik.przypisania ? wynik.przypisania : [];
 
   const tabela = document.createDocumentFragment();
 
@@ -177,7 +200,21 @@ function renderKalendarz(mc, manual, object2) {
 
       const mE = (manual && manual[p.id] && manual[p.id][idx]) || null;
       const o2 = (object2 && object2[p.id] && object2[p.id][idx]) || null;
-      const kod = o2 || mE || "";
+      const kodWpisany = o2 || mE;
+
+      let kod = null;
+      let zrodlo = "";
+      if (kodWpisany) {
+        kod = kodWpisany;
+        zrodlo = mE ? "ręcznie" : "ob2";
+      } else {
+        const a = przyp[idx];
+        if (a) {
+          if (a.D === p.id) { kod = "D"; zrodlo = "gen"; }
+          else if (a.N === p.id) { kod = "N"; zrodlo = "gen"; }
+        }
+        if (!kod) kod = "";
+      }
       const kodObj = kod ? getKod(kod) : null;
 
       td.dataset.pob = p.id;
@@ -191,10 +228,10 @@ function renderKalendarz(mc, manual, object2) {
         spanKod.textContent = kod;
         td.appendChild(spanKod);
 
-        if (mE || o2) {
+        if (zrodlo) {
           const spanR = document.createElement("span");
           spanR.className = "kod-ręczny";
-          spanR.textContent = mE ? "ręcznie" : "ob2";
+          spanR.textContent = zrodlo;
           td.appendChild(spanR);
         }
       }
@@ -302,21 +339,31 @@ export function renderGodzinyIalerty(wyniki) {
   ostatnieWyniki = wyniki;
   const mc = getMiesiac();
   if (!mc) return;
-  const [rok, mcNum] = mc.split("-").map(Number);
-  const nDni = dniWMiesiacu(rok, mcNum - 1);
-
-  const dane = getDaneMiesiaca(mc);
-  const manual = dane.manual || {};
-  const object2 = dane.object2 || {};
 
   const wynik = wyniki && wyniki[aktualnyWariant] ? wyniki[aktualnyWariant] : null;
 
   const wiersze = [];
   PRACOWNICY.forEach(p => {
-    const ob1H = obliczGodzinyObiekt1(p.id, mc, manual, object2, wynik);
-    const ob2H = obliczGodzinyObiekt2(p.id, mc, manual, object2, wynik);
-    const urlopDni = policzKod(p.id, mc, "U", manual, object2, wynik);
-    const chDni = policzKod(p.id, mc, "CH", manual, object2, wynik);
+    const g = wynik && wynik.godziny ? wynik.godziny[p.id] : null;
+    const ob1H = g ? g.ob1 : 0;
+    const ob2H = g ? g.ob2 : 0;
+    const nCount = g ? g.N : 0;
+    const weekendCount = g ? g.weekend : 0;
+
+    const dane = getDaneMiesiaca(mc);
+    const manual = dane.manual || {};
+    const object2 = dane.object2 || {};
+    let urlopDni = 0;
+    let chDni = 0;
+    const [rok, mcNum] = mc.split("-").map(Number);
+    const nDni = dniWMiesiacu(rok, mcNum - 1);
+    for (let d = 0; d < nDni; d++) {
+      const mE = (manual[p.id] && manual[p.id][d]) || null;
+      const o2 = (object2[p.id] && object2[p.id][d]) || null;
+      const kod = o2 || mE || null;
+      if (kod === "U") urlopDni++;
+      if (kod === "CH") chDni++;
+    }
     const urlopH = urlopDni * 8;
     const razem = ob1H + ob2H + urlopH;
 
@@ -334,75 +381,11 @@ export function renderGodzinyIalerty(wyniki) {
       klasa = roznica > 0 ? "nadgodz" : (roznica < 0 ? "niedobor" : "zgodny");
     }
 
-    wiersze.push({ p, ob1H, ob2H, urlopH, chDni, razem, cel, nadgodz, klasa });
+    wiersze.push({ p, ob1H, ob2H, urlopH, chDni, razem, cel, nadgodz, klasa, nCount, weekendCount });
   });
 
   renderTabelaGodziny(wiersze);
   renderOstrzezenia(wynik);
-}
-
-function obliczGodzinyObiekt1(pobId, mc, manual, object2, wynik) {
-  let h = 0;
-  const [rok, mcNum] = mc.split("-").map(Number);
-  const nDni = dniWMiesiacu(rok, mcNum - 1);
-  for (let d = 0; d < nDni; d++) {
-    let kod = null;
-    if (wynik && wynik.assignments && wynik.assignments[d]) {
-      const a = wynik.assignments[d];
-      if (a.D === pobId) kod = "D";
-      else if (a.N === pobId) kod = "N";
-    }
-    if (!kod) {
-      const mE = (manual[pobId] && manual[pobId][d]) || null;
-      const o2 = (object2[pobId] && object2[pobId][d]) || null;
-      kod = o2 || mE || null;
-    }
-    if (kod === "D" || kod === "N") h += 12;
-  }
-  return h;
-}
-
-function obliczGodzinyObiekt2(pobId, mc, manual, object2, wynik) {
-  let h = 0;
-  const [rok, mcNum] = mc.split("-").map(Number);
-  const nDni = dniWMiesiacu(rok, mcNum - 1);
-  for (let d = 0; d < nDni; d++) {
-    let kod = null;
-    if (wynik && wynik.assignments && wynik.assignments[d]) {
-      const a = wynik.assignments[d];
-      if (a.D === pobId) kod = "D";
-      else if (a.N === pobId) kod = "N";
-    }
-    if (!kod) {
-      const o2 = (object2[pobId] && object2[pobId][d]) || null;
-      const mE = (manual[pobId] && manual[pobId][d]) || null;
-      kod = o2 || mE || null;
-    }
-    if (kod === "Z12") h += 12;
-    if (kod === "Z9") h += 9;
-  }
-  return h;
-}
-
-function policzKod(pobId, mc, kodSzukany, manual, object2, wynik) {
-  let n = 0;
-  const [rok, mcNum] = mc.split("-").map(Number);
-  const nDni = dniWMiesiacu(rok, mcNum - 1);
-  for (let d = 0; d < nDni; d++) {
-    let kod = null;
-    if (wynik && wynik.assignments && wynik.assignments[d]) {
-      const a = wynik.assignments[d];
-      if (a.D === pobId) kod = "D";
-      else if (a.N === pobId) kod = "N";
-    }
-    if (!kod) {
-      const mE = (manual[pobId] && manual[pobId][d]) || null;
-      const o2 = (object2[pobId] && object2[pobId][d]) || null;
-      kod = o2 || mE || null;
-    }
-    if (kod === kodSzukany) n++;
-  }
-  return n;
 }
 
 function renderTabelaGodziny(wiersze) {
@@ -480,6 +463,28 @@ function pokażModalUstaw(wariant) {
     document.body.removeChild(modal);
     window.app.ustawWariantObowiazujacy(wariant);
     window.app.pokazStatus("Wariant " + wariant + " ustawiony jako obowiązujący", "ok");
+  });
+}
+
+function renderArchiwum() {
+  const lista = document.getElementById("lista-archiwum");
+  if (!lista) return;
+  const archive = getArchive() || [];
+  lista.innerHTML = "";
+  if (archive.length === 0) {
+    lista.textContent = "Archiwum jest puste.";
+    return;
+  }
+  archive.forEach(w => {
+    const div = document.createElement("div");
+    div.className = "archiwum-item";
+    div.style.padding = "8px 12px";
+    div.style.borderBottom = "1px solid var(--szarość)";
+    div.style.fontSize = "13px";
+    div.style.color = "var(--srebro-jasne)";
+    div.innerHTML = `<strong>${w.wariant}</strong> – ${w.miesiac} (${new Date(w.data).toLocaleString("pl-PL")})<br>
+      <small style="color:var(--szarość-jasna)">Poziom: ${w.wyniki && w.wyniki.poziom ? w.wyniki.poziom : "?"} | Klucz: ${(w.klucz || "").substring(0, 8)}...</small>`;
+    lista.appendChild(div);
   });
 }
 

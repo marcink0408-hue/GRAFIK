@@ -513,6 +513,7 @@ body::before {
 
 /* ---------- Drukowanie ---------- */
 @media print {
+  @page { size: A4 landscape; }
   body { background: var(--biel) !important; color: var(--czerń) !important; }
   .app { max-width: 100%; padding: 0; }
   .topbar, .baner, .link-banner, .zakladki, .akcja-wrapper, .drukuj-wrapper,
@@ -522,6 +523,24 @@ body::before {
   .kalendarz td.cell.weekend, .kalendarz td.cell.swieto { background: #f0f0f0 !important; }
   .kod-d, .kod-n { color: var(--czerń) !important; background: var(--srebro-jasne) !important; }
   .tabela-godziny th, .tabela-godziny td { border-color: var(--czerń) !important; color: var(--czerń) !important; }
+}
+
+.arkwium-wrapper {
+  margin-bottom: 14px;
+  border: 1px solid var(--srebro);
+  border-radius: 6px;
+  clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 100%, 0 6%, 6% 0);
+  box-shadow: var(--czerwony-blask-słaby);
+  background: var(--czerń);
+  padding: 12px 16px;
+}
+.arkwium-wrapper h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--czerwień-neon);
+  margin-bottom: 8px;
+  text-shadow: var(--czerwony-blask-słaby);
 }
 
 /* Responsywność */

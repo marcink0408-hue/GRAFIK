@@ -8,6 +8,7 @@ import { zapiszGrafik, pobierzGrafik, initDb, dbReady } from "./db.js";
 let stan = {
   klucz: null,
   miesiac: null, // "YYYY-MM"
+  obowiazujacyMiesiac: null, // "YYYY-MM" miesiąc z obowiązującym grafikiem
   lastView: null, // "YYYY-MM" ostatnio oglądany
   manual: {}, // klucz: "YYYY-MM" -> { [pracownikId]: { [dzien]: kod } }
   object2: {}, // klucz: "YYYY-MM" -> { [pracownikId]: { [dzien]: "Z12"|"Z9" } }

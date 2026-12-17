@@ -14,21 +14,17 @@ import { initDb, dbReady } from "./db.js";
 import { PRACOWNICY, KODY, jestSwieto, nazwaSwieta, jestSobota, jestNiedziela,
   dniWMiesiacu, pierwszyDzienMiesiaca, formatDateYMD } from "./config.js";
 
-let worker = null;
-let workerBusy = false;
-let workerQueue = null;
+const VARIANTY = ["1/1", "2/2", "hybryda"];
+const workers = {};
 let debounceTimer = null;
+let ostatnieWyniki = {};
 
-const UI = null; // ustawiane po załadowaniu ui.js
+const UI = null;
 
 async function main() {
-  // Inicjalizuj Firebase
   await initFirebase();
-
-  // Wczytaj stan z localStorage
   wczytajLokalnie();
 
-  // Klucz grafik
   let klucz = getKlucz();
   const hash = location.hash.replace("#", "");
   if (hash && hash.length >= 32) {
@@ -39,70 +35,68 @@ async function main() {
     location.hash = klucz;
   }
 
-  // Synchronizuj z Firebase
   await syncFirebase();
 
-  // Utwórz Worker
-  if (typeof Worker !== "undefined") {
-    worker = new Worker("./js/solver-worker.js", { type: "module" });
-    worker.onmessage = (e) => {
-      const { typ, wyniki, message } = e.data;
-      if (typ === "WYNIK") {
-        workerBusy = false;
-        window.app.onSolverWynik(wyniki);
-        if (workerQueue) {
-          const q = workerQueue; workerQueue = null;
-          setTimeout(() => uruchomSolver(q.miesiac, q.manual, q.object2, q.prevData), 50);
-        }
-      } else if (typ === "BLAD") {
-        workerBusy = false;
-        console.error("[Solver]", message);
-        window.app.pokazStatus("Błąd solvera: " + message, "error");
-      }
-    };
-    worker.onerror = (e) => {
-      workerBusy = false;
-      console.error("[Worker error]", e);
-      window.app.pokazStatus("Błąd workera", "error");
-    };
-  }
-
-  // Inicjalizuj UI
   if (window.ui) {
     window.ui.init();
   }
 
-  // Pierwszy miesiąc: bieżący
   const teraz = new Date();
   const mc = `${teraz.getFullYear()}-${String(teraz.getMonth() + 1).padStart(2, "0")}`;
   window.app.ustawMiesiac(mc);
 }
 
+function stworzWorker(variant) {
+  const w = new Worker("./js/solver-worker.js", { type: "module" });
+  w.onmessage = (e) => {
+    const { typ, wyniki, message } = e.data;
+    if (typ === "WYNIK") {
+      const kluczWariantu = Object.keys(wyniki)[0] || variant;
+      const wynik = wyniki[kluczWariantu] || wyniki;
+      ostatnieWyniki[kluczWariantu] = wynik;
+      window.app.onSolverWynik(kluczWariantu, wynik);
+    } else if (typ === "BLAD") {
+      console.error("[Solver]", message);
+      window.app.pokazStatus("Błąd solvera: " + message, "error");
+    }
+  };
+  w.onerror = (e) => {
+    console.error("[Worker error]", e);
+    window.app.pokazStatus("Błąd workera", "error");
+  };
+  return w;
+}
+
+function uruchomSolver(miesiac, manual, object2, prevData) {
+  if (debounceTimer) clearTimeout(debounceTimer);
+
+  Object.values(workers).forEach(w => { try { w.terminate(); } catch (e) {} });
+  Object.keys(workers).forEach(k => delete workers[k]);
+
+  VARIANTY.forEach(variant => {
+    workers[variant] = stworzWorker(variant);
+    workers[variant].postMessage({ typ: "ROZPOCZNIJ", dane: { miesiac, manual, object2, prevData, variant } });
+  });
+
+  window.app.pokazStatus("PRZELICZAM...", "info");
+}
+
 window.app = {
-  worker,
-  workerBusy,
-  setWorkerBusy(v) { workerBusy = v; },
-  getWorkerBusy() { return workerBusy; },
-  setWorkerQueue(q) { workerQueue = q; },
-  getWorkerQueue() { return workerQueue; },
+  worker: null,
+  getWorkerBusy() { return false; },
   setDebounceTimer(t) { debounceTimer = t; },
   getDebounceTimer() { return debounceTimer; },
 
   uruchomSolver(miesiac, manual, object2, prevData) {
-    if (workerBusy) {
-      workerQueue = { miesiac, manual, object2, prevData };
-      return;
-    }
-    workerBusy = true;
-    this.pokazStatus("PRZELICZAM...", "info");
-    worker.postMessage({ typ: "ROZPOCZNIJ", dane: { miesiac, manual, object2, prevData } });
+    uruchomSolver(miesiac, manual, object2, prevData);
   },
 
-  onSolverWynik(wyniki) {
-    // Wyniki dostępne dla UI
-    this.ostatnieWyniki = wyniki;
-    window.ui.renderGodzinyIalerty(wyniki);
-    this.pokazStatus("Gotowe", "ok");
+  onSolverWynik(wariant, wynik) {
+    const wszystkie = VARIANTY.every(v => !!ostatnieWyniki[v]);
+    if (wszystkie) {
+      window.ui.render(ostatnieWyniki);
+      this.pokazStatus("Gotowe", "ok");
+    }
     syncFirebase();
   },
 
@@ -110,9 +104,7 @@ window.app = {
     ustawMiesiac(mc);
     window.ui.render();
     const dane = getDaneMiesiaca(mc);
-    // Prev data: z ostatniego archiwum lub pusty
-    const prevData = { ostatnieDni: [] };
-    this.uruchomSolver(mc, dane.manual, dane.object2, prevData);
+    this.uruchomSolver(mc, dane.manual, dane.object2, { ostatnieDni: [] });
   },
 
   pokazStatus(tekst, typ) {
@@ -142,6 +134,8 @@ window.app = {
   },
 
   czyZablokowane(dzien, mc) {
+    const mcObowiazujacy = getStan().obowiazujacyMiesiac;
+    if (mc !== mcObowiazujacy) return false;
     const dzis = new Date();
     dzis.setHours(0, 0, 0, 0);
     const [rok, mcNum] = mc.split("-").map(Number);
@@ -151,8 +145,7 @@ window.app = {
 
   ustawWariantObowiazujacy(wariant) {
     const mc = getMiesiac();
-    // Przenieś obecny do archiwum
-    const wyniki = this.ostatnieWyniki;
+    const wyniki = ostatnieWyniki;
     if (wyniki && wyniki[wariant]) {
       doArchiwum({
         miesiac: mc,
@@ -162,6 +155,9 @@ window.app = {
         wyniki: wyniki[wariant]
       });
     }
+    const s = getStan();
+    s.obowiazujacyMiesiac = mc;
+    setStan({ obowiazujacyMiesiac: mc });
     ustawWariantObowiazujacy(wariant);
     zapiszLokalnie();
     syncFirebase();
