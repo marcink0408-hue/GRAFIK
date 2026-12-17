@@ -1,70 +1,198 @@
-// Magazyn stanu aplikacji z subskrypcją (pkt 9 SPEC: małe moduły ES)
-import { nastepnyMiesiac, przesunMiesiac } from "./util.js";
+// ============================================================
+// GRAFIK – stan aplikacji, localStorage, sync z Firebase
+// ============================================================
 
-const stan = {
-  tozsamosc: null,        // id osoby z localStorage
-  miesiac: null,          // RRRR-MM, wczytywane z localStorage lub bieżący miesiąc
-  dane: null,             // węzeł /miesiace/{miesiac} znormalizowany
-  widok: "siatka",        // siatka|moje-dni|zmiana|archiwum|dziennik|status
-  tryb: "demo",           // firebase|demo
-  polaczono: false,
-  ostatniBlad: null,
-  trybEdycji: false
+import { generujKlucz } from "./config.js";
+import { zapiszGrafik, pobierzGrafik, initDb, dbReady } from "./db.js";
+
+let stan = {
+  klucz: null,
+  miesiac: null, // "YYYY-MM"
+  lastView: null, // "YYYY-MM" ostatnio oglądany
+  manual: {}, // klucz: "YYYY-MM" -> { [pracownikId]: { [dzien]: kod } }
+  object2: {}, // klucz: "YYYY-MM" -> { [pracownikId]: { [dzien]: "Z12"|"Z9" } }
+  archive: [], // lista archiwalnych wersji { klucz, miesiac, wariant, dataZapisu, dane }
+  ustawionyWariant: null, // "1/1" | "2/2" | "hybryda"
+  lastSync: null
 };
 
-function _miesiacBieżący() {
-  const teraz = new Date();
-  return teraz.getFullYear() + "-" + String(teraz.getMonth() + 1).padStart(2, "0");
-}
+let subskrybenci = [];
+let firebaseInitDone = false;
 
-export function wczytajMiesiac() {
-  try { return localStorage.getItem("grafik_miesiac"); } catch (e) { return null; }
-}
-
-export function zapiszMiesiac(miesiac) {
-  try { localStorage.setItem("grafik_miesiac", miesiac); } catch (e) { /* localStorage niedostępny */ }
-}
-
-// Wczytuje spójny stan początkowy z localStorage (miesiąc i tożsamość).
-// Przy pustym localStorage ustawia bezpieczne domyślne wartości.
-export function inicjalizujStan() {
-  const zapisanyMiesiac = wczytajMiesiac();
-  if (zapisanyMiesiac) {
-    stan.miesiac = zapisanyMiesiac;
-  } else {
-    stan.miesiac = _miesiacBieżący();
-    zapiszMiesiac(stan.miesiac);
-  }
-  const zapisaneTozsamosc = wczytajTozsamosc();
-  if (zapisaneTozsamosc) {
-    stan.tozsamosc = zapisaneTozsamosc;
-  }
-}
-
-const subskrybenci = [];
-
-export function pobierz() {
+export function getStan() {
   return stan;
 }
 
-export function ustaw(czesc) {
-  Object.assign(stan, czesc);
-  subskrybenci.forEach(fn => fn(stan));
+export function setStan(nowy) {
+  stan = { ...stan, ...nowy };
+  powiadom();
+}
+
+export function aktualizuj(cb) {
+  cb(stan);
+  zapiszLokalnie();
+  powiadom();
+  syncFirebase();
 }
 
 export function subskrybuj(fn) {
   subskrybenci.push(fn);
   return () => {
-    const i = subskrybenci.indexOf(fn);
-    if (i >= 0) subskrybenci.splice(i, 1);
+    subskrybenci = subskrybenci.filter(f => f !== fn);
   };
 }
 
-export function zapiszTozsamosc(id) {
-  try { localStorage.setItem("grafik_tozsamosc", id); } catch (e) { /* localStorage niedostępny */ }
-  return id;
+function powiadom() {
+  subskrybenci.forEach(fn => fn(stan));
 }
 
-export function wczytajTozsamosc() {
-  try { return localStorage.getItem("grafik_tozsamosc"); } catch (e) { return null; }
+// ---------- localStorage ----------
+
+const LS_PREFIX = "grafik_";
+
+function lsKlucz(k) {
+  return LS_PREFIX + k;
+}
+
+export function zapiszLokalnie() {
+  try {
+    localStorage.setItem(lsKlucz("stan"), JSON.stringify(stan));
+  } catch (e) {
+    console.error("[LS] Błąd zapisu:", e);
+  }
+}
+
+export function wczytajLokalnie() {
+  try {
+    const raw = localStorage.getItem(lsKlucz("stan"));
+    if (raw) {
+      const s = JSON.parse(raw);
+      stan = { ...stan, ...s };
+      return true;
+    }
+  } catch (e) {
+    console.error("[LS] Błąd odczytu:", e);
+  }
+  return false;
+}
+
+// ---------- klucz grafik (40 znaków) ----------
+
+export function getKlucz() {
+  return stan.klucz;
+}
+
+export function ustawKlucz(klucz) {
+  stan.klucz = klucz;
+  zapiszLokalnie();
+}
+
+export function wygenerujIZapiszKlucz() {
+  const k = generujKlucz();
+  stan.klucz = k;
+  zapiszLokalnie();
+  return k;
+}
+
+// ---------- miesiąc ----------
+
+export function getMiesiac() {
+  return stan.miesiac;
+}
+
+export function ustawMiesiac(m) {
+  stan.miesiac = m;
+  zapiszLokalnie();
+}
+
+// ---------- dane miesiąca (manual + object2) ----------
+
+export function getDaneMiesiaca(miesiac) {
+  return {
+    manual: (stan.manual && stan.manual[miesiac]) || {},
+    object2: (stan.object2 && stan.object2[miesiac]) || {}
+  };
+}
+
+export function ustawKomorke(miesiac, pracownikId, dzien, kod, typ = "manual") {
+  if (!stan.manual) stan.manual = {};
+  if (!stan.manual[miesiac]) stan.manual[miesiac] = {};
+  if (!stan.manual[miesiac][pracownikId]) stan.manual[miesiac][pracownikId] = {};
+
+  if (typ === "object2") {
+    if (!stan.object2) stan.object2 = {};
+    if (!stan.object2[miesiac]) stan.object2[miesiac] = {};
+    if (!stan.object2[miesiac][pracownikId]) stan.object2[miesiac][pracownikId] = {};
+    if (kod === null || kod === "") {
+      delete stan.object2[miesiac][pracownikId][dzien];
+      if (Object.keys(stan.object2[miesiac][pracownikId]).length === 0)
+        delete stan.object2[miesiac][pracownikId];
+    } else {
+      stan.object2[miesiac][pracownikId][dzien] = kod;
+    }
+  } else {
+    if (kod === null || kod === "") {
+      delete stan.manual[miesiac][pracownikId][dzien];
+      if (Object.keys(stan.manual[miesiac][pracownikId]).length === 0)
+        delete stan.manual[miesiac][pracownikId];
+    } else {
+      stan.manual[miesiac][pracownikId][dzien] = kod;
+    }
+  }
+}
+
+// ---------- archive ----------
+
+export function getArchive() {
+  return stan.archive || [];
+}
+
+export function doArchiwum(wpis) {
+  if (!stan.archive) stan.archive = [];
+  stan.archive.unshift({
+    id: Date.now().toString() + Math.random().toString(36).slice(2),
+    data: new Date().toISOString(),
+    ...wpis
+  });
+  // max 50 pozycji
+  if (stan.archive.length > 50) stan.archive.length = 50;
+}
+
+export function ustawWariantObowiazujacy(wariant) {
+  stan.ustawionyWariant = wariant;
+}
+
+// ---------- Firebase sync ----------
+
+export async function initFirebase() {
+  if (firebaseInitDone) return;
+  firebaseInitDone = true;
+  try {
+    await initDb();
+    if (dbReady() && stan.klucz) {
+      const zdalne = await pobierzGrafik(stan.klucz);
+      if (zdalne) {
+        // scal: zdalne nadpisuje localStorage jeśli jest nowsze
+        const zLast = zdalne.lastSync || 0;
+        const lLast = stan.lastSync || 0;
+        if (zLast > lLast) {
+          stan = { ...stan, ...zdalne };
+        }
+      }
+    }
+  } catch (e) {
+    console.error("[SYNC] Błąd inicjalizacji sync:", e);
+  }
+  zapiszLokalnie();
+}
+
+export async function syncFirebase() {
+  if (!dbReady() || !stan.klucz) return;
+  stan.lastSync = Date.now();
+  try {
+    await zapiszGrafik(stan.klucz, stan);
+    zapiszLokalnie();
+  } catch (e) {
+    console.error("[SYNC] Błąd synchronizacji:", e);
+  }
 }

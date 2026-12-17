@@ -1,263 +1,102 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GRAFIK ZMIAN</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23050203'/%3E%3Cpath d='M20 20 L80 20 L80 80 L20 80 Z' fill='none' stroke='%23d8132f' stroke-width='4'/%3E%3Ctext x='50' y='55' font-family='Orbitron' font-size='40' fill='%23f4f6fb' text-anchor='middle' font-weight='900'>G%3C/text%3E%3C/svg%3E" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GRAFIK – układanie grafików zmianowych</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <canvas id="tlo"></canvas>
-
-  <div id="app">
-    <!-- ===== PASEK INFORMACYJNY (góra) ===== -->
-    <div id="pasek-info">
-      <div class="pasek-info-lewa">GRAFIK</div>
-      <div class="pasek-info-srodkowe" id="pasek-info-srodkowe">
-        <span class="status-tag" id="status-tag">● DEMO</span>
-        <span id="pasek-info-srodkowe-text">— · — · —</span>
+  <div class="app">
+    <!-- Górny wąski pasek -->
+    <header class="topbar">
+      <div class="topbar-lewa"></div>
+      <div class="topbar-srode">
+        <span id="txt-miesiac" class="miesiac-etykieta">Styczeń 2026</span>
+        <span id="txt-status-miesiac" class="status-miesiac">AKTUALNY</span>
       </div>
-      <div class="pasek-info-prawa" id="pasek-info-data">—</div>
-      <div class="kropki" aria-hidden="true"><span></span><span></span><span></span></div>
-    </div>
-    <!-- Pasek błędów diagnostyki (czerwony, ukryty domyślnie) -->
-    <div id="pasek-bledu" hidden style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.5rem 1rem;background:var(--c-czerwien);color:var(--c-srebro);border:1px solid var(--c-neon);box-shadow:var(--cien-neon-mocny);font-family:'Orbitron',system-ui;font-weight:900;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;z-index:200;position:relative;">
-      <span id="tresc-bledu"></span>
-      <button id="ukryj-blad" class="btn btn-ghost" style="font-size:0.7rem;padding:0.2rem 0.6rem;">UKRYJ</button>
-    </div>
-
-    <!-- Sekcja diagnostyki błędów (ukryta domyślnie) -->
-    <div id="sekcja-diagnostyka" hidden style="padding:0.4rem 1rem;border-bottom:1px solid var(--c-srebro6);background:var(--c-panele);font-family:'Orbitron',system-ui;font-weight:900;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--c-srebro5);display:flex;align-items:center;gap:0.5rem;">
-      <div style="color:var(--c-neon);">DIAGNOSTYKA</div>
-    </div>
-
-
-    <!-- ===== BANER ===== -->
-    <header id="baner">
-      <div class="baner-czesc czerwony" style="display:flex;flex-direction:column;gap:0.25rem;">
-        <div class="szewkon-duzy" aria-hidden="true">»</div>
-        <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.18em; font-size:0.75rem; color:var(--c-srebro4);">SYSTEM GRAFIKÓW ZMIANOWYCH</div>
-        <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.2em; font-size:2rem; color:var(--c-srebro); text-shadow: 0 0 10px var(--c-czerwien), 0 0 20px var(--c-czerwien);">GRAFIK ZMIAN</div>
-      </div>
-      <div class="baner-czesc srebrny">
-        <div style="display:flex; align-items:center; gap:0.75rem;">
-          <button id="btn-miesiac-lewo" class="btn btn-ghost" style="font-size:1.5rem;">◀</button>
-          <button id="btn-nazwa-miesiaca" class="btn btn-glowny" style="flex:1; font-size:1rem;">STYCZEŃ 2027</button>
-          <button id="btn-miesiac-prawo" class="btn btn-ghost" style="font-size:1.5rem;">▶</button>
-        </div>
-        <div style="display:flex; gap:0.5rem; align-items:center;">
-          <button id="btn-tozsamosc" class="btn btn-ghost" style="display:flex; align-items:center; gap:0.35rem;">
-            <div id="avatar-tozsamosc" style="width:28px;height:28px;background:var(--c-srebro);color:var(--c-tlo);border:1px solid var(--c-czerwien);display:flex;align-items:center;justify-content:center;font-family:'Orbitron',system-ui;font-weight:900;font-size:0.9rem;clip-path:polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px);">⛭</div>
-            <span id="nazwa-tozsamosc" style="font-family:'Orbitron',system-ui;font-weight:900;text-transform:uppercase;letter-spacing:0.1em;font-size:0.85rem;color:var(--c-srebro);">—</span>
-          </button>
-        </div>
+      <div class="topbar-prawa">
+        <span id="txt-data" class="data">—</span>
       </div>
     </header>
-    <!-- ===== GŁÓWNE OKNO ===== -->
-    <section id="okno-glowne" class="okno">
-      <div class="okno-zawartosc" style="padding:0.75rem 1rem; display:flex; flex-direction:column; gap:0.75rem;">
 
-        <!-- RAMKA STEROWANIE -->
-        <div class="okno ramka-sterowanie">
-          <div class="okno-tytul">
-            <div class="baner-czesc czerwony">STEROWANIE</div>
-            <div class="baner-czesc srebrny">PANEL STEROWANIA</div>
-          </div>
-          <div class="okno-zawartosc" style="padding:0.75rem;">
-            <!-- Pasek narzędzi -->
-            <div class="pasek-narzedzi" style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem; align-items:center;">
-          <button id="btn-zapisz-wlasne" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">ZAPISZ MOJE DNI</button>
-          <button id="btn-przelicz" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">PRZELICZ GRAFIK</button>
-          <button id="btn-drukuj" class="btn btn-glowny" style="font-size:0.85rem; padding:0.5rem 1rem;">DRUKUJ / PDF</button>
-        </div>
-
-        <!-- Ustawienia miesiąca -->
-        <div id="ustawienia-miesiaca" style="margin-top:0.5rem;padding:0.5rem;border:1px solid var(--c-srebro6);clip-path:polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px);">
-          <div style="font-family:Orbitron,system-ui;font-weight:900;text-transform:uppercase;letter-spacing:0.1em;font-size:0.75rem;color:var(--c-srebro);margin-bottom:0.4rem;">USTAWIENIA MIESIĄCA</div>
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
-            <label style="font-size:0.7rem;color:var(--c-srebro5);white-space:nowrap;">WYMIAR H:</label>
-            <input id="ust-wymiarH" type="number" min="0" value="168" style="width:60px;padding:0.25rem;background:var(--c-tlo2);border:1px solid var(--c-srebro6);color:var(--c-srebro);font-family:'Orbitron',system-ui;font-weight:900;">
-            <label style="font-size:0.7rem;color:var(--c-srebro5);white-space:nowrap;margin-left:0.5rem;">WYMIAR ŁĄCZONY H:</label>
-            <input id="ust-wymiarLaczonyH" type="number" min="0" value="210" style="width:60px;padding:0.25rem;background:var(--c-tlo2);border:1px solid var(--c-srebro6);color:var(--c-srebro);font-family:'Orbitron',system-ui;font-weight:900;">
-            <button id="ust-swieta-pl" class="btn btn-ghost" style="font-size:0.7rem;padding:0.25rem 0.5rem;margin-left:0.5rem;">ŚWIĘTA PL</button>
-          </div>
-          <div id="ustawienia-swieta-chipy" style="margin-top:0.4rem;display:flex;flex-wrap:wrap;gap:0.3rem;"></div>
-        </div>
-
-        <!-- Zakładki wariantów (tylko gdy trwa propozycja) -->
-        <div id="zakladki-warianty" style="display:flex; gap:0.5rem; margin-bottom:0.75rem;" hidden>
-          <button class="btn btn-ghost zakladka-wariant" data-wariant="1na1">1/1</button>
-          <button class="btn btn-ghost zakladka-wariant" data-wariant="2na2">2/2</button>
-          <button class="btn btn-ghost zakladka-wariant" data-wariant="hybryda">HYBRYDA</button>
-          <button id="btn-pokaz-roznice" class="btn btn-glowny" style="font-size:0.8rem;">POKAŻ RÓŻNICE</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- RAMKA WARIANTY -->
-        <div class="okno ramka-wariany">
-          <div class="okno-tytul">
-            <div class="baner-czesc czerwony">WARIANTY</div>
-            <div class="baner-czesc srebrny">AKCEPTACJA PROPOZYCJI</div>
-          </div>
-          <div class="okno-zawartosc" style="padding:0.75rem;">
-            <!-- Pasek akceptacji 5/5 (gdy trwa propozycja) -->
-            <div id="pasek-akceptacji" style="margin-top:0.5rem;" hidden></div>
-          </div>
-        </div>
-
-        <!-- RAMKA KALENDARZ -->
-        <div class="okno ramka-kalendarz">
-          <div class="okno-tytul">
-            <div class="baner-czesc czerwony">KALENDARZ</div>
-            <div class="baner-czesc srebrny">GRAFIK ZMIAN · 7 KOLUMN PN–ND</div>
-          </div>
-          <div class="okno-zawartosc" style="padding:0.75rem;">
-            <!-- BANER ZMIENIONE (wejscieZmienione > propozycja.kiedy) -->
-            <div id="baner-zmienione" hidden style="margin-bottom:0.5rem;padding:0.5rem;background:var(--c-czerwien);color:var(--c-srebro);border:1px solid var(--c-neon);box-shadow:var(--cien-neon-mocny);font-family:'Orbitron',system-ui;font-weight:900;font-size:0.8rem;text-transform:uppercase;letter-spacing:0.1em;display:flex;align-items:center;gap:0.5rem;">
-              <div style="color:var(--c-neon);">⚠</div>
-              <div id="baner-zmienione-tekst"></div>
-            </div>
-            <!-- KALENDARZ GŁÓWNY (SPEC pkt 3) -->
-            <section id="kalendarz-container" class="okno" style="display:none;">
-            <div class="kalendarz-pasek" style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.5rem 0.75rem; border-bottom:1px solid var(--c-srebro6);">
-                <div style="display:flex; align-items:center; gap:0.5rem;">
-                    <button id="btn-miesiac-prev" class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:1.2rem;">‹</button>
-                    <div id="kalendarz-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; color:var(--c-srebro); font-size:1rem;"></div>
-                    <button id="btn-miesiac-next" class="btn btn-ghost" style="padding:0.25rem 0.5rem; font-size:1.2rem;">›</button>
-                </div>
-                <div style="font-family:'Orbitron',system-ui; font-weight:700; font-size:0.7rem; color:var(--c-srebro5); text-transform:uppercase; letter-spacing:0.1em;">PN WT ŚR CZW PT SOB ND</div>
-            </div>
-            <div id="kalendarz-grid" class="kalendarz-grid"></div>
-        </section>
-          </div>
-        </div>
-
-        <!-- RAMKA GŁÓWNY WIDOK -->
-        <div id="glowny-widok" class="okno"></div>
-        <!-- RAMKA GODZINY -->
-        <div class="okno ramka-godziny">
-          <div class="okno-tytul">
-            <div class="baner-czesc czerwony">GODZINY</div>
-            <div class="baner-czesc srebrny">TABELA SUM ZMIAN</div>
-          </div>
-          <div class="okno-zawartosc" style="padding:0.75rem;">
-            <!-- Zwijany blok GODZINY -->
-            <div class="blok-godziny" style="margin-top:1rem;" hidden>
-
-        <!-- dialogi okno-dzien / paleta-kodow przeniesione za sekcję zamiana -->
-          <div class="blok-godziny-naglowek" style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; background:var(--c-tlo2); border:1px solid var(--c-czerwien); clip-path:polygon(4px 0%,100% 0%,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0% 4px); cursor:pointer;">
-            <div style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.1em; font-size:0.85rem; color:var(--c-srebro);">GODZINY</div>
-            <span id="blok-godziny-strzalka" style="font-family:'Orbitron',system-ui; font-weight:900; color:var(--c-srebro5);">▼</span>
-          </div>
-          <div id="blok-godziny-zawartosc" style="padding:0.75rem; border:1px solid var(--c-srebro6); border-top:none;" hidden>
-            <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
-              <thead>
-                <tr>
-                  <th style="text-align:left; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">OSOBA</th>
-                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">OBJEKT 1 h</th>
-                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">OBJEKT 2 h</th>
-                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">RAZEM h</th>
-                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">CEL h</th>
-                  <th style="text-align:right; padding:0.4rem; border-bottom:1px solid var(--c-srebro6); color:var(--c-srebro5); font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase;">NADOGODZINY h</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-godziny"></tbody>
-            </table>
-          </div>
-        </div>
+    <!-- Baner wyboru miesiąca i osoby -->
+    <div class="baner">
+      <div class="baner-lewa">
+        <label>Miesiąc:</label>
+        <select id="sel-miesiac"></select>
+        <label style="margin-left:16px">Osoba:</label>
+        <select id="sel-osoba"></select>
+      </div>
+      <div class="baner-prawa">
+        <nav class="nav-glowne">
+          <button class="nav-btn active" data-sekcja="grafiki">GRAFIKI</button>
+          <button class="nav-btn" data-sekcja="archiwum">ARCHIWUM</button>
+        </nav>
       </div>
     </div>
-    </section>
 
-    <!-- ===== ELEMENTY TYLKO DO DRUKU (ukryte na ekranie) ===== -->
-    <div id="wydruk-naglowek" class="tylko-wydruk">
-      <div id="wydruk-tytul">GRAFIK · · </div>
-      <div id="wydruk-data"></div>
+    <!-- Łącz mój link -->
+    <div class="link-banner">
+      <span class="link-etykieta">Twój klucz grafik:</span>
+      <span id="txt-klucz" class="klucz-wartosc">—</span>
+      <button id="btn-kopiuj-link">KOPIUJ MÓJ LINK</button>
+      <span id="txt-baza" class="baza-status">Baza: lokalnie</span>
     </div>
-    <div id="wydruk-legenda" class="tylko-wydruk">
-      <div class="wydruk-legenda-tytul">LEGENDA KODÓW</div>
-      <div class="wydruk-legenda-wiersz">
-        <span class="kod-wydruk D">D</span> Dzień 6–18
-        <span class="kod-wydruk N">N</span> Noc 18–6
-        <span class="kod-wydruk Z8H">Z8H</span> Obiekt 2 8 h
-      </div>
-      <div class="wydruk-legenda-wiersz">
-        <span class="kod-wydruk X">X</span> Wolne
-        <span class="kod-wydruk U">U</span> Urlop 8 h
-        <span class="kod-wydruk CH">CH</span> Chorobowe 0 h
-      </div>
+
+    <!-- Zakładki wariantów -->
+    <div class="zakladki">
+      <button class="zakladka-btn active" data-wariant="1/1">1/1</button>
+      <button class="zakladka-btn" data-wariant="2/2">2/2</button>
+      <button class="zakladka-btn" data-wariant="hybryda">HYBRYDA</button>
     </div>
-    <!-- ===== NAWIGACJA ===== -->
-    <nav id="nawigacja" style="display:flex; gap:0.5rem; justify-content:center; margin:0.75rem 0;">
-      <button id="btn-grafiki" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">GRAFIKI</button>
-      <button id="btn-gielda" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">GIEŁDA</button>
-      <button id="btn-archiwum" class="btn btn-glowny" style="flex:1; font-size:1rem; padding:0.75rem;">ARCHIWUM</button>
-    </nav>
 
-    <!-- ===== SEKCJA POTRZEBNA ZAMIANA ===== -->
-    <section id="sekcja-zamiana" class="okno" style="margin:0 1rem 1rem 1rem;" hidden>
-      <div class="baner-zamiana">
-        <div class="baner-naglowek">
-          <div class="baner-tytul">POTRZEBNA ZAMIANA</div>
-          <div class="baner-podpis" id="baner-zamiana-podpis">Wybierz miesiąc</div>
-        </div>
-      </div>
-      <div class="przyciski-gieldy">
-        <button id="btn-gielda-aktualny" class="btn-gielda aktywny">POTRZEBNA ZMIANA — AKTUALNY MIESIĄC</button>
-        <button id="btn-gielda-przyszly" class="btn-gielda">POTRZEBNA ZMIANA — PRZYSZŁY MIESIĄC</button>
-      </div>
-      <div class="listaprosb" id="listaprosb-gielda"></div>
-    </section>
+    <!-- Kalendarz -->
+    <div class="kalendarz-wrapper">
+      <div class="kalendarz" id="kalendarz"></div>
+    </div>
 
-    <!-- OKNO DNIA (SPEC pkt 3) -->
-    <dialog id="okno-dzien" class="okno okno-dzien">
-        <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
-            <div id="okno-dzien-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1.1rem; color:var(--c-neon);"></div>
-        </div>
-        <div class="okno-zawartosc" style="padding:0.9rem;">
-            <div id="okno-dzien-osoby" style="display:flex; flex-direction:column; gap:0.45rem;"></div>
-            <div id="okno-dzien-prosby" style="margin-top:0.75rem; padding-top:0.5rem; border-top:1px solid var(--c-srebro6);"></div>
-            <div style="margin-top:0.6rem; text-align:right;">
-                <button id="btn-zamknij-okno-dzien" class="btn btn-ghost" style="font-size:0.8rem;">ZAMKNIJ</button>
-            </div>
-        </div>
-    </dialog>
+    <!-- Tabela godzin -->
+    <div class="godziny-wrapper">
+      <h3>GODZINY</h3>
+      <table class="tabela-godziny" id="tabela-godziny">
+        <thead>
+          <tr>
+            <th>Osoba</th>
+            <th>Obiekt 1 (h)</th>
+            <th>Obiekt 2 (h)</th>
+            <th>Urlop (h)</th>
+            <th>CH (dni)</th>
+            <th>RAZEM</th>
+            <th>CEL</th>
+            <th>NADGODZ.</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-godziny"></tbody>
+      </table>
+    </div>
 
-    <!-- PALETA KODÓW (SPEC pkt 3) -->
-    <dialog id="paleta-kodow" class="okno paleta-kodow">
-        <div class="okno-tytul" style="padding:0.6rem 0.9rem;">
-            <div id="paleta-kodow-tytul" style="font-family:'Orbitron',system-ui; font-weight:900; text-transform:uppercase; letter-spacing:0.15em; font-size:1rem; color:var(--c-srebro);">Wybierz kod</div>
-        </div>
-        <div class="okno-zawartosc" style="padding:0.9rem;">
-            <div id="paleta-kodow-grid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:0.5rem;"></div>
-            <div style="margin-top:0.6rem; text-align:right;">
-                <button id="btn-zamknij-palete" class="btn btn-ghost" style="font-size:0.8rem;">ANULUJ</button>
-            </div>
-        </div>
-    </dialog>
+    <!-- Ostrzeżenia -->
+    <div class="ostrzezenia-wrapper">
+      <h3>OSTRZEŻENIA I POZIOMY</h3>
+      <div id="lista-ostrzezen" class="lista-ostrzezen">—</div>
+    </div>
 
-    <!-- ===== DIALOG GIEŁDY — PEŁNOEKRANOWY ===== -->
-    <dialog id="dlg-zamiana"></dialog>
+    <!-- Przycisk ustaw jako obowiązujący -->
+    <div class="akcja-wrapper">
+      <button id="btn-ustaw-obowiazujacy">USTAW JAKO OBOWIĄZKUJĄCY</button>
+    </div>
 
-    <!-- ===== STOPKA ===== -->
-    <footer id="stopka" style="text-align:center; padding:0.5rem; font-size:11px; font-family:'Orbitron',system-ui; text-transform:uppercase; letter-spacing:0.1em; color:var(--c-srebro5); border-top:1px solid var(--c-srebro6);">
-      DEMO · ZAPIS LOKALNY · SOLVER SERWEROWY NIEAKTYWNY
-    </footer>
+    <!-- Drukuj -->
+    <div class="drukuj-wrapper">
+      <button id="btn-drukuj">DRUKUJ</button>
+    </div>
   </div>
 
-  <dialog id="dlg-podglad"></dialog>
-  <dialog id="dlg-potwierdz"></dialog>
-  <dialog id="dlg-tozsamosc"></dialog>
-  <div id="toasty"></div>
+  <!-- Status bazy na dole -->
+  <div class="status-baza" id="status-baza">Baza: —</div>
 
-  <script type="module">
-    import { inicjalizujAplikacja } from "./js/main.js";
-    inicjalizujAplikacja();
-  </script>
+  <script type="module" src="js/ui.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
