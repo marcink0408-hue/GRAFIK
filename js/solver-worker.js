@@ -12,9 +12,12 @@ import {
 const PRACOWNICY_IDS = PRACOWNICY.map(p => p.id);
 const BEAM_WIDTH = 3000;
 const VARIANTY = ["1/1", "2/2", "hybryda"];
-const POZIOMY = ["P0", "P1", "P2", "P3", "P4"];
+const POZIOMY = ["P0", "P1", "P2", "P3"];
 
 const IDS_D_N = PRACOWNICY_IDS.filter(id => id !== "K2");
+const IDS_M = ["M1", "M2", "M3"];
+const IDS_CYR = ["K1"];
+const IDS_K2 = ["K2"];
 
 function dniMiesiaca(rok, miesiac) {
   const n = dniWMiesiacu(rok, miesiac);
@@ -24,13 +27,17 @@ function dniMiesiaca(rok, miesiac) {
 }
 
 function nowyStanOsoby() {
-  return { obj1H: 0, hist: [], nCount: 0, whCount: 0, consecWork: 0, lastKod: null };
+  return {
+    obj1H: 0, hist: [], nCount: 0, whCount: 0, consecWork: 0,
+    lastKod: null, lastNDzien: -99, dCount: 0, nCountTotal: 0, whCountTotal: 0
+  };
 }
 
 function cloneStanOsoby(s) {
   return {
-    obj1H: s.obj1H, hist: s.hist.slice(), nCount: s.nCount,
-    whCount: s.whCount, consecWork: s.consecWork, lastKod: s.lastKod
+    obj1H: s.obj1H, hist: s.hist.slice(), nCount: s.nCount, whCount: s.whCount,
+    consecWork: s.consecWork, lastKod: s.lastKod, lastNDzien: s.lastNDzien,
+    dCount: s.dCount, nCountTotal: s.nCountTotal, whCountTotal: s.whCountTotal
   };
 }
 
@@ -57,8 +64,10 @@ function stanPoczatkowy(prevData, dni) {
         ss.obj1H += 12;
         ss.hist.push(kod);
         if (ss.hist.length > 4) ss.hist.shift();
-        if (kod === "N") ss.nCount += 1;
+        if (kod === "N") { ss.nCount += 1; ss.lastNDzien = w.dzienRelatywny || -1; ss.nCountTotal += 1; }
+        ss.dCount += kod === "D" ? 1 : 0;
         if (w.jestWeekend || w.jestSwieto) ss.whCount += 1;
+        ss.whCountTotal += (w.jestWeekend || w.jestSwieto) ? 1 : 0;
         ss.consecWork += 1;
         ss.lastKod = kod;
       } else if (kod === "X" || kod === "U" || kod === "CH") {
@@ -67,13 +76,20 @@ function stanPoczatkowy(prevData, dni) {
         ss.hist.push(kod);
         if (ss.hist.length > 4) ss.hist.shift();
       } else if (kod === "Z12" || kod === "Z9") {
+        ss.consecWork += 1;
+        ss.lastKod = kod;
         ss.hist.push(kod);
         if (ss.hist.length > 4) ss.hist.shift();
-        ss.lastKod = kod;
       }
     });
   }
   return s;
+}
+
+function kodWpisanyDla(pobId, dzienIdx, manual, object2) {
+  const mE = (manual && manual[pobId] && manual[pobId][dzienIdx]) || null;
+  const o2 = (object2 && object2[pobId] && object2[pobId][dzienIdx]) || null;
+  return o2 || mE || null;
 }
 
 function kodDozwolony(pobId, kod, dzienIdx, dni, manual, object2, stan) {
@@ -83,10 +99,8 @@ function kodDozwolony(pobId, kod, dzienIdx, dni, manual, object2, stan) {
   const dt = date.getDay();
   const swieto = jestSwieto(date);
 
-  const mE = (manual && manual[pobId] && manual[pobId][dzienIdx]) || null;
-  const o2 = (object2 && object2[pobId] && object2[pobId][dzienIdx]) || null;
-  const kodWpisany = o2 || mE;
-  if (kodWpisany) return kod === kodWpisany;
+  const wpisany = kodWpisanyDla(pobId, dzienIdx, manual, object2);
+  if (wpisany) return kod === wpisany;
 
   const dozwolone = dozwoloneKodyDlaOsoby(pobId, dt, swieto);
   if (!dozwolone.includes(kod)) return false;
@@ -94,15 +108,29 @@ function kodDozwolony(pobId, kod, dzienIdx, dni, manual, object2, stan) {
   if (kod === "D" && !mozeD(pobId, dt, swieto)) return false;
 
   const s = stan[pobId];
-  const prevKod = s.lastKod;
 
-  if (prevKod === "N") {
+  // Odpoczynek po N: KOW nie ma D w d+1 ani d+2; KOZ/GRĘ nie mają D w d+1.
+  if (kod === "D") {
     if (pobId === "M1") {
-      const hist = s.hist;
-      const ostatnieN = hist.lastIndexOf("N");
-      if (ostatnieN >= hist.length - 2 && kod === "D") return false;
-    } else if ((pobId === "M2" || pobId === "M3") && kod === "D") {
-      return false;
+      if (s.lastNDzien >= dzienIdx - 2 && s.lastNDzien < dzienIdx) return false;
+    } else if (pobId === "M2" || pobId === "M3") {
+      if (s.lastNDzien === dzienIdx - 1) return false;
+    }
+  }
+
+  // Nie dawaj N przed przypiętym D w oknie zakazu (obie strony).
+  if (kod === "N") {
+    const checkDni = [dzienIdx + 1, dzienIdx + 2];
+    if (pobId === "M1") {
+      for (const dd of checkDni) {
+        if (dd < dni.length) {
+          const wD = kodWpisanyDla(pobId, dd, manual, object2);
+          if (wD === "D") return false;
+        }
+      }
+    } else if (pobId === "M2" || pobId === "M3") {
+      const wD = kodWpisanyDla(pobId, dzienIdx + 1, manual, object2);
+      if (wD === "D") return false;
     }
   }
 
@@ -115,9 +143,7 @@ function generujKandydatow(dzienIdx, dni, manual, object2, stan) {
   const manualN = [];
 
   PRACOWNICY_IDS.forEach(id => {
-    const mE = (manual && manual[id] && manual[id][dzienIdx]) || null;
-    const o2 = (object2 && object2[id] && object2[id][dzienIdx]) || null;
-    const kod = o2 || mE;
+    const kod = kodWpisanyDla(id, dzienIdx, manual, object2);
     if (kod) {
       zajęci[id] = kod;
       if (kod === "D") manualD.push(id);
@@ -168,9 +194,7 @@ function applyKandydat(stan, kand, dzienIdx, dni, manual, object2, warnings) {
   ustawOsobe(stan, nId, "N", dzienIdx, dni, warnings);
   PRACOWNICY_IDS.forEach(id => {
     if (id === dId || id === nId) return;
-    const mE = (manual && manual[id] && manual[id][dzienIdx]) || null;
-    const o2 = (object2 && object2[id] && object2[id][dzienIdx]) || null;
-    const kod = o2 || mE || "X";
+    const kod = kodWpisanyDla(id, dzienIdx, manual, object2) || "X";
     ustawOsobe(stan, id, kod, dzienIdx, dni, warnings);
   });
 }
@@ -184,8 +208,10 @@ function ustawOsobe(stan, id, kod, dzienIdx, dni, warnings) {
     s.obj1H += 12;
     s.hist.push(kod);
     if (s.hist.length > 4) s.hist.shift();
-    if (kod === "N") s.nCount += 1;
+    if (kod === "N") { s.nCount += 1; s.lastNDzien = dzienIdx; s.nCountTotal += 1; }
+    s.dCount += kod === "D" ? 1 : 0;
     if (weekend || swieto) s.whCount += 1;
+    s.whCountTotal += (weekend || swieto) ? 1 : 0;
     s.consecWork += 1;
     s.lastKod = kod;
   } else if (kod === "X" || kod === "U" || kod === "CH") {
@@ -194,9 +220,10 @@ function ustawOsobe(stan, id, kod, dzienIdx, dni, warnings) {
     s.hist.push(kod);
     if (s.hist.length > 4) s.hist.shift();
   } else if (kod === "Z12" || kod === "Z9") {
+    s.consecWork += 1;
+    s.lastKod = kod;
     s.hist.push(kod);
     if (s.hist.length > 4) s.hist.shift();
-    s.lastKod = kod;
   }
 }
 
@@ -204,42 +231,75 @@ function poziomDozwala(poziom, consecWork, kod, id) {
   if (kod !== "D" && kod !== "N") return true;
   if (poziom === "P0") return consecWork < 2;
   if (poziom === "P1") {
-    if (id === "M1" || id === "M2" || id === "M3") return consecWork < 3;
+    if (IDS_M.includes(id)) return consecWork < 3;
     return consecWork < 2;
   }
   if (poziom === "P2") {
-    if (id === "M1" || id === "M2" || id === "M3") return consecWork < 3;
+    if (IDS_M.includes(id)) return consecWork < 3;
     return consecWork < 2;
   }
   if (poziom === "P3") return consecWork < 4;
   return true;
 }
 
-function ocenaStanu(stan, dni, dzienIdx, variant, poziom) {
+function celZmianOsoby(pobId, manual, object2, nDni) {
+  const p = PRACOWNICY.find(x => x.id === pobId);
+  if (!p) return 0;
+  let u = 0, ch = 0;
+  for (let d = 0; d < nDni; d++) {
+    const kod = kodWpisanyDla(pobId, d, manual, object2);
+    if (kod === "U") u++;
+    if (kod === "CH") ch++;
+  }
+  return Math.ceil((ETAT_OBJEKT1_H - 8 * (u + ch)) / 12);
+}
+
+function ocenaStanu(stan, dni, dzienIdx, variant, poziom, manual, object2, nDni) {
   let score = 0;
   PRACOWNICY_IDS.forEach(id => {
     const s = stan[id];
     const date = dni[dzienIdx];
-    const swieto = jestSwieto(date);
+    const dostepneDniDotychczas = dzienIdx + 1;
+    const dostepneDniMiesiaca = nDni;
 
-    if (id !== "K2") {
-      const cel1 = Math.max(0, ETAT_OBJEKT1_H - 8 * s.hist.filter(h => h === "U" || h === "CH").length);
-      const roznica = Math.abs(s.obj1H - cel1);
-      score -= roznica * 10;
-    } else {
-      const roznica = Math.abs(s.obj1H - ETAT_DZW_LACZNY_H);
-      score -= roznica * 10;
+    if (id === "K2") {
+      score -= 100000;
+      return;
     }
+
+    const celZmian = celZmianOsoby(id, manual, object2, nDni);
+    const celAktualny = celZmian * (dostepneDniDotychczas / dostepneDniMiesiaca);
+
+    const odchZmian = s.obj1H / 12 - celAktualny;
+    score -= odchZmian * odchZmian * 100;
+
+    const celD = Math.floor(celZmian / 2);
+    const celAktualnyD = celD * (dostepneDniDotychczas / dostepneDniMiesiaca);
+    const odchD = s.dCount - celAktualnyD;
+    score -= odchD * odchD * 50;
+
+    const celN = Math.ceil(celZmian / 2);
+    const celAktualnyN = celN * (dostepneDniDotychczas / dostepneDniMiesiaca);
+    const odchN = (s.nCountTotal || s.nCount) - celAktualnyN;
+    score -= odchN * odchN * 50;
+
+    const dostWeekend = dni.slice(0, dzienIdx + 1).filter(d => jestWeekend(d) || jestSwieto(d)).length;
+    const calWeekend = dni.filter(d => jestWeekend(d) || jestSwieto(d)).length;
+    const celWh = Math.floor(celZmian * (calWeekend / nDni));
+    const celAktualnyWh = celWh * (dostWeekend / Math.max(1, calWeekend));
+    const odchWh = s.whCountTotal - celAktualnyWh;
+    score -= odchWh * odchWh * 30;
 
     if (variant === "1/1") {
       if (s.consecWork >= 2) score -= 15;
     } else if (variant === "2/2") {
       if (s.consecWork >= 3) score -= 25;
       if (s.consecWork === 1) score -= 10;
+    } else if (variant === "hybryda") {
+      if (s.consecWork >= 2) score -= 15;
     }
 
-    score -= s.nCount * 0.5;
-    score -= s.whCount * 1;
+    score -= s.whCountTotal * 0.5;
   });
   return score;
 }
@@ -269,7 +329,7 @@ function solveVariant(dni, manual, object2, prevData, variant) {
 
           applyKandydat(nowyStan, kand, dzienIdx, dni, manual, object2, warnings);
 
-          const score = node.score + ocenaStanu(nowyStan, dni, dzienIdx, variant, poziom);
+          const score = node.score + ocenaStanu(nowyStan, dni, dzienIdx, variant, poziom, manual, object2, nDni);
           nowePrzyp[dzienIdx] = kand;
           newBeam.push({ stan: nowyStan, assignments: nowePrzyp, score, poziom, warnings });
         }
@@ -290,6 +350,128 @@ function solveVariant(dni, manual, object2, prevData, variant) {
   return najlepszyWynik;
 }
 
+// ---------- Walidacja całego miesiąca ----------
+function walidujMiesiac(dni, manual, object2, wynik) {
+  const naruszenia = [];
+  const nDni = dni.length;
+  const przyp = wynik && wynik.assignments ? wynik.assignments : [];
+
+  function kodW(d, id) {
+    const w = kodWpisanyDla(id, d, manual, object2);
+    if (w) return w;
+    const a = przyp[d];
+    if (a) {
+      if (a.D === id) return "D";
+      if (a.N === id) return "N";
+    }
+    return "X";
+  }
+
+  for (let d = 0; d < nDni; d++) {
+    let ileD = 0, ileN = 0;
+    PRACOWNICY_IDS.forEach(id => {
+      const k = kodW(d, id);
+      if (k === "D") ileD++;
+      if (k === "N") ileN++;
+    });
+    if (ileD !== 1) naruszenia.push(`Dzień ${dni[d].getDate()}: nieprawidłowa liczba D (${ileD})`);
+    if (ileN !== 1) naruszenia.push(`Dzień ${dni[d].getDate()}: nieprawidłowa liczba N (${ileN})`);
+  }
+
+  PRACOWNICY_IDS.forEach(id => {
+    const p = PRACOWNICY.find(x => x.id === id);
+    for (let d = 0; d < nDni; d++) {
+      if (kodW(d, id) !== "N") continue;
+      const zakazDni = id === "M1" ? [d + 1, d + 2] : [d + 1];
+      for (const dd of zakazDni) {
+        if (dd < nDni && kodW(dd, id) === "D") {
+          naruszenia.push(`${id} (${p.nazwa}): D w dniu ${dni[dd].getDate()}` + (id === "M1" ? ` (po N z dnia ${dni[d].getDate()}, okno d+1/d+2)` : ` (po N z dnia ${dni[d].getDate()})`));
+        }
+      }
+    }
+  });
+
+  PRACOWNICY_IDS.forEach(id => {
+    const p = PRACOWNICY.find(x => x.id === id);
+    let ciag = 0;
+    for (let d = 0; d < nDni; d++) {
+      const k = kodW(d, id);
+      if (k === "D" || k === "N" || k === "Z12" || k === "Z9") {
+        ciag++;
+        const limit = id === "K1" ? 2 : (id === "K2" ? 4 : 3);
+        if (ciag > limit) {
+          naruszenia.push(`${id} (${p.nazwa}): ${ciag} dni pracy pod rz\u0119dem (limit ${limit}) wok\u00f3\u0142 dnia ${dni[d].getDate()}`);
+        }
+      } else {
+        ciag = 0;
+      }
+    }
+  });
+
+  return naruszenia;
+}
+
+// ---------- Poprawianie lokalne ----------
+function poprawLokalnie(dni, manual, object2, wynik) {
+  if (!wynik || !wynik.assignments) return wynik;
+  const nDni = dni.length;
+  const przyp = { ...wynik.assignments };
+  let zmieniono = true;
+  const maxIter = 20;
+  let iter = 0;
+
+  function kodW2(d, id) {
+    const w = kodWpisanyDla(id, d, manual, object2);
+    if (w) return w;
+    const a = przyp[d];
+    if (a) {
+      if (a.D === id) return "D";
+      if (a.N === id) return "N";
+    }
+    return "X";
+  }
+
+  function naruszeniaTwardych(d, id) {
+    let n = 0;
+    if (kodW2(d, id) === "D") {
+      const checkDni = id === "M1" ? [d - 1, d - 2] : [d - 1];
+      for (const dd of checkDni) {
+        if (dd >= 0 && kodW2(dd, id) === "N") n++;
+      }
+    }
+    if (kodW2(d, id) === "D" || kodW2(d, id) === "N") {
+      let ciag = 0;
+      for (let dd = d; dd >= 0; dd--) {
+        const k = kodW2(dd, id);
+        if (k === "D" || k === "N" || k === "Z12" || k === "Z9") ciag++; else break;
+      }
+      const limit = id === "K1" ? 2 : (id === "K2" ? 4 : 3);
+      if (ciag > limit) n++;
+    }
+    return n;
+  }
+
+  while (zmieniono && iter < maxIter) {
+    zmieniono = false;
+    iter++;
+    for (let d = 0; d < nDni; d++) {
+      const a = przyp[d];
+      if (!a || a.fixed) continue;
+      const dId = a.D, nId = a.N;
+      if (dId === nId) continue;
+      const stary = naruszeniaTwardych(d, dId) + naruszeniaTwardych(d, nId);
+      const nowy = naruszeniaTwardych(d, nId) + naruszeniaTwardych(d, dId);
+      if (nowy <= stary && nowy === 0) {
+        przyp[d] = { D: nId, N: dId, fixed: false };
+        zmieniono = true;
+      }
+    }
+  }
+
+  wynik.assignments = przyp;
+  return wynik;
+}
+
 function wynikDlaVarianta(dni, wynik, variant, manual, object2) {
   if (!wynik) return null;
   const nDni = dni.length;
@@ -300,18 +482,15 @@ function wynikDlaVarianta(dni, wynik, variant, manual, object2) {
   }
 
   const godziny = {};
-  PRACOWNICY_IDS.forEach(id => { godziny[id] = { ob1: 0, ob2: 0, N: 0, weekend: 0 }; });
+  PRACOWNICY_IDS.forEach(id => { godziny[id] = { ob1: 0, ob2: 0, N: 0, weekend: 0, dCount: 0, nCount: 0, whCount: 0 }; });
 
   for (let d = 0; d < nDni; d++) {
     const date = dni[d];
     const weekend = jestWeekend(date);
     PRACOWNICY_IDS.forEach(id => {
-      const mE = (manual && manual[id] && manual[id][d]) || null;
-      const o2 = (object2 && object2[id] && object2[id][d]) || null;
-      const kodWpisany = o2 || mE;
-      let kod = null;
-      if (kodWpisany) kod = kodWpisany;
-      else {
+      const wpisany = kodWpisanyDla(id, d, manual, object2);
+      let kod = wpisany;
+      if (!kod) {
         const a = wynik.assignments[d];
         if (a && a.D === id) kod = "D";
         else if (a && a.N === id) kod = "N";
@@ -320,12 +499,21 @@ function wynikDlaVarianta(dni, wynik, variant, manual, object2) {
         godziny[id].ob1 += 12;
         if (kod === "N") godziny[id].N += 1;
         if (weekend) godziny[id].weekend += 1;
+        godziny[id].dCount += kod === "D" ? 1 : 0;
+        godziny[id].nCount += kod === "N" ? 1 : 0;
+        godziny[id].whCount += (weekend || jestSwieto(date)) ? 1 : 0;
       } else if (kod === "Z12") godziny[id].ob2 += 12;
       else if (kod === "Z9") godziny[id].ob2 += 9;
     });
   }
 
+  const naruszenia = walidujMiesiac(dni, manual, object2, wynik);
   const ostrzezenia = [...(wynik.warnings || [])];
+  if (naruszenia.length) {
+    ostrzezenia.push(...naruszenia);
+  } else {
+    ostrzezenia.push("Brak naruszeń reguł twarde.");
+  }
   ostrzezenia.push(`Poziom użyty: ${wynik.poziomUzyty || "P?"}`);
 
   return {
@@ -335,7 +523,8 @@ function wynikDlaVarianta(dni, wynik, variant, manual, object2) {
     poziom: wynik.poziomUzyty || "P?",
     variant,
     score: wynik.score,
-    segmenty: []
+    segmenty: [],
+    assignments: wynik.assignments
   };
 }
 
@@ -349,7 +538,8 @@ self.onmessage = async (e) => {
     const dni = dniMiesiaca(rok, mc - 1);
 
     const wynik = solveVariant(dni, manual, object2, prevData, variant);
-    const wynikVar = wynikDlaVarianta(dni, wynik, variant, manual, object2);
+    const wynikPoprawiony = wynik ? poprawLokalnie(dni, manual, object2, wynik) : null;
+    const wynikVar = wynikDlaVarianta(dni, wynikPoprawiony, variant, manual, object2);
 
     self.postMessage({ typ: "WYNIK", wyniki: { [variant]: wynikVar } });
   } catch (err) {

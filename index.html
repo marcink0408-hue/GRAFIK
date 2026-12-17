@@ -20,13 +20,11 @@
       </div>
     </header>
 
-    <!-- Baner wyboru miesiąca i osoby -->
+    <!-- Baner wyboru miesiąca -->
     <div class="baner">
       <div class="baner-lewa">
         <label>Miesiąc:</label>
         <select id="sel-miesiac"></select>
-        <label style="margin-left:16px">Osoba:</label>
-        <select id="sel-osoba"></select>
       </div>
       <div class="baner-prawa">
         <nav class="nav-glowne">
@@ -36,19 +34,18 @@
       </div>
     </div>
 
-    <!-- Łącz mój link -->
-    <div class="link-banner">
-      <span class="link-etykieta">Twój klucz grafik:</span>
-      <span id="txt-klucz" class="klucz-wartosc">—</span>
-      <button id="btn-kopiuj-link">KOPIUJ MÓJ LINK</button>
-      <span id="txt-baza" class="baza-status">Baza: lokalnie</span>
-    </div>
-
     <!-- Zakładki wariantów -->
     <div class="zakladki">
       <button class="zakladka-btn active" data-wariant="1/1">1/1</button>
       <button class="zakladka-btn" data-wariant="2/2">2/2</button>
       <button class="zakladka-btn" data-wariant="hybryda">HYBRYDA</button>
+    </div>
+
+    <!-- Przyciski archiwum nad kalendarzem -->
+    <div class="akcja-wrapper" id="akcja-gorna">
+      <button id="btn-zapisz-archiwum">ZAPISZ DO ARCHIWUM</button>
+      <button id="btn-ustaw-obowiazujacy">USTAW JAKO OBOWIĄZUJĄCY</button>
+      <button id="btn-drukuj">DRUKUJ</button>
     </div>
 
     <!-- Kalendarz -->

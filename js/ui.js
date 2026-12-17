@@ -6,7 +6,7 @@ import { PRACOWNICY, KODY, jestSwieto, nazwaSwieta, jestSobota, jestNiedziela,
   dniWMiesiacu, formatDateYMD, getKod, dozwoloneKodyDlaOsoby } from "./config.js";
 import { firebaseConfigIsReady } from "./firebase-config.js";
 import {
-  getMiesiac, getDaneMiesiaca, getKlucz, getArchive
+  getMiesiac, getDaneMiesiaca, getKlucz, getArchive, doArchiwum, ustawWariantObowiazujacy
 } from "./store.js";
 
 const el = {
@@ -14,13 +14,9 @@ const el = {
   tbody: document.getElementById("tbody-godziny"),
   listaOstrzezen: document.getElementById("lista-ostrzezen"),
   selMiesiac: document.getElementById("sel-miesiac"),
-  selOsoba: document.getElementById("sel-osoba"),
   txtMiesiac: document.getElementById("txt-miesiac"),
   txtStatus: document.getElementById("txt-status-miesiac"),
   txtData: document.getElementById("txt-data"),
-  txtKlucz: document.getElementById("txt-klucz"),
-  btnKopiuj: document.getElementById("btn-kopiuj-link"),
-  txtBaza: document.getElementById("txt-baza"),
   btnUstaw: document.getElementById("btn-ustaw-obowiazujacy"),
   btnDrukuj: document.getElementById("btn-drukuj"),
   statusBaza: document.getElementById("status-baza")
@@ -56,29 +52,12 @@ export function init() {
     window.app.ustawMiesiac(aktualnyMiesiac);
   });
 
-  const selOs = el.selOsoba;
-  PRACOWNICY.forEach(p => {
-    const o = document.createElement("option");
-    o.value = p.id;
-    o.textContent = `${p.nazwa} (${p.skrot})`;
-    selOs.appendChild(o);
-  });
-
-  el.btnKopiuj.addEventListener("click", () => {
-    const klucz = getKlucz();
-    const url = location.origin + location.pathname + "#" + klucz;
-    navigator.clipboard.writeText(url).then(() => {
-      el.btnKopiuj.textContent = "SKOPIOWANO!";
-      setTimeout(() => { el.btnKopiuj.textContent = "KOPIUJ MÓJ LINK"; }, 1500);
-    });
-  });
-
   document.querySelectorAll(".zakladka-btn").forEach(btn => {
     btn.addEventListener("click", (e) => {
       document.querySelectorAll(".zakladka-btn").forEach(b => b.classList.remove("active"));
       e.target.classList.add("active");
       aktualnyWariant = e.target.dataset.wariant;
-      renderGodzinyIalerty(ostatnieWyniki);
+      render();
     });
   });
 
@@ -103,6 +82,23 @@ export function init() {
         render();
       }
     });
+  });
+
+  document.getElementById("btn-zapisz-archiwum").addEventListener("click", () => {
+    if (!ostatnieWyniki || !ostatnieWyniki[aktualnyWariant]) {
+      window.app.pokazStatus("Brak wyniku dla wybranego wariantu", "warn");
+      return;
+    }
+    const mc = getMiesiac();
+    const dane = getDaneMiesiaca(mc);
+    doArchiwum({
+      miesiac: mc,
+      wariant: aktualnyWariant,
+      klucz: getKlucz ? getKlucz() : null,
+      dane: { manual: dane.manual, object2: dane.object2 },
+      wyniki: ostatnieWyniki[aktualnyWariant]
+    });
+    window.app.pokazStatus("Zapisano do archiwum (" + aktualnyWariant + ")", "ok");
   });
 
   el.btnUstaw.addEventListener("click", () => {
@@ -137,17 +133,12 @@ export function render(wyniki) {
   renderKalendarz(mc, dane.manual, dane.object2, wynik);
   renderGodzinyIalerty(w);
 
-  const klucz = getKlucz();
-  el.txtKlucz.textContent = klucz;
   try {
     const gotowe = typeof firebaseConfigIsReady !== "undefined" && firebaseConfigIsReady();
     const tekstBaza = "Baza: " + (gotowe ? "Firebase" : "lokalnie");
-    el.txtBaza.textContent = tekstBaza;
     if (el.statusBaza) el.statusBaza.textContent = tekstBaza;
   } catch (e) {
-    const tekstBaza = "Baza: lokalnie";
-    el.txtBaza.textContent = tekstBaza;
-    if (el.statusBaza) el.statusBaza.textContent = tekstBaza;
+    if (el.statusBaza) el.statusBaza.textContent = "Baza: lokalnie";
   }
 }
 
@@ -478,14 +469,204 @@ function renderArchiwum() {
   archive.forEach(w => {
     const div = document.createElement("div");
     div.className = "archiwum-item";
-    div.style.padding = "8px 12px";
+    div.style.padding = "10px 14px";
     div.style.borderBottom = "1px solid var(--szarość)";
     div.style.fontSize = "13px";
     div.style.color = "var(--srebro-jasne)";
-    div.innerHTML = `<strong>${w.wariant}</strong> – ${w.miesiac} (${new Date(w.data).toLocaleString("pl-PL")})<br>
+    div.style.display = "flex";
+    div.style.flexDirection = "column";
+    div.style.gap = "6px";
+
+    const info = document.createElement("div");
+    info.innerHTML = `<strong style="color:var(--czerwień-neon)">${w.wariant}</strong> – ${w.miesiac} (${new Date(w.data).toLocaleString("pl-PL")})<br>
       <small style="color:var(--szarość-jasna)">Poziom: ${w.wyniki && w.wyniki.poziom ? w.wyniki.poziom : "?"} | Klucz: ${(w.klucz || "").substring(0, 8)}...</small>`;
+    div.appendChild(info);
+
+    const btns = document.createElement("div");
+    btns.style.display = "flex";
+    btns.style.gap = "8px";
+    btns.style.flexWrap = "wrap";
+
+    const btnOtworz = document.createElement("button");
+    btnOtworz.textContent = "OTWÓRZ";
+    btnOtworz.className = "btn-akcja";
+    btnOtworz.style.padding = "6px 14px";
+    btnOtworz.style.fontSize = "12px";
+    btnOtworz.addEventListener("click", () => otworzArchiwum(w));
+
+    const btnPobierz = document.createElement("button");
+    btnPobierz.textContent = "POBIERZ KOPIĘ";
+    btnPobierz.className = "btn-chrom";
+    btnPobierz.style.padding = "6px 14px";
+    btnPobierz.style.fontSize = "12px";
+    btnPobierz.addEventListener("click", () => pobierzKopie(w));
+
+    btns.appendChild(btnOtworz);
+    btns.appendChild(btnPobierz);
+    div.appendChild(btns);
+
     lista.appendChild(div);
   });
+
+  const btnWczytaj = document.createElement("button");
+  btnWczytaj.textContent = "WCZYTAJ KOPIĘ (JSON)";
+  btnWczytaj.className = "btn-akcja";
+  btnWczytaj.style.marginTop = "10px";
+  btnWczytaj.addEventListener("click", wczytajKopie);
+  lista.appendChild(btnWczytaj);
+}
+
+function otworzArchiwum(w) {
+  const modal = document.createElement("div");
+  modal.className = "modal";
+  modal.innerHTML = `<div class="modal-karta" style="min-width:700px; max-width:95vw;">
+    <h3>ARCHIWUM – ${w.wariant.toUpperCase()} – ${w.miesiac}</h3>
+    <div style="font-size:12px; color:var(--szarość-jasne); margin-bottom:12px;">
+      Zapisano: ${new Date(w.data).toLocaleString("pl-PL")} | Poziom: ${w.wyniki && w.wyniki.poziom ? w.wyniki.poziom : "?"}
+    </div>
+    <div id="archiwum-podglad-kalendarz" style="overflow-x:auto; max-height:400px; overflow-y:auto; border:1px solid var(--srebro); margin-bottom:12px;"></div>
+    <table class="tabela-godziny" style="width:100%; margin-bottom:12px;">
+      <thead><tr><th>Osoba</th><th>Obiekt 1 (h)</th><th>Obiekt 2 (h)</th><th>RAZEM</th><th>CEL</th><th>NADGODZ.</th></tr></thead>
+      <tbody id="archiwum-podglad-godziny"></tbody>
+    </table>
+    <div class="modal-przyciski">
+      <button id="arch-drukuj" class="btn-drukuj">DRUKUJ</button>
+      <button id="arch-zamknij" class="btn-chrom">POWRÓT</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+
+  const wyn = w.wyniki;
+  const mc = w.miesiac;
+  const [rok, mcNum] = mc.split("-").map(Number);
+  const nDni = dniWMiesiacu(rok, mcNum - 1);
+  const dni = [];
+  for (let d = 1; d <= nDni; d++) dni.push(new Date(rok, mcNum - 1, d));
+
+  const przyp = wyn && wyn.przypisania ? wyn.przypisania : [];
+  const kalEl = document.getElementById("archiwum-podglad-kalendarz");
+  const tabela = document.createElement("table");
+  tabela.className = "kalendarz";
+  tabela.style.fontSize = "11px";
+  const thead = document.createElement("thead");
+  const trH = document.createElement("tr");
+  const thPusty = document.createElement("th");
+  thPusty.textContent = "Osoba \\ Dzień";
+  thPusty.className = "osoba-nazwa";
+  trH.appendChild(thPusty);
+  dni.forEach((date, idx) => {
+    const th = document.createElement("th");
+    th.className = "dzien-naglowek";
+    th.textContent = date.getDate() + "\n" + ["Nd","Pn","Wt","Śr","Czw","Pt","Sb"][date.getDay()];
+    trH.appendChild(th);
+  });
+  thead.appendChild(trH);
+  tabela.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+  PRACOWNICY.forEach(p => {
+    const tr = document.createElement("tr");
+    const tdNazwa = document.createElement("td");
+    tdNazwa.className = "osoba-nazwa";
+    tdNazwa.textContent = p.nazwa + " (" + p.skrot + ")";
+    tr.appendChild(tdNazwa);
+    dni.forEach((date, idx) => {
+      const td = document.createElement("td");
+      td.className = "cell";
+      let kod = "";
+      const a = przyp[idx];
+      if (a) {
+        if (a.D === p.id) kod = "D";
+        else if (a.N === p.id) kod = "N";
+      }
+      const wpisany = (w.dane && w.dane.manual && w.dane.manual[p.id] && w.dane.manual[p.id][idx]) ||
+                      (w.dane && w.dane.object2 && w.dane.object2[p.id] && w.dane.object2[p.id][idx]);
+      if (wpisany) kod = wpisany;
+      const kodObj = kod ? getKod(kod) : null;
+      if (kodObj) {
+        td.classList.add(kodObj.klasa);
+        const span = document.createElement("span");
+        span.className = "kod";
+        span.textContent = kod;
+        td.appendChild(span);
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  tabela.appendChild(tbody);
+  kalEl.innerHTML = "";
+  kalEl.appendChild(tabela);
+
+  const tbodyG = document.getElementById("archiwum-podglad-godziny");
+  tbodyG.innerHTML = "";
+  PRACOWNICY.forEach(p => {
+    const g = wyn && wyn.godziny ? wyn.godziny[p.id] : null;
+    const ob1H = g ? g.ob1 : 0;
+    const ob2H = g ? g.ob2 : 0;
+    const razem = ob1H + ob2H;
+    const tr = document.createElement("tr");
+    const tdOs = document.createElement("td");
+    tdOs.className = "osoba";
+    tdOs.textContent = p.nazwa + " (" + p.skrot + ")";
+    tr.appendChild(tdOs);
+    [ob1H, ob2H, razem, Math.max(0, 168 - ob1H), Math.max(0, ob1H - 168)].forEach(v => {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    tbodyG.appendChild(tr);
+  });
+
+  modal.querySelector("#arch-drukuj").addEventListener("click", () => { window.print(); });
+  modal.querySelector("#arch-zamknij").addEventListener("click", () => { document.body.removeChild(modal); });
+}
+
+function pobierzKopie(w) {
+  const blob = new Blob([JSON.stringify(w, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "grafik_" + w.miesiac + "_" + w.wariant + "_" + new Date(w.data).toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  window.app.pokazStatus("Pobrano kopię JSON", "ok");
+}
+
+function wczytajKopie() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".json";
+  input.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const dane = JSON.parse(ev.target.result);
+        if (dane.wyniki && dane.wyniki.przypisania) {
+          ostatnieWyniki = {};
+          ostatnieWyniki[dane.wariant || "1/1"] = dane.wyniki;
+          aktualnyWariant = dane.wariant || "1/1";
+          document.querySelectorAll(".zakladka-btn").forEach(b => b.classList.remove("active"));
+          const btn = document.querySelector("[data-wariant=\"" + aktualnyWariant + "\"]");
+          if (btn) btn.classList.add("active");
+          render();
+          window.app.pokazStatus("Wczytano kopię z pliku JSON", "ok");
+        } else {
+          window.app.pokazStatus("Nieprawidłowy plik kopii", "error");
+        }
+      } catch (err) {
+        window.app.pokazStatus("Błąd wczytywania: " + err.message, "error");
+      }
+    };
+    reader.readAsText(file);
+  });
+  document.body.appendChild(input);
+  input.click();
+  document.body.removeChild(input);
 }
 
 window.ui = { init, render, pokazStatus, renderGodzinyIalerty };

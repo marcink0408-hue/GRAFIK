@@ -332,8 +332,8 @@ body::before {
 .kod-x { color: var(--szarość-jasna); background: var(--szarość); }
 .kod-u { color: var(--czerń); background: var(--srebro-jasne); }
 .kod-ch { color: var(--biel); background: var(--szarość-ciemna); }
-.kod-z12 { color: var(--czerń); background: #ffab91; }
-.kod-z9 { color: var(--czerń); background: #ffcc80; }
+.kod-z12 { color: var(--czerń); background: var(--srebro); }
+.kod-z9 { color: var(--czerń); background: var(--szarość); }
 
 .kalendarz th.sobota, .kalendarz td.dzien-naglowek.sobota { color: #ffb3b3; }
 .kalendarz th.niedziela, .kalendarz td.dzien-naglowek.niedziela,

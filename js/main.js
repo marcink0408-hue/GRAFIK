@@ -12,7 +12,15 @@ import {
 } from "./store.js";
 import { initDb, dbReady } from "./db.js";
 import { PRACOWNICY, KODY, jestSwieto, nazwaSwieta, jestSobota, jestNiedziela,
-  dniWMiesiacu, pierwszyDzienMiesiaca, formatDateYMD } from "./config.js";
+  dniWMiesiacu, pierwszyDzienMiesiaca, formatDateYMD, jestWeekend } from "./config.js";
+
+const PRACOWNICY_IDS = PRACOWNICY.map(p => p.id);
+
+function kodWpisanyDlaDlaDnia(mc, pracownikId, dzien, manual, object2) {
+  const mE = (manual && manual[pracownikId] && manual[pracownikId][dzien]) || null;
+  const o2 = (object2 && object2[pracownikId] && object2[pracownikId][dzien]) || null;
+  return o2 || mE || null;
+}
 
 const VARIANTY = ["1/1", "2/2", "hybryda"];
 const workers = {};
@@ -100,11 +108,39 @@ window.app = {
     syncFirebase();
   },
 
+  getPrevData(mc) {
+    const [rok, mcNum] = mc.split("-").map(Number);
+    const prevMcNum = mcNum - 1;
+    let prevRok = rok;
+    if (prevMcNum < 1) { prevMcNum = 12; prevRok = rok - 1; }
+    const prevMc = `${prevRok}-${String(prevMcNum).padStart(2, "0")}`;
+    const nPrev = dniWMiesiacu(prevRok, prevMcNum - 1);
+    const ostatnieDni = [];
+    const manualPrev = (getStan().manual && getStan().manual[prevMc]) || {};
+    const object2Prev = (getStan().object2 && getStan().object2[prevMc]) || {};
+    for (let d = Math.max(1, nPrev - 3); d <= nPrev; d++) {
+      const date = new Date(prevRok, prevMcNum - 1, d);
+      PRACOWNICY_IDS.forEach(id => {
+        const kod = kodWpisanyDlaDlaDnia(prevMc, id, d - 1, manualPrev, object2Prev);
+        if (kod) {
+          ostatnieDni.push({
+            osobaId: id,
+            kod: kod,
+            dzienRelatywny: - (nPrev - d + 1),
+            jestWeekend: jestWeekend(date),
+            jestSwieto: jestSwieto(date)
+          });
+        }
+      });
+    }
+    return { ostatnieDni };
+  },
+
   ustawMiesiac(mc) {
     ustawMiesiac(mc);
     window.ui.render();
     const dane = getDaneMiesiaca(mc);
-    this.uruchomSolver(mc, dane.manual, dane.object2, { ostatnieDni: [] });
+    this.uruchomSolver(mc, dane.manual, dane.object2, this.getPrevData(mc));
   },
 
   pokazStatus(tekst, typ) {
@@ -129,7 +165,7 @@ window.app = {
     debounceTimer = setTimeout(() => {
       const mc = getMiesiac();
       const dane = getDaneMiesiaca(mc);
-      this.uruchomSolver(mc, dane.manual, dane.object2, { ostatnieDni: [] });
+      this.uruchomSolver(mc, dane.manual, dane.object2, this.getPrevData(mc));
     }, 500);
   },
 
