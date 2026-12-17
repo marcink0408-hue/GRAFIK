@@ -160,7 +160,7 @@ export async function renderujGielda(kontener, miesiacTyp) {
   const autorId = s.tozsamosc;
   const miesiac = miesiacTyp === "aktualny" ? _miesiacAktualny() : _miesiacPrzyszly();
   const [r, m] = miesiac.split("-").map(Number);
-  const nazwaMies = nazwaMiesiaca(r, m).toUpperCase() + " " + r;
+  const nazwaMies = nazwaMiesiaca(r, m).toUpperCase();
 
   const baner = document.createElement("div");
   baner.className = "baner-zamiana";
@@ -586,7 +586,7 @@ export async function otworzDialogZamiana(miesiacTyp) {
   }
 
   const dniWMiesiacu = liczbaDni(r, m);
-  const nazwaMies = nazwaMiesiaca(r, m).toUpperCase() + " " + r;
+  const nazwaMies = nazwaMiesiaca(r, m).toUpperCase();
 
   let html =
     "<div class='dlg-zamiana-okno'>" +

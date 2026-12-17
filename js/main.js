@@ -1,4 +1,4 @@
-// GŁÓWNY MODUŁ APLIKACJI GRAFIK ZMIAN
+﻿// GĹĂ“WNY MODUĹ APLIKACJI GRAFIK ZMIAN
 import { uruchomTlo } from "./tlo.js";
 import { PRACOWNICY } from "./config.js";
 import { pobierz, ustaw, zapiszTozsamosc, wczytajTozsamosc } from "./store.js";
@@ -6,7 +6,7 @@ import { toast, potwierdz, wybierzTozsamosc, zrobPrzyciskLadowanie } from "./mod
 import * as dbMod from "./db.js";
 import * as demoMod from "./demo.js";
 import { nazwaMiesiaca, przesunMiesiac, swieta_pl, liczbaDni } from "./util.js";
-import { renderWidok } from "./views.js";
+import { renderWidok as renderujWidok } from "./views.js";
 import { kodyZGrafiku, sumyGodzin } from "./walidacja.js";
 import { nazwaWariantu, WARIANTY, WYMIAR_H, WYMIAR_LACZONY_H } from "./config.js";
 import { inicjujKalendarz, renderuj as renderujKalendarz } from "./calendar.js";
@@ -45,7 +45,8 @@ const el = {
   btnGielda: document.getElementById("btn-gielda"),
   stopka: document.getElementById("stopka"),
   dlgPodglad: document.getElementById("dlg-podglad"),
-  dlgTozsamosc: document.getElementById("dlg-tozsamosc")
+  dlgTozsamosc: document.getElementById("dlg-tozsamosc"),
+  glownyWidok: document.getElementById("glowny-widok")
 };let aktywnyUnsubMiesiac = null;
 let biezacyMiesiac = "";
 let blokGodzinyOtwarty = false;
@@ -64,11 +65,11 @@ function aktualizujDate() {
 function renderujBanerMiesiaca() {
   const s = pobierz();
   const [r, m] = s.miesiac.split("-").map(Number);
-  el.btnNazwaMiesiaca.textContent = nazwaMiesiaca(r, m).toUpperCase() + " " + r;
+  el.btnNazwaMiesiaca.textContent = nazwaMiesiaca(r, m).toUpperCase();
 }
 function renderujPasekInfo() {
   const s = pobierz();
-  const osoba = PRACOWNICY.find(p => p.id === s.tozsamosc) || { nazwa: "—" };
+  const osoba = PRACOWNICY.find(p => p.id === s.tozsamosc) || { nazwa: "â€”" };
   const [r, m] = s.miesiac.split("-").map(Number);
   const miesiacNazwa = nazwaMiesiaca(r, m).toUpperCase();
   let status = "ZBIERANIE";
@@ -79,9 +80,9 @@ function renderujPasekInfo() {
     else if (s.dane.etap === "propozycja") status = "PROPOZYCJA";
     else if (s.dane.etap === "zbieranie") status = "ZBIERANIE";
   }
-  el.pasekInfoSrodkoweText.textContent = osoba.nazwa.toUpperCase() + " · " + miesiacNazwa + " " + r + " · " + status;
+  el.pasekInfoSrodkoweText.textContent = osoba.nazwa.toUpperCase() + " Â· " + miesiacNazwa + " Â· " + status;
   const st = document.getElementById("status-tag");
-  if (st) st.textContent = "● " + (s.tryb === "demo" ? "DEMO" : status);
+  if (st) st.textContent = "â—Ź " + (s.tryb === "demo" ? "DEMO" : status);
 }
 function renderujEtap() {
   const s = pobierz();
@@ -171,7 +172,7 @@ function zmienMiesiac(nowyMiesiac) {
   widokArchiwumAktywny = false;
   renderujBanerMiesiaca();
   renderujEtap();
-  renderujWidok();
+  renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
   renderujTabelaGodzin();
   renderujKalendarz();
   const kalEl = document.getElementById("kalendarz-container");
@@ -181,7 +182,7 @@ function zmienMiesiac(nowyMiesiac) {
       if (dane) dane._miesiac = nowyMiesiac;
       ustaw({ dane });
       renderujEtap();
-      renderujWidok();
+      renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
       renderujTabelaGodzin();
     });
   } catch (err) {
@@ -318,7 +319,9 @@ function otworzListeOsob() {
       zapiszTozsamosc(p.id);
       renderujAvatar();
       renderujPasekInfo();
-      renderujWidok();
+      renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
+      renderujTabelaGodzin();
+      renderujKalendarz();
       dlg.remove();
     });
     lista.appendChild(btn);
@@ -364,7 +367,7 @@ function inicjalizujNawigacja() {
     if (el.blokGodziny) el.blokGodziny.hidden = false;
     renderujPasekInfo();
     renderujEtap();
-    renderujWidok();
+    renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
     renderujTabelaGodzin();
   });
   el.btnArchiwum.addEventListener("click", () => {
@@ -401,7 +404,7 @@ function inicjalizujPrzyciskiGlowne() {
     if (!potwierdzone) return;
     await zrobPrzyciskLadowanie(el.btnZapiszWlasne, async () => {
       await edycjaMod.zapiszWlasneDni(s.tozsamosc, s.miesiac, niezap, s.dane);
-      renderujWidok();
+      renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
       renderujTabelaGodzin();
     });
   });
@@ -417,7 +420,7 @@ function inicjalizujPrzyciskiGlowne() {
       await przeplywMod.przeliczGrafik();
       renderujEtap();
     });
-    el.stopka.textContent = "BAZA DANYCH: POLACZONO BRAK AKTYWNEGO LICZENIA";
+    _stopkaTryb();
     el.stopka.style.color = "var(--c-srebro5)";
   });
   if (el.ustWymiarH) el.ustWymiarH.addEventListener("change", () => zapiszUstawienieMiesiaca("wymiarH", Number(el.ustWymiarH.value)));
@@ -437,12 +440,12 @@ function inicjalizujPrzyciskiGlowne() {
     const nazwaW = wariantKlucz ? nazwaWariantu(wariantKlucz) : "";
     const tytulEl = document.getElementById("wydruk-tytul");
     const dataEl = document.getElementById("wydruk-data");
-    if (tytulEl) tytulEl.textContent = "GRAFIK " + nazwaMiesiaca(r, m).toUpperCase() + " " + r + " " + nazwaW + " " + (statusMap[etap] || "ZBIERANIE");
+    if (tytulEl) tytulEl.textContent = "GRAFIK " + nazwaMiesiaca(r, m).toUpperCase() + " " + nazwaW + " " + (statusMap[etap] || "ZBIERANIE");
     if (dataEl) {
       const teraz = new Date();
       dataEl.textContent = teraz.toLocaleDateString("pl-PL") + " " + teraz.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
     }
-    toast("info", "Wydrukujesz grafik — w oknie drukowania wybierz Zapisz jako PDF");
+    toast("info", "Wydrukujesz grafik â€” w oknie drukowania wybierz Zapisz jako PDF");
     window.print();
   });
   el.zakladkiWarianty.querySelectorAll(".zakladka-wariant").forEach(btn => {
@@ -451,7 +454,7 @@ function inicjalizujPrzyciskiGlowne() {
       const s = pobierz();
       if (s.dane && s.dane.propozycja && s.dane.propozycja.warianty) {
         ustaw({ dane: { ...s.dane, _wersja: wariant } });
-        renderujWidok();
+        renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
         renderujTabelaGodzin();
         przeplywMod.renderujPasekAkceptacji(el.pasekAkceptacji);
       }
@@ -489,9 +492,9 @@ function _stopkaTryb() {
   const stopka = document.getElementById("stopka");
   if (!stopka) return;
   if (s.tryb === "demo") {
-    stopka.textContent = "TRYB DEMO BRAK AKTYWNEGO LICZENIA";
+    stopka.textContent = "DEMO · ZAPIS LOKALNY · SOLVER SERWEROWY NIEAKTYWNY";
   } else {
-    stopka.textContent = "BAZA DANYCH: POLACZONO BRAK AKTYWNEGO LICZENIA";
+    stopka.textContent = "BAZA DANYCH: POŁĄCZONO";
   }
   stopka.style.color = "var(--c-srebro5)";
 }
@@ -557,7 +560,7 @@ export async function inicjalizujAplikacja() {
     const s = pobierz();
     biezacyMiesiac = s.miesiac;
     renderujEtap();
-    renderujWidok();
+    renderujWidok(el.glownyWidok, "siatka", pobierz().dane, null, { kody: {} });
     renderujTabelaGodzin();
     inicjalizujBaner();
     inicjalizujNawigacja();
@@ -573,4 +576,8 @@ export async function inicjalizujAplikacja() {
   });
 }
 document.addEventListener("DOMContentLoaded", inicjalizujAplikacja);
+
+
+
+
 

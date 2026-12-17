@@ -163,12 +163,6 @@ async function renderujWidokArchiwum(miesiac, kontener) {
   });
 }
 export function inicjalizujDrukowanie() {
-  const btn = document.getElementById("btn-drukuj");
-  if (!btn) return;
-  btn.addEventListener("click", () => {
-    window.print();
-  });
-
   const stylPrint = document.createElement("style");
   stylPrint.media = "print";
   stylPrint.textContent = `
