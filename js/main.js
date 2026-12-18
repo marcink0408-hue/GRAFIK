@@ -28,6 +28,12 @@ let debounceTimer = null;
 let ostatnieWyniki = {};
 
 const UI = null;
+let runId = 0;
+window.__nieaktualne = false;
+const LS_W = mc => "grafik_wyniki_" + mc;
+function zapiszWyniki(mc) { try { localStorage.setItem(LS_W(mc), JSON.stringify(ostatnieWyniki)); } catch (e) {} }
+function wczytajWyniki(mc) { try { return JSON.parse(localStorage.getItem(LS_W(mc)) || "{}") || {}; } catch (e) { return {}; } }
+function ustawNieaktualne(v) { window.__nieaktualne = v; }
 
 async function main() {
   await initFirebase();
@@ -54,9 +60,10 @@ async function main() {
   window.app.ustawMiesiac(mc);
 }
 
-function stworzWorker(variant) {
+function stworzWorker(variant, id) {
   const w = new Worker("./js/solver-worker.js", { type: "module" });
   w.onmessage = (e) => {
+    if (id !== runId) return;
     const { typ, wyniki, message } = e.data;
     if (typ === "WYNIK") {
       const kluczWariantu = Object.keys(wyniki)[0] || variant;
@@ -77,12 +84,17 @@ function stworzWorker(variant) {
 
 function uruchomSolver(miesiac, manual, object2, prevData) {
   if (debounceTimer) clearTimeout(debounceTimer);
+  runId++;
+  const id = runId;
+  ostatnieWyniki = {};
+  ustawNieaktualne(false);
+  window.__mcObliczany = miesiac;
 
   Object.values(workers).forEach(w => { try { w.terminate(); } catch (e) {} });
   Object.keys(workers).forEach(k => delete workers[k]);
 
   VARIANTY.forEach(variant => {
-    workers[variant] = stworzWorker(variant);
+    workers[variant] = stworzWorker(variant, id);
     workers[variant].postMessage({ typ: "ROZPOCZNIJ", dane: { miesiac, manual, object2, prevData, variant } });
   });
 
@@ -102,6 +114,7 @@ window.app = {
   onSolverWynik(wariant, wynik) {
     const wszystkie = VARIANTY.every(v => !!ostatnieWyniki[v]);
     if (wszystkie) {
+      zapiszWyniki(window.__mcObliczany);
       window.ui.render(ostatnieWyniki);
       this.pokazStatus("Gotowe", "ok");
     }
@@ -110,7 +123,7 @@ window.app = {
 
   getPrevData(mc) {
     const [rok, mcNum] = mc.split("-").map(Number);
-    const prevMcNum = mcNum - 1;
+    let prevMcNum = mcNum - 1;
     let prevRok = rok;
     if (prevMcNum < 1) { prevMcNum = 12; prevRok = rok - 1; }
     const prevMc = `${prevRok}-${String(prevMcNum).padStart(2, "0")}`;
@@ -133,14 +146,31 @@ window.app = {
         }
       });
     }
+    const gen = wczytajWyniki(prevMc);
+    const wGen = gen["1/1"] || gen["2/2"] || gen["hybryda"];
+    if (wGen && wGen.przypisania) {
+      for (let d = Math.max(1, nPrev - 3); d <= nPrev; d++) {
+        const a = wGen.przypisania[d - 1];
+        PRACOWNICY_IDS.forEach(id => {
+          if (!a || ostatnieDni.some(w => w.osobaId === id && w.dzienRelatywny === -(nPrev - d + 1))) return;
+          const kod = a.D === id ? "D" : a.N === id ? "N" : null;
+          if (kod) ostatnieDni.push({ osobaId: id, kod, dzienRelatywny: -(nPrev - d + 1) });
+        });
+      }
+    }
     return { ostatnieDni };
   },
 
   ustawMiesiac(mc) {
     ustawMiesiac(mc);
-    window.ui.render();
-    const dane = getDaneMiesiaca(mc);
-    this.uruchomSolver(mc, dane.manual, dane.object2, this.getPrevData(mc));
+    runId++;
+    Object.values(workers).forEach(w => { try { w.terminate(); } catch (e) {} });
+    Object.keys(workers).forEach(k => delete workers[k]);
+    ostatnieWyniki = wczytajWyniki(mc);
+    window.__mcObliczany = mc;
+    ustawNieaktualne(false);
+    window.ui.render(ostatnieWyniki);
+    this.pokazStatus(Object.keys(ostatnieWyniki).length ? "Wczytano ostatni wynik" : "Puste. Wpisz dni i kliknij PRZELICZ", "info");
   },
 
   pokazStatus(tekst, typ) {
@@ -156,17 +186,16 @@ window.app = {
     aktualizuj((stan) => {
       ustawKomorke(mc, pobId, dzien, kod, typ);
     });
-    this.pokazStatus("Zmiany zapisane (lokalnie)", "ok");
-    this.przelicz();
+    ustawNieaktualne(true);
+    window.ui.render(ostatnieWyniki);
+    this.pokazStatus("Zmiany zapisane (lokalnie). Kliknij PRZELICZ", "ok");
   },
 
   przelicz() {
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      const mc = getMiesiac();
-      const dane = getDaneMiesiaca(mc);
-      this.uruchomSolver(mc, dane.manual, dane.object2, this.getPrevData(mc));
-    }, 500);
+    const mc = getMiesiac();
+    const dane = getDaneMiesiaca(mc);
+    window.ui.render({});
+    this.uruchomSolver(mc, dane.manual, dane.object2, this.getPrevData(mc));
   },
 
   czyZablokowane(dzien, mc) {
@@ -181,6 +210,7 @@ window.app = {
 
   ustawWariantObowiazujacy(wariant) {
     const mc = getMiesiac();
+    if (window.__nieaktualne) { this.pokazStatus("Najpierw kliknij PRZELICZ", "warn"); return; }
     const wyniki = ostatnieWyniki;
     if (wyniki && wyniki[wariant]) {
       doArchiwum({

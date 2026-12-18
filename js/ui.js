@@ -110,6 +110,8 @@ export function init() {
   });
 
   el.btnDrukuj.addEventListener("click", () => { window.print(); });
+  const bPrzelicz = document.getElementById("btn-przelicz");
+  if (bPrzelicz) bPrzelicz.addEventListener("click", () => window.app.przelicz());
 
   const klucz = getKlucz();
   if (el.txtKlucz) el.txtKlucz.textContent = klucz;
@@ -132,6 +134,8 @@ export function render(wyniki) {
   const wynik = w && w[aktualnyWariant] ? w[aktualnyWariant] : null;
   renderKalendarz(mc, dane.manual, dane.object2, wynik);
   renderGodzinyIalerty(w);
+  const ban = document.getElementById("banner-nieaktualne");
+  if (ban) ban.style.display = window.__nieaktualne ? "" : "none";
 
   try {
     const gotowe = typeof firebaseConfigIsReady !== "undefined" && firebaseConfigIsReady();
@@ -204,8 +208,12 @@ function renderKalendarz(mc, manual, object2, wynik) {
           if (a.D === p.id) { kod = "D"; zrodlo = "gen"; }
           else if (a.N === p.id) { kod = "N"; zrodlo = "gen"; }
         }
+        const az = wynik && wynik.autoZ && wynik.autoZ[p.id] && wynik.autoZ[p.id][idx];
+        if (!kod && az) { kod = az; zrodlo = "auto"; td.classList.add("auto-z"); }
         if (!kod) kod = "";
+        if (kod && window.__nieaktualne) td.classList.add("stale");
       }
+      const kodGen = (zrodlo === "gen" || zrodlo === "auto") ? kod : null;
       const kodObj = kod ? getKod(kod) : null;
 
       td.dataset.pob = p.id;
@@ -229,7 +237,7 @@ function renderKalendarz(mc, manual, object2, wynik) {
 
       td.addEventListener("click", (e) => {
         e.stopPropagation();
-        otworzMenuKodu(p.id, idx, td, date);
+        otworzMenuKodu(p.id, idx, td, date, kodGen);
       });
 
       tr.appendChild(td);
@@ -247,11 +255,12 @@ function jestWeekend(date) {
   return d === 0 || d === 6;
 }
 
-function otworzMenuKodu(pobId, dzienIdx, komorkaEl, date) {
+function otworzMenuKodu(pobId, dzienIdx, komorkaEl, date, kodGen) {
   const mc = getMiesiac();
   const dane = getDaneMiesiaca(mc);
   const obecny = (dane.manual[pobId] && dane.manual[pobId][dzienIdx]) ||
-                 (dane.object2[pobId] && dane.object2[pobId][dzienIdx]) || "";
+                 (dane.object2[pobId] && dane.object2[pobId][dzienIdx]) || kodGen || "";
+  const maManual = !!((dane.manual[pobId] && dane.manual[pobId][dzienIdx]) || (dane.object2[pobId] && dane.object2[pobId][dzienIdx]));
 
   const dt = date.getDay();
   const swieto = nazwaSwieta(date) !== null;
@@ -273,7 +282,7 @@ function otworzMenuKodu(pobId, dzienIdx, komorkaEl, date) {
 
   kodyDoWyboru.forEach(k => {
     const b = document.createElement("button");
-    b.textContent = k ? (etykiety[k] || k) : "WYCZYŚĆ";
+    b.textContent = k ? (etykiety[k] || k) : ((!maManual && kodGen) ? "USUŃ" : "WYCZYŚĆ");
     b.style.padding = "4px 10px";
     b.style.fontSize = "12px";
     b.style.fontWeight = "700";
@@ -296,7 +305,8 @@ function otworzMenuKodu(pobId, dzienIdx, komorkaEl, date) {
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
       ev.preventDefault();
-      window.app.handleCellClick(pobId, dzienIdx, k, "manual");
+      const wysylany = (k === null && !maManual && kodGen) ? "X" : k;
+      window.app.handleCellClick(pobId, dzienIdx, wysylany, "manual");
       document.body.removeChild(menu);
     });
 

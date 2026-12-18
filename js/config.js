@@ -65,7 +65,7 @@ export function mozeN(pobId) {
 }
 
 export const SWIETA_STALE = [
-  "01-01", "06-01", "01-05", "03-05", "15-08", "01-11", "11-11", "25-12", "26-12"
+  "01-01", "01-06", "05-01", "05-03", "08-15", "11-01", "11-11", "12-25", "12-26"
 ];
 
 export function swietaStaleDlaRoku(rok) {

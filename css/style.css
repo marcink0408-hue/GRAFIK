@@ -553,3 +553,12 @@ body::before {
   .kalendarz td.cell { width: 34px; height: 30px; font-size: 10px; }
 }
 .btn-chrom:active { transform: translateY(1px); }
+/* --- akcje, przelicz, auto-Z --- */
+.akcja-wrapper button { background:#14141a; color:#c0c0c0; border:1px solid #c0c0c0; padding:6px 14px; margin-right:8px; font-weight:700; letter-spacing:.5px; cursor:pointer; clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px); }
+.akcja-wrapper button:hover { border-color:#ff0033; color:#fff; box-shadow:0 0 12px rgba(255,0,51,.7); }
+#btn-przelicz { background:#e50914; color:#fff; border-color:#ff0033; box-shadow:0 0 14px rgba(255,0,51,.8); }
+.banner-nieaktualne { margin:6px 0; padding:8px 12px; border:1px solid #ff0033; color:#ff4d4d; background:#1a0507; font-weight:700; text-align:center; }
+.kalendarz td.cell.auto-z { background:#e6c200 !important; color:#111 !important; }
+.kalendarz td.cell.auto-z .kod-ręczny { color:#333; }
+.kalendarz td.cell.stale { opacity:.35; }
+@media print { .banner-nieaktualne { display:none !important; } .kalendarz td.cell.auto-z { background:#fff3a0 !important; } }
