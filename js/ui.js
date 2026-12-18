@@ -359,7 +359,7 @@ export function renderGodzinyIalerty(wyniki) {
     const razem = ob1H + ob2H + urlopH;
 
     let cel, nadgodz, klasa;
-    if (p.id === "K2") {
+    if (p.id === "K2" || p.id === "M2") {
       cel = 210;
       const roznica = razem - 210;
       nadgodz = roznica > 0 ? roznica : 0;

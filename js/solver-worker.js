@@ -22,6 +22,16 @@ function przygotuj({ miesiac, manual = {}, object2 = {}, prevData }) {
   const daty = Array.from({ length: n }, (_, i) => new Date(rok, mc - 1, i + 1));
   const wolne = daty.map(d => jestWeekend(d) || !!jestSwieto(d));
   const stale = IDS.map(id => daty.map((_, d) => object2[id]?.[d] || manual[id]?.[d] || null));
+  IDS.forEach((_, p) => {
+    const blok = k => k === "U" || k === "CH";
+    for (let d = 0; d < n; d++) {
+      if (stale[p][d] || !wolne[d]) continue;
+      let l = d, r = d;
+      while (l >= 0 && wolne[l] && !stale[p][l]) l--;
+      while (r < n && wolne[r] && !stale[p][r]) r++;
+      if (l >= 0 && r < n && blok(stale[p][l]) && blok(stale[p][r])) stale[p][d] = "MOST";
+    }
+  });
   const hist = IDS.map(id => {
     const h = (prevData?.ostatnieDni || []).filter(w => w.osobaId === id).map(w => w.kod).slice(-H);
     return [...Array(H - h.length).fill(null), ...h];
@@ -37,12 +47,10 @@ function przygotuj({ miesiac, manual = {}, object2 = {}, prevData }) {
   }));
   const licz = (p, f) => stale[p].filter(f).length;
   const nieob = p => licz(p, k => k === "U" || k === "CH");
-  const cel = IDS.map((_, p) => p === 1 ? 0 : Math.ceil(Math.max(0, 168 - 8 * nieob(p)) / 12));
-  const h2 = stale[1].reduce((s, k) => s + (k === "Z12" ? 12 : k === "Z9" ? 9 : 0), 0);
-  const limit = Math.max(0, Math.floor((210 - h2 - 8 * nieob(1)) / 12));
-  const nadwyzka = 2 * n - ETAT.reduce((s, p) => s + cel[p], 0);
-  const mozliwe = sloty[0].filter(s => s.includes(1)).length;
-  const quota = Math.max(0, Math.min(nadwyzka, limit, 4, mozliwe));
+  const godz2 = p => stale[p].reduce((s, k) => s + (k === "Z12" ? 12 : k === "Z9" ? 9 : 0), 0);
+  const etat = [168, 210, 168, 210, 168];
+  const cel = IDS.map((_, p) => Math.ceil(Math.max(0, etat[p] - 8 * nieob(p) - godz2(p)) / 12));
+  const limit = cel[1], quota = cel[1];
   return { n, wolne, stale, hist, sloty, cel, limit, quota, uwagi };
 }
 
@@ -57,7 +65,7 @@ function ocena(c, x, tryb, variant, log) {
     const p = x[s][d];
     if (p < 0) { kara += 1e7; continue; }
     const typ = s ? "N" : "D";
-    if (k[p][d + H] && stale[p][d] !== typ) zle(p, d, "dwie zmiany jednego dnia");
+    if (k[p][d + H] && stale[p][d] !== typ) zle(p, d, "ma już drugą zmianę tego dnia");
     k[p][d + H] = typ;
   }
   for (let p = 0; p < 5; p++) {
@@ -76,11 +84,12 @@ function ocena(c, x, tryb, variant, log) {
       if (d < 0) continue;
       if (p === 0 && ciag > 2) zle(p, d, "więcej niż 2 dni pod rząd");
       if (p === 1) {
-        if (ciag > 4) zle(p, d, "więcej niż 4 dni pod rząd", maD ? 1e9 : 0);
+        if (ciag > 4) zle(p, d, maD ? "więcej niż 4 dni pod rząd" : "ręczne Z: więcej niż 4 dni pod rząd", maD ? 1e9 : 0);
         if (ciag === 4) po4 = i;
         if (kod === "D" && i === po4 + 2) zle(p, d, "brak 2 dni przerwy po 4 dniach");
       }
-      if (meski && ciag > 3) zle(p, d, "4 zmiany pod rząd");
+      if (meski && ciag > 6) zle(p, d, "więcej niż 6 zmian pod rząd");
+      else if (meski && ciag > 3) { kara += 5e6; poziom = 3; log?.push(`${d + 1}. dzień, ${NAZWY[p]}: ${ciag}. zmiana pod rząd (brak innej obsady)`); }
       if (meski && ciag === 3) {
         const dni = [a[i - 2], a[i - 1], kod].filter(z => z === "D").length;
         if (dni === 3) zle(p, d, "trzy dniówki pod rząd");
@@ -96,10 +105,9 @@ function ocena(c, x, tryb, variant, log) {
     }
   }
   if (variant === "hybryda") for (let d = 1; d < n; d++) if (tryb[d] !== tryb[d - 1]) kara += 200;
-  for (const p of ETAT) if (zm[p] < cel[p]) { kara += 3e6 * (cel[p] - zm[p]); poziom = Math.max(poziom, 3); }
+  for (let p = 0; p < 5; p++) if (zm[p] < cel[p]) { kara += 3e6 * (cel[p] - zm[p]); poziom = Math.max(poziom, 3); }
   if (zm[1] > limit) kara += 1e9 * (zm[1] - limit);
-  kara += 1e6 * Math.abs(zm[1] - quota);
-  const rozrzut = (ludzie, v, luz, waga) => {
+    const rozrzut = (ludzie, v, luz, waga) => {
     const w = ludzie.map(p => v[p]);
     const r = Math.max(0, Math.max(...w) - Math.min(...w) - luz);
     kara += waga * r * r;
@@ -110,13 +118,25 @@ function ocena(c, x, tryb, variant, log) {
   rozrzut(MEN, dniowki, 2, 1e4);
   rozrzut(MEN, we, 1, 5e3);
   rozrzut(ETAT, we, 2, 2e3);
-  for (const p of MEN) kara += 100 * (noce[p] ** 2 + nadg[p] ** 2);
+  for (const p of ETAT) kara += 2e3 * nadg[p] ** 2;
+  for (const p of MEN) kara += 100 * noce[p] ** 2;
   return { kara, poziom, zm, noce, we };
 }
 
 function rozwiaz(dane) {
-  const c = przygotuj(dane), { n, sloty } = c, variant = dane.variant;
-  const rnd = losowe(variant === "1/1" ? 11 : variant === "2/2" ? 22 : 33);
+  const c = przygotuj(dane);
+  let naj = null;
+  for (let proba = 0; proba < 4; proba++) {
+    const r = jedenPrzebieg(c, dane.variant, proba);
+    if (!naj || r.kara < naj.kara) naj = r;
+    if (r.kara < 1e6) break;
+  }
+  return wynik(c, naj.x, naj.tryb, dane.variant);
+}
+
+function jedenPrzebieg(c, variant, proba) {
+  const { n, sloty } = c;
+  const rnd = losowe((variant === "1/1" ? 11 : variant === "2/2" ? 22 : 33) + 1000 * proba);
   const los = m => Math.floor(rnd() * m);
   const x = sloty.map(s => s.map(dom => dom[0]));
   let tryb = Array(n).fill(0), a = 0, b = n, start = 0;
@@ -148,7 +168,23 @@ function rozwiaz(dane) {
       [tryb, a, b, start] = stanT;
     }
   }
-  return wynik(c, bx, bt, variant);
+  return { kara: best, x: bx, tryb: bt };
+}
+
+function powody(c, x, d, z) {
+  const s = z === "N" ? 1 : 0, out = [];
+  IDS.forEach((id, p) => {
+    if (!c.sloty[s][d].includes(p)) {
+      const k = c.stale[p][d];
+      out.push(`${NAZWY[p]}: ${k === "MOST" ? "weekend między urlopami" : k ? "wpisane " + k : z === "N" ? "nie pracuje na N" : "tylko weekendy/święta"}`);
+      return;
+    }
+    const y = x.map(r => [...r]); y[s][d] = p;
+    const l = []; ocena(c, y, Array(c.n).fill(0), "1/1", l);
+    const mine = l.filter(t => t.includes(NAZWY[p]) && !t.includes("ręczne Z") && t.startsWith(`${d + 1}.`));
+    out.push(`${NAZWY[p]}: ${(mine[0] || "złamałaby regułę odpoczynku lub serii").replace(/^.*?: /, "")}`);
+  });
+  return out.join("; ");
 }
 
 function wynik(c, x, tryb, variant) {
@@ -158,13 +194,13 @@ function wynik(c, x, tryb, variant) {
     D: x[0][d] < 0 ? null : IDS[x[0][d]], N: x[1][d] < 0 ? null : IDS[x[1][d]] }));
   let poziom = o.poziom;
   przypisania.forEach((w, d) => ["D", "N"].forEach(z => {
-    if (!w[z]) { poziom = 4; log.push(`${d + 1}. dzień: zmiana ${z} NIEOBSADZONA – brak osoby zgodnej z regułami`); }
+    if (!w[z]) { poziom = 4; log.push(`${d + 1}. dzień: zmiana ${z} NIEOBSADZONA. ${powody(c, x, d, z)}`); }
   }));
   const godziny = {};
   IDS.forEach((id, p) => {
     const ob2 = c.stale[p].reduce((s, k) => s + (k === "Z12" ? 12 : k === "Z9" ? 9 : 0), 0);
     godziny[id] = { ob1: 12 * o.zm[p], ob2, N: o.noce[p], weekend: o.we[p] };
-    if (p !== 1 && o.zm[p] < c.cel[p]) log.push(`${NAZWY[p]}: brakuje ${c.cel[p] - o.zm[p]} zmian do etatu`);
+    if (o.zm[p] < c.cel[p]) log.push(`${NAZWY[p]}: brakuje ${c.cel[p] - o.zm[p]} zmian do etatu`);
   });
   const segmenty = [];
   if (variant === "hybryda") tryb.forEach((t, d) => {
