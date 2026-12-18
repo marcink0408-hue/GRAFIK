@@ -67,7 +67,7 @@ function przygotuj({ miesiac, manual = {}, object2 = {}, prevData }) {
     while (brak > 0) {
       let naj = -1, ocenaNaj = 1e9;
       for (let d = 0; d < n; d++) {
-        if (stale[1][d] || wolne[d]) continue;
+        if (stale[1][d] || wolne[d] || jestZ(stale[3][d])) continue;
         const ciag = ciagPo(d);
         if (ciag > maks) continue;
         let blisko = 9;
@@ -81,7 +81,7 @@ function przygotuj({ miesiac, manual = {}, object2 = {}, prevData }) {
     }
   }
   const godz2 = p => stale[p].reduce((s, k) => s + (k === "Z12" ? 12 : k === "Z9" ? 9 : 0), 0);
-  const etat = [168, 210, 168, 210, 168];
+  const etat = [168, 216, 168, 216, 168];
   const cel = IDS.map((_, p) => (p === 1 ? Math.floor : Math.ceil)(Math.max(0, etat[p] - 8 * nieob(p) - godz2(p)) / 12));
   const limit = cel[1], quota = cel[1];
   return { n, wolne, stale, hist, sloty, cel, limit, quota, uwagi, autoZ };
@@ -118,8 +118,9 @@ function ocena(c, x, tryb, variant, log) {
       if (d < 0) continue;
       if (p === 0 && ciag > 2) zle(p, d, "więcej niż 2 dni pod rząd");
       if (p === 1) {
-        if (ciag > 4) zle(p, d, maD ? "więcej niż 4 dni pod rząd" : "ręczne Z: więcej niż 4 dni pod rząd", maD ? 1e9 : 0);
-        if (ciag === 4) po4 = i;
+        if (ciag === 5 && maD) { kara += 4e6; poziom = 3; log?.push(`${d + 1}. dzień, ${NAZWY[p]}: WYJĄTKOWO 5. dzień pod rząd`); }
+        else if (ciag > 5) zle(p, d, maD ? "więcej niż 5 dni pod rząd" : "ręczne Z: " + ciag + " dni pod rząd", maD ? 1e9 : 0);
+        if (ciag === 4 || ciag === 5) po4 = i;
         if (kod === "D" && i === po4 + 2) zle(p, d, "brak 2 dni przerwy po 4 dniach");
       }
       if (meski && ciag > 6) zle(p, d, "więcej niż 6 zmian pod rząd");

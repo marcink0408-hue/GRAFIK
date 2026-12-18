@@ -370,8 +370,8 @@ export function renderGodzinyIalerty(wyniki) {
 
     let cel, nadgodz, klasa;
     if (p.id === "K2" || p.id === "M2") {
-      cel = 210;
-      const roznica = razem - 210;
+      cel = 216;
+      const roznica = razem - 216;
       nadgodz = roznica > 0 ? roznica : 0;
       klasa = roznica > 0 ? "nadgodz" : (roznica < 0 ? "niedobor" : "zgodny");
     } else {
